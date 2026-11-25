@@ -483,7 +483,7 @@ bool sdpa_math_route_ok(const at::Tensor& q, const at::Tensor& k, const at::Tens
 // обычных aten-операторов. Нужна потому, что после PrivateUse1-перекрытия
 // native-вызов стал для автограда opaque-оператором (autograd-not-implemented
 // fallback молча обнуляет градиенты); здесь каждый оператор трассируется как
-// раньше. Семантика 1:1 с math-кернелом torch 2.15 (upcast fp16→fp32 при
+// раньше. Семантика 1:1 с math-кернелом torch 2.15 (upcast fp16/bf16→fp32 при
 // выключенном allowFP16BF16ReductionMathSDP, scale в оба сомножителя, маска
 // 0/-inf, _safe_softmax, GQA через repeat_interleave).
 std::tuple<at::Tensor, at::Tensor> sdpa_math_fallback(const at::Tensor& q_, const at::Tensor& k_,
@@ -493,7 +493,8 @@ std::tuple<at::Tensor, at::Tensor> sdpa_math_fallback(const at::Tensor& q_, cons
 {
     auto& ctx = at::globalContext();
     const auto origin_dtype = q_.scalar_type();
-    const bool upcast = !ctx.allowFP16BF16ReductionMathSDP() && origin_dtype == at::kHalf;
+    const bool upcast = !ctx.allowFP16BF16ReductionMathSDP()
+        && (origin_dtype == at::kHalf || origin_dtype == at::kBFloat16);
     const at::Tensor q = upcast ? q_.to(at::kFloat) : q_;
     const at::Tensor k = upcast ? k_.to(at::kFloat) : k_;
     const at::Tensor v = upcast ? v_.to(at::kFloat) : v_;

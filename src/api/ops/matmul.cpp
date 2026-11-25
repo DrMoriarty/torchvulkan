@@ -162,11 +162,14 @@ bool fits_matmul_indexing(const MatmulOperands& ops, const at::Tensor& out)
     return fits_32bit_indexing({ops.self_b, ops.other_b, ops.bias_b, out});
 }
 
-// dedicated GEMV kernel for matmuls with a single output row: one subgroup per
-// output column, streaming the weights along their contiguous k-stride with
-// per-lane vector loads and a subgroup reduction. The general GEMM kernels are
-// tile-based and starve the memory pipeline on M == 1. The batch rides the
-// grid's z dimension, so batched M == 1 matmuls (bmm) route here too.
+// dedicated GEMV kernel for matmuls with a single output row. The general GEMM
+// kernels are tile-based and starve the memory pipeline on M == 1. The weight
+// layout picks the streaming pattern (see matmul_gemv.slang): a k-contiguous
+// weight gets one subgroup per output column with 16-byte vector loads along k,
+// a row-major weight gets one lane per output column so a wave instruction reads
+// consecutive columns, and only non-contiguous weights fall back to the scalar
+// column walk. The batch rides the grid's z dimension, so batched M == 1
+// matmuls (bmm) route here too.
 at::Tensor dispatch_matmul_gemv_shader(
     const at::Tensor& self_,
     const at::Tensor& other_,
@@ -214,21 +217,43 @@ at::Tensor dispatch_matmul_gemv_shader(
         return cpu_fallback();
     }
 
-    // aligned path requirements: the weight's k-stride is contiguous, the whole
-    // k-range divides into full subgroup-wide steps, and every 16-byte load
-    // stays aligned
+    // weight layout modes, matching the LAYOUT specialization constant in
+    // matmul_gemv.slang: 0 = arbitrary strides (scalar, column-wise reads),
+    // 1 = k-contiguous weight (the nn.Linear weight.t() case: one subgroup per
+    // output column, 16-byte vector loads along k), 2 = n-contiguous weight
+    // (the torch.mm M == 1 case: one lane per output column, coalesced reads along
+    // the row, K split across the workgroup's waves)
+    constexpr uint32_t MAX_WAVES = 16; // must match matmul_gemv.slang
+    constexpr uint32_t MAX_LANES = 64;
+
     const uint32_t subgroup = device->default_subgroup_size;
     const uint32_t wv = std::min<uint32_t>(16 / c10::elementSize(result_dtype), 8);
     auto aligned_16b = [](const at::Tensor& t) { return get_tensor_address(t) % 16 == 0; };
-    uint32_t isAligned =
-        (WG % subgroup == 0) && (K % (subgroup * wv) == 0) &&
-        ops.other_b.stride(1) == 1 && ops.other_b.stride(2) % wv == 0 &&
-        ops.self_b.stride(2) == 1 &&
-        aligned_16b(ops.self_b) && aligned_16b(ops.other_b) ? 1 : 0;
+    auto batch_aligned = [&](const at::Tensor& t) { return B <= 1 || t.stride(0) % wv == 0; };
+
+    uint32_t layout = 0;
+    if (subgroup > 0 && subgroup <= WG && WG % subgroup == 0) {
+        if (ops.other_b.stride(1) == 1 && ops.other_b.stride(2) % wv == 0 &&
+            ops.self_b.stride(2) == 1 &&
+            aligned_16b(ops.self_b) && aligned_16b(ops.other_b) &&
+            batch_aligned(ops.self_b) && batch_aligned(ops.other_b)) {
+            layout = 1;
+        } else if (subgroup <= MAX_LANES && ops.other_b.stride(2) == 1) {
+            layout = 2;
+        }
+    }
+
+    // LAYOUT 2 divides K across the workgroup's waves, so a wider workgroup
+    // keeps more loads in flight; LAYOUT 1 already has one subgroup per column
+    uint32_t wg = WG;
+    if (layout == 2 && device->properties.limits.maxComputeWorkGroupInvocations >= 512) {
+        uint32_t wide = 512 - 512 % subgroup;
+        if (wide >= subgroup && wide / subgroup <= MAX_WAVES) wg = wide;
+    }
 
     SpecializationBuilder spd{};
-    spd.push(WG)
-       .push(isAligned)
+    spd.push(wg)
+       .push(layout)
        .push(has_bias)
        .push(static_cast<uint32_t>(activation));
     SpecializationArgs specialization = spd.build();
@@ -265,9 +290,11 @@ at::Tensor dispatch_matmul_gemv_shader(
     pcs.push_scalar(alpha, compute_type);
     pcs.push_scalar(beta, compute_type);
 
-    // aligned path: each subgroup computes one output column, so a workgroup
-    // of WG threads covers WG / subgroup columns
-    uint32_t columns_per_wg = isAligned ? WG / std::max(subgroup, (uint32_t)1) : WG;
+    // LAYOUT 0: one thread per output column; LAYOUT 1: one subgroup per
+    // output column; LAYOUT 2: one lane per output column, waves split K
+    uint32_t columns_per_wg = WG;
+    if (layout == 1) columns_per_wg = wg / subgroup;
+    else if (layout == 2) columns_per_wg = subgroup;
     device->shader_manager->dispatchShader(
         ShaderKey{torchvulkan::Kernel::MATMUL_GEMV, result_dtype},
         device->default_subgroup_size,
