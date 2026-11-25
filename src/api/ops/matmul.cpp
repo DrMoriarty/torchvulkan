@@ -821,6 +821,43 @@ at::Tensor dispatch_matmul_shader(
         return dispatch_matmul_gemv_shader(self, other, bias, alpha, beta, activation, cpu_fallback);
     }
 
+    // single-column matmuls (torch.mv, or any matmul with N == 1) are GEMVs too,
+    // but the single row belongs to the *other* operand: the transposed product
+    // C^T = B^T @ A^T is a one-row GEMV whose weight A^T is k-contiguous, so it
+    // takes the coalesced aligned GEMV path. The tile kernels only ever see a
+    // single output column and walk the weight column-wise, which measured
+    // 6.7-10.3 GB/s on the RX 580 against a 224 GB/s peak.
+    if (shape.N == 1 && shape.M > 1 &&
+        at::isFloatingType(at::result_type(shape.self, shape.other)) &&
+        shape.B <= (int64_t)device->properties.limits.maxComputeWorkGroupCount[2])
+    {
+        const c10::ScalarType result_type = at::result_type(shape.self, shape.other);
+        const uint32_t wv = std::min<uint32_t>(16 / c10::elementSize(result_type), 8);
+        // both operands contiguous along k is what the aligned GEMV path needs;
+        // anything else stays on the tile kernels
+        if (shape.self.stride(-1) == 1 && shape.other.stride(-2) == 1 && shape.K % wv == 0) {
+            // [batch..., R, 1] -> [batch..., 1, R] as a view: the GEMV only reads
+            // the row's column stride, so the transposed operand needs no copy
+            // and no extra dispatch
+            auto row_view = [](const at::Tensor& t) {
+                std::vector<int64_t> sizes = t.sizes().vec();
+                std::vector<int64_t> strides = t.strides().vec();
+                const size_t n = sizes.size();
+                strides[n - 2] = 0;
+                strides[n - 1] = t.stride(n - 2);
+                sizes[n - 2] = 1;
+                sizes[n - 1] = t.size(n - 2);
+                return t.as_strided(sizes, strides);
+            };
+            at::Tensor row = row_view(shape.other);
+            at::Tensor weight = shape.self.transpose(-2, -1);
+            at::Tensor bias_t;
+            if (bias.defined()) bias_t = row_view(bias.expand(shape.out_shape));
+            at::Tensor out = dispatch_matmul_gemv_shader(row, weight, bias_t, alpha, beta, activation, cpu_fallback);
+            return finish_matmul_output(out.transpose(-2, -1), shape);
+        }
+    }
+
     if (device->support_coopmat) {
         at::Tensor out = dispatch_matmul_coop_shader(self, other, bias, alpha, beta, cpu_fallback);
         return apply_matmul_activation(out, activation);
