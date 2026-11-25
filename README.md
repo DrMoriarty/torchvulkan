@@ -178,7 +178,8 @@ TORCHVULKAN_STRICT=1 python your_script.py
 | Variable | Effect |
 | --- | --- |
 | `TORCHVULKAN_STRICT=1` | Raise an error instead of falling back to the CPU. |
-| `TORCHVULKAN_STRICT_ALLOCATION=1` | Raise an out-of-memory error instead of allocating past the VRAM budget. By default torchvulkan allocates anyway (with a one-time warning), and the driver may put the memory in system RAM, which is much slower. |
+| `TORCHVULKAN_STRICT_ALLOCATION=1` | Raise an out-of-memory error instead of allocating past the VRAM budget. By default torchvulkan allocates anyway (with a one-time warning), and the driver may put the memory in system RAM, which is much slower — up to `TORCHVULKAN_HOST_FALLBACK_LIMIT`. |
+| `TORCHVULKAN_HOST_FALLBACK_LIMIT` | Cap, in bytes, on how much memory the host-memory fallback may spill into system RAM in total. Defaults to a quarter of the VRAM budget, at most 1 GiB; `0` removes the cap. A multi-GB spill fills system RAM until the driver loses the device (`vkQueueSubmit` → `VK_ERROR_DEVICE_LOST`), so the cap turns exhaustion into a diagnosable out-of-memory error. |
 | `TORCHVULKAN_SYSTEM_VULKAN=1` | macOS: use the system Vulkan loader instead of the bundled MoltenVK. |
 | `TORCHVULKAN_VALIDATION=1` | Enable the Khronos validation layer, if it's installed. `=sync` also enables synchronization validation. On macOS this needs `TORCHVULKAN_SYSTEM_VULKAN=1`. |
 | `TORCHVULKAN_PROFILE=1` | Print each compute pipeline's driver statistics (such as register use) when it's compiled, on drivers that support `VK_KHR_pipeline_executable_properties`. |

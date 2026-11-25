@@ -115,7 +115,7 @@ PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {
         for (const auto& record : torchvulkan::alloc_context::snapshot())
         {
             py::dict entry;
-            entry["bytes"] = py::cast<uint64_t>(record.nbytes);
+            entry["bytes"] = py::int_(record.nbytes);
             entry["shape"] = record.shape;
             entry["dtype"] = record.dtype;
             entry["op"] = record.op;

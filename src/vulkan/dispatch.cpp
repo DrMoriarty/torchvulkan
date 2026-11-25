@@ -159,11 +159,11 @@ void DAGDispatcher::dispatch(const std::vector<std::unique_ptr<OpInfo>>& operati
     if (submit_result != VK_SUCCESS) {
         device->cache.deleteCommandBuffer(cmd);
         device->cache.deleteFence(fence);
-        TORCH_CHECK(false, "torchvulkan [ERROR]: vkQueueSubmit failed with VkResult ", submit_result, ".");
+        device->checkSubmitResult(submit_result, "vkQueueSubmit");
     }
 
     VkResult wait_result = device->device_table.vkWaitForFences(device->device, 1, &fence, VK_TRUE, UINT64_MAX);
-    TORCH_CHECK(wait_result == VK_SUCCESS, "torchvulkan [ERROR]: Wait for fence failed with VkResult ", wait_result, ".");
+    device->checkSubmitResult(wait_result, "vkWaitForFences");
 
     device->cache.deleteCommandBuffer(cmd);
     device->cache.deleteFence(fence);

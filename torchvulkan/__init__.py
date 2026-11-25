@@ -104,7 +104,9 @@ def host_memory_fallback() -> dict:
     """Allocator's host-memory fallback accounting (cumulative over all devices).
 
     When VRAM is exhausted and TORCHVULKAN_STRICT_ALLOCATION is not set, new
-    buffers spill into host-backed memory (PCIe-slow, up to ~50x slower).
+    buffers spill into host-backed memory (PCIe-slow, up to ~50x slower) up to
+    the fallback budget (TORCHVULKAN_HOST_FALLBACK_LIMIT, default a quarter of
+    the VRAM budget or 1 GiB); past it the allocation raises OutOfMemoryError.
     Returns {"count": <allocations>, "bytes": <volume>} since the last
     reset_host_memory_fallback(); a clean strict run stays at 0.
     """

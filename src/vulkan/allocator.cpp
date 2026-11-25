@@ -2,7 +2,9 @@
 #include "alloc_context.h"
 #include "shader.h"
 
+#include <algorithm>
 #include <atomic>
+#include <cstdlib>
 #include <cstring>
 
 VulkanAllocator globalVulkanAllocator;
@@ -37,6 +39,49 @@ void recordHostFallback(size_t bytes, const std::string& deviceName)
             " bytes. Query torchvulkan.host_memory_fallback() for the running totals; set "
             "TORCHVULKAN_STRICT_ALLOCATION=1 to raise an out-of-memory error instead.");
     }
+}
+
+// The host-memory fallback is a safety valve, not a second memory pool. A
+// discrete GPU reaches it over PCIe (up to ~50x slower), and a multi-GB spill
+// fills system RAM until the driver cannot build a command submission any
+// more: vkQueueSubmit then returns VK_ERROR_DEVICE_LOST (-4) instead of a
+// diagnosable out-of-memory. Cap the cumulative spill so VRAM exhaustion
+// surfaces as an OutOfMemoryError at the allocation that asked for the memory.
+// TORCHVULKAN_HOST_FALLBACK_LIMIT=<bytes> overrides the cap; 0 disables it.
+struct HostFallbackConfig
+{
+    bool configured = false;
+    size_t limit = 0; // 0 = unbounded
+};
+
+HostFallbackConfig hostFallbackConfig()
+{
+    static const HostFallbackConfig config = [] {
+        HostFallbackConfig parsed;
+        const char* env = std::getenv("TORCHVULKAN_HOST_FALLBACK_LIMIT");
+        if (env == nullptr || env[0] == '\0') return parsed;
+        char* end = nullptr;
+        const unsigned long long bytes = std::strtoull(env, &end, 10);
+        if (end == env) return parsed;
+        parsed.configured = true;
+        parsed.limit = static_cast<size_t>(bytes);
+        return parsed;
+    }();
+    return config;
+}
+
+size_t hostFallbackLimit(DeviceContext* device)
+{
+    const HostFallbackConfig config = hostFallbackConfig();
+    if (config.configured) return config.limit == 0 ? SIZE_MAX : config.limit;
+    // default: a quarter of the VRAM budget, at most 1 GiB
+    return std::min<size_t>(device->memoryBudget() / 4, size_t(1) << 30);
+}
+
+bool hostFallbackAllowed(DeviceContext* device, size_t size)
+{
+    const size_t limit = hostFallbackLimit(device);
+    return limit == SIZE_MAX || g_hostFallbackBytes.load(std::memory_order_relaxed) + size <= limit;
 }
 
 } // namespace
@@ -222,6 +267,8 @@ VulkanBuffer* VulkanAllocator::createBuffer(DeviceContext* device, size_t size, 
 
 VulkanBuffer* VulkanAllocator::allocateBuffer(DeviceContext* device, size_t size, MemoryUsage usage)
 {
+    if (device->device_lost.load(std::memory_order_relaxed)) device->raiseDeviceLost(VK_ERROR_DEVICE_LOST);
+
     size = VulkanCache::roundBufferSize(size);
     if (VulkanBuffer* buffer = device->cache.allocateBuffer(size, usage)) return buffer;
 
@@ -238,7 +285,7 @@ VulkanBuffer* VulkanAllocator::allocateBuffer(DeviceContext* device, size_t size
         if (VulkanBuffer* buffer = createBuffer(device, size, usage)) return buffer;
     }
 
-    if (!VulkanContext::Instance().strictAllocationEnabled())
+    if (!VulkanContext::Instance().strictAllocationEnabled() && hostFallbackAllowed(device, size))
     {
         if (VulkanBuffer* buffer = createBuffer(device, size, usage))
         {
@@ -255,7 +302,16 @@ VulkanBuffer* VulkanAllocator::allocateBuffer(DeviceContext* device, size_t size
         usage == MemoryUsage::HOST_TO_DEVICE ? "host-to-device staging" :
         usage == MemoryUsage::DEVICE_TO_HOST ? "device-to-host staging" : "device buffer";
     const bool strict = VulkanContext::Instance().strictAllocationEnabled();
+    const size_t limit = hostFallbackLimit(device);
     const auto [fallback_count, fallback_bytes] = hostMemoryFallbackStats();
+    std::string fallback_note;
+    if (strict)
+        fallback_note = "; TORCHVULKAN_STRICT_ALLOCATION is ON, so no spill was attempted for this request.";
+    else if (limit != SIZE_MAX && fallback_bytes + size > limit)
+        fallback_note = "; this request was not spilled either — it does not fit the host-memory fallback budget (" +
+            torchvulkan::alloc_context::format_bytes(limit) + ", TORCHVULKAN_HOST_FALLBACK_LIMIT).";
+    else
+        fallback_note = ".";
 
     TORCH_CHECK_WITH(OutOfMemoryError, false, "torchvulkan [ERROR]: Out of memory on ", device->properties.deviceName,
         ". Tried to allocate ", size, " bytes (", torchvulkan::alloc_context::format_bytes(size), ", ", usage_kind,
@@ -265,6 +321,6 @@ VulkanBuffer* VulkanAllocator::allocateBuffer(DeviceContext* device, size_t size
         "\nHost-memory fallback so far: ", fallback_count, " allocations / ", fallback_bytes, " bytes (",
         torchvulkan::alloc_context::format_bytes(fallback_bytes),
         ") spilled into system RAM — see torchvulkan.host_memory_fallback()",
-        strict ? "; TORCHVULKAN_STRICT_ALLOCATION is ON, so no spill was attempted for this request." : "."
+        fallback_note
     );
 }

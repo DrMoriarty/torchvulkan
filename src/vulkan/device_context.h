@@ -28,6 +28,10 @@ struct DeviceContext {
     VulkanCache cache;
     at::Generator generator;
     bool valid = true;
+    // set when the driver reported VK_ERROR_DEVICE_LOST: a lost device cannot
+    // execute anything else in this process, so later submissions fail fast
+    // with a diagnosable error instead of reaching the driver again
+    std::atomic<bool> device_lost{false};
 
     bool support_float64 = false;
     bool support_int64 = false;
@@ -70,6 +74,13 @@ struct DeviceContext {
     void recordAllocation(size_t bytes);
     void recordFree(size_t bytes);
     void flush();
+
+    // a failed vkQueueSubmit/vkWaitForFences: throws a diagnosable error naming
+    // the VkResult; VK_ERROR_DEVICE_LOST also marks the device unusable
+    void checkSubmitResult(VkResult result, const char* call);
+    // throws the "device lost" error and marks this device; `call` is the
+    // failing API call, or nullptr when the device was already lost earlier
+    [[noreturn]] void raiseDeviceLost(VkResult result, const char* call = nullptr);
 
 private:
     std::atomic<size_t> held_budget{0};

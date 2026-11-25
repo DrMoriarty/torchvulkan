@@ -125,8 +125,14 @@ python tests/run_pytorch_suites.py run test_nn.py
   `synchronize()`.
 - Unimplemented ops go to `at::native::cpu_fallback` with a warn-once message
   (`TORCHVULKAN_STRICT=1` makes it an error). Allocating past the VRAM budget
-  silently spills into host memory unless `TORCHVULKAN_STRICT_ALLOCATION=1`;
-  `memory_stats()["host_memory_fallback.count"]` exposes the spill.
+  spills into host memory unless `TORCHVULKAN_STRICT_ALLOCATION=1`;
+  `memory_stats()["host_memory_fallback.count"]` exposes the spill. The spill is
+  capped (`TORCHVULKAN_HOST_FALLBACK_LIMIT`, default a quarter of the VRAM
+  budget / 1 GiB, `0` = uncapped): past the cap the allocation raises a
+  diagnosable `OutOfMemoryError` instead of spilling. Do not lift the cap on a
+  discrete GPU — a multi-GB spill fills system RAM until the driver loses the
+  device (`vkQueueSubmit` → `VK_ERROR_DEVICE_LOST`), which is unrecoverable in
+  the process.
 - A forked child cannot use the backend once the parent initialised it — use the
   `spawn` start method (`torch.multiprocessing`, DataLoader workers).
 - Eager fusion silently replaces op pairs (`add`+`relu`, `addmm`+`gelu`) and

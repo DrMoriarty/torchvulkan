@@ -1,12 +1,52 @@
 #include "device_context.h"
 #include "shader.h"
 #include "autotuner.h"
+#include "alloc_context.h"
+#include "allocator.h"
 
 static constexpr double VRAM_USAGE_LIMIT = 0.95;
 
 void DeviceContext::flush()
 {
     shader_manager->flush();
+}
+
+void DeviceContext::checkSubmitResult(VkResult result, const char* call)
+{
+    if (result == VK_SUCCESS) return;
+    if (result == VK_ERROR_DEVICE_LOST) raiseDeviceLost(result, call);
+    TORCH_CHECK(false, "torchvulkan [ERROR]: ", call, " failed with VkResult ", result, " (", vkResultName(result), ").");
+}
+
+void DeviceContext::raiseDeviceLost(VkResult result, const char* call)
+{
+    const bool first = !device_lost.exchange(true);
+    const auto [fallback_count, fallback_bytes] = hostMemoryFallbackStats();
+
+    std::string message = "torchvulkan [ERROR]: ";
+    if (call != nullptr)
+        message += std::string(call) + " failed with VkResult " + std::to_string(result) + " (" + vkResultName(result) +
+                   ") on " + properties.deviceName + ".";
+    else
+        message += "the Vulkan device " + std::string(properties.deviceName) + " is lost (VK_ERROR_DEVICE_LOST) and cannot be used again.";
+
+    message += first
+        ? " The driver stopped executing commands on this device: every later submission fails, so the process cannot use the GPU any more."
+        : " The device was already lost earlier in this process.";
+
+    if (fallback_bytes > 0)
+        message += " A lost device is how a driver reports running out of memory while building a command submission (instead of a "
+                   "diagnosable VK_ERROR_OUT_OF_DEVICE_MEMORY); the host-memory fallback had spilled " +
+                   std::to_string(fallback_count) + " allocations / " + std::to_string(fallback_bytes) + " bytes (" +
+                   torchvulkan::alloc_context::format_bytes(fallback_bytes) +
+                   ") into system RAM before this submission — see torchvulkan.host_memory_fallback().";
+    else
+        message += " A lost device is usually a driver-side GPU hang or a driver out-of-memory while building a command submission.";
+
+    message += " Lower the memory footprint (smaller batch/sequence, activation checkpointing, 16-bit or quantized weights) or set "
+               "TORCHVULKAN_STRICT_ALLOCATION=1 to fail at the allocation that exhausts VRAM; restart the process to get a working device back.";
+    message += torchvulkan::alloc_context::describe();
+    TORCH_CHECK(false, message);
 }
 
 size_t DeviceContext::driverBudget()
