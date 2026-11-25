@@ -283,7 +283,16 @@ void copy_vulkan_to_vulkan(const at::Tensor& src, const at::Tensor& dst)
 
     if (src.scalar_type() != dst.scalar_type())
     {
-        if (!is_dtype_supported(src, src.scalar_type()) || !is_dtype_supported(src, dst.scalar_type())) {
+        // A Half<->Float cast only needs 16-bit storage access: the cast kernel converts in
+        // registers without half arithmetic (the device may advertise no shaderFloat16). Other
+        // casts keep the arithmetic gate, whose rounding is what the CPU reference expects.
+        const bool half_float_cast =
+            (src.scalar_type() == at::kHalf && dst.scalar_type() == at::kFloat) ||
+            (src.scalar_type() == at::kFloat && dst.scalar_type() == at::kHalf);
+        auto castable = [&](at::ScalarType dtype) {
+            return is_dtype_supported(src, dtype) || (half_float_cast && is_dtype_copyable(src, dtype));
+        };
+        if (!castable(src.scalar_type()) || !castable(dst.scalar_type())) {
             TORCHVULKAN_FALLBACK("A copy from ", src.scalar_type(), " to ", dst.scalar_type(), " can't run on the Vulkan device. Falling back to CPU.");
             dst.copy_(src.cpu());
             return;

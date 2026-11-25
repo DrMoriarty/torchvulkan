@@ -55,9 +55,14 @@ LOGIT_ATOL = 1e-4
 TOTAL_TIME_BUDGET_S = 60.0  # the only perf assertion: a rough ceiling on the whole test
 
 
-def vulkan_device() -> torch.device:
+def vulkan_device(require_fp16: bool = False) -> torch.device:
     """The Vulkan device to test on: the backend default, or ``TORCHVULKAN_TEST_DEVICE``
-    (an index like ``1`` or a device string like ``vulkan:1``). Skips if unavailable."""
+    (an index like ``1`` or a device string like ``vulkan:1``). Skips if unavailable.
+
+    ``require_fp16`` asks for a device with fp16 *shader* support (the fp16-activation
+    variants run the whole model on Half, not just 16-bit storage). An explicit
+    ``TORCHVULKAN_TEST_DEVICE`` without fp16 skips; otherwise the default device is kept
+    when it has fp16 and another device is used when only that one does."""
     if not torchvulkan.is_available():
         pytest.skip("torchvulkan is not available")
     spec = os.environ.get("TORCHVULKAN_TEST_DEVICE", "").strip()
@@ -69,6 +74,14 @@ def vulkan_device() -> torch.device:
         index = torchvulkan.current_device()
     if index >= torchvulkan.device_count():
         pytest.skip(f"TORCHVULKAN_TEST_DEVICE={spec}: only {torchvulkan.device_count()} device(s)")
+    if require_fp16 and not torchvulkan.get_device_properties(index).has_fp16:
+        if spec:
+            pytest.skip(f"{torchvulkan.get_device_name(index)} has no fp16 shader support")
+        candidates = [i for i in range(torchvulkan.device_count())
+                      if torchvulkan.get_device_properties(i).has_fp16]
+        if not candidates:
+            pytest.skip("no Vulkan device has fp16 shader support")
+        index = candidates[0]
     torchvulkan.set_device(index)
     return torch.device("vulkan", index)
 
@@ -564,7 +577,10 @@ def test_llm_weight_quant_fp16_activations(bits):
     """fp16 activations exercise the f16 template variants of the quant kernels
     (quant_gemv_w{8,4}/nf4 f16): prefill + a few cached decode steps, logits against the
     fp32 CPU dequant reference with the fp16 activation rounding folded into the tolerance."""
-    device = vulkan_device()
+    device = vulkan_device(require_fp16=True)
+    # the fp16 cycle runs every model op (RMSNorm, RoPE, attention, argmax) on Half; a device
+    # without fp16 shader support would fall back to the CPU for most of them and trip strict
+    # mode. The quant kernels themselves are storage-only f16, but the surrounding model is not.
     print(f"\n[{bits} fp16-act] vulkan device: {torchvulkan.get_device_name(device)}")
     _, cpu_quant, vk_quant = make_quant_models(device, bits, act_dtype=torch.float16)
     prompt = make_prompt().to(device)
