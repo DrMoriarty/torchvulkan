@@ -1,0 +1,10 @@
+{
+  "id": "4bf01d84",
+  "title": "Этап 3: профилирование LFM3-1.7B (инференс + обучение), умещение в VRAM",
+  "description": "Профилировать инференс и обучение LFM3-1.7B на RX 580, оценить оптимизации и уместить в 7.75 GiB VRAM, завести задачи.",
+  "notes": "Этап 3 из постановки: модель 1.7B (`/mnt/sdc2/LLM/LFM3-1.7B`, Lfm3ForCausalLM с кастомным modeling-кодом в самой папке: 24 слоя, hidden 2048, ff 7680, GQA 16/4, head_dim 128, sliding window 256 + full attention, conv_L_cache=7, sandwich norm, partial rotary, tie embeddings, bf16).\n\nКлючевое ограничение: fp32-веса 1.7B ≈ 6.8 GiB из 7.75 GiB VRAM → полный fp32-инференс почти влезает, полное обучение (веса + градиенты + AdamW-состояния) не влезает ни в каком виде. Значит нужны: 16-битное хранение весов/состояний на GPU, LoRA/квантизация (torchvulkan/quantize.py, torchvulkan/lora.py), активационный чекпойнтинг, ограничение батча/секвенции.\n\nСделать:\n1. Инференс: загрузка чекпойнта (нужен кастомный modeling_lfm3.py), prefill/decode замеры, ток/s, TTFT, пик VRAM; где OOM и почему.\n2. Обучение: LoRA/QLoRA-вариант (полный AdamW заведомо не влезает) — замер шагов/с, пик VRAM, максимальный батч×секвенция; альтернатива — offload/чекпойнтинг.\n3. Профиль по стадиям и по слоям (conv vs full_attention vs sliding_attention), число диспатчей на токен, вклад host-overhead'а в decode.\n4. Оценка возможностей оптимизации с привязкой к файлам, задачи в бэклог, отчёт в `data/`.",
+  "type": "milestone",
+  "parent_id": "bad3302f",
+  "order": 2,
+  "created_at": "2026-11-24T19:27:32.044635Z"
+}
