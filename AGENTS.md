@@ -122,7 +122,11 @@ python tests/run_pytorch_suites.py run test_nn.py
   (default 512), the memory budget, or a flush — host readback (`.cpu()`,
   `.item()`), `synchronize()`, `empty_cache()`, stream sync. Driver and validation
   errors surface at the flush, not at the op call; time work around
-  `synchronize()`.
+  `synchronize()`. A submit no longer waits for its fence: up to 8 batches stay
+  in flight so the host keeps recording while the GPU runs (the ring bounds how
+  far ahead it may run), and only a full ring or a flush waits. A step's host
+  work therefore overlaps the GPU's, but a per-step `synchronize()` still drains
+  the ring, so the step costs `max(host, GPU)` plus the drain.
 - Unimplemented ops go to `at::native::cpu_fallback` with a warn-once message
   (`TORCHVULKAN_STRICT=1` makes it an error). Allocating past the VRAM budget
   spills into host memory unless `TORCHVULKAN_STRICT_ALLOCATION=1`;

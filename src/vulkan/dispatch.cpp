@@ -62,7 +62,7 @@ void DAGDispatcher::recordHostBarrier(VkCommandBuffer cmd)
     device->device_table.vkCmdPipelineBarrier2(cmd, &dep);
 }
 
-void DAGDispatcher::dispatch(const std::vector<std::unique_ptr<OpInfo>>& operations)
+SubmittedWork DAGDispatcher::dispatch(const std::vector<std::unique_ptr<OpInfo>>& operations)
 {
     // all elements in the vector depend on the key
     std::unordered_map<const OpInfo*, std::vector<const OpInfo*>> dependents;
@@ -115,6 +115,12 @@ void DAGDispatcher::dispatch(const std::vector<std::unique_ptr<OpInfo>>& operati
 
     VkCommandBuffer cmd = device->cache.allocateCommandBuffer();
 
+    // batches are queued back to back and the host records the next one while this
+    // one still runs, so the first op has to wait for the previous batch's writes:
+    // a barrier covers the earlier submissions on the same queue, and buffers the
+    // allocator hands out again may have been used by any of them
+    recordBarrier(cmd);
+
     std::vector<const OpInfo*> ready;
     for (const auto& op : operations)
     {
@@ -162,9 +168,19 @@ void DAGDispatcher::dispatch(const std::vector<std::unique_ptr<OpInfo>>& operati
         device->checkSubmitResult(submit_result, "vkQueueSubmit");
     }
 
-    VkResult wait_result = device->device_table.vkWaitForFences(device->device, 1, &fence, VK_TRUE, UINT64_MAX);
+    // the wait is deferred to the caller (VulkanShaderManager): the host keeps
+    // recording while the GPU runs, and only a full ring or an explicit flush waits
+    return SubmittedWork{cmd, fence};
+}
+
+void DAGDispatcher::waitFor(SubmittedWork& work)
+{
+    if (work.fence == VK_NULL_HANDLE) return;
+
+    VkResult wait_result = device->device_table.vkWaitForFences(device->device, 1, &work.fence, VK_TRUE, UINT64_MAX);
     device->checkSubmitResult(wait_result, "vkWaitForFences");
 
-    device->cache.deleteCommandBuffer(cmd);
-    device->cache.deleteFence(fence);
+    device->cache.deleteCommandBuffer(work.commandBuffer);
+    device->cache.deleteFence(work.fence);
+    work = SubmittedWork{};
 }

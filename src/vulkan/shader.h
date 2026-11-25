@@ -9,6 +9,7 @@
 #include <array>
 #include <atomic>
 #include <cstdlib>
+#include <deque>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -133,6 +134,21 @@ private:
     std::vector<std::unique_ptr<OpInfo>> operations;
     std::vector<VulkanBuffer*> release_after_flush;
     std::vector<VulkanBuffer*> destroy_after_flush;
+
+    // In-flight submissions: submit() queues without waiting, so the host keeps
+    // recording while the GPU runs — the ring only bounds how far the host may
+    // run ahead. Everything a submission still uses (its command buffer, fence,
+    // staging buffers and metadata region) stays alive until its fence signals.
+    struct InFlight
+    {
+        SubmittedWork work;
+        std::vector<VulkanBuffer*> release;
+        std::vector<VulkanBuffer*> destroy;
+    };
+    static constexpr size_t MAX_IN_FLIGHT = 8;
+    std::deque<InFlight> in_flight;
+    void retire(InFlight& flight);
+    void waitForInFlight();
 
     static const uint64_t METADATA_BUFFER_SIZE = 1024 * 1024; // 1MB
     std::unique_ptr<VulkanBuffer> metadata_buffer;

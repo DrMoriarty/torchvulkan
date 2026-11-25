@@ -58,6 +58,12 @@ VulkanShaderManager::VulkanShaderManager(DeviceContext* device)
 
 VulkanShaderManager::~VulkanShaderManager()
 {
+    // nothing may still be running when the buffers it uses go away
+    {
+        std::lock_guard<std::mutex> lock(record_mutex_);
+        submit();
+        waitForInFlight();
+    }
     for (VulkanBuffer* buffer : destroy_after_flush) delete buffer;
     clearCache();
 }
@@ -66,7 +72,14 @@ uint64_t VulkanShaderManager::registerMetadata(const Metadata& metadata)
 {
     // assume active mutex
     metadata_offset = (metadata_offset + 7) & ~uint64_t(7);
-    if (metadata_offset + metadata.size > METADATA_BUFFER_SIZE) submit();
+    if (metadata_offset + metadata.size > METADATA_BUFFER_SIZE)
+    {
+        // the region is still in use by the submissions in flight, so submit what
+        // is recorded and wait for all of them before the buffer is reused
+        submit();
+        waitForInFlight();
+        metadata_offset = 0;
+    }
 
     uint64_t block_offset = metadata_offset;
     uint8_t* block = static_cast<uint8_t*>(metadata_buffer->data()) + block_offset;
@@ -88,6 +101,7 @@ void VulkanShaderManager::flush()
 {
     std::lock_guard<std::mutex> lock(record_mutex_);
     submit();
+    waitForInFlight();
 }
 
 // captures the ops recorded since `mark` (identity + count) for the fusion
@@ -128,20 +142,55 @@ size_t VulkanShaderManager::pendingOpCount()
 void VulkanShaderManager::destroyAfterFlush(VulkanBuffer* buffer)
 {
     std::lock_guard<std::mutex> lock(record_mutex_);
-    if (pending_buffers.count(reinterpret_cast<uint64_t>(buffer)) == 0) delete buffer;
+    // a buffer is only reusable once nothing recorded or submitted still uses it
+    if (in_flight.empty() && pending_buffers.count(reinterpret_cast<uint64_t>(buffer)) == 0) delete buffer;
     else destroy_after_flush.push_back(buffer);
+}
+
+void VulkanShaderManager::retire(InFlight& flight)
+{
+    // assume active mutex
+    dispatcher.waitFor(flight.work);
+
+    for (VulkanBuffer* buffer : flight.release) device->cache.deleteBuffer(buffer);
+    for (VulkanBuffer* buffer : flight.destroy) delete buffer;
+    flight.release.clear();
+    flight.destroy.clear();
+}
+
+void VulkanShaderManager::waitForInFlight()
+{
+    // assume active mutex
+    while (!in_flight.empty())
+    {
+        retire(in_flight.front());
+        in_flight.pop_front();
+    }
+
+    // nothing is running or recorded any more, so a deferred destroy is safe
+    for (VulkanBuffer* buffer : destroy_after_flush) delete buffer;
+    destroy_after_flush.clear();
 }
 
 void VulkanShaderManager::submit()
 {
     // assume active mutex
     if (metadata_offset > 0) metadata_buffer->flush();
-    metadata_offset = 0;
     if (operations.empty()) return;
 
+    // keep the ring bounded: the oldest submission must have finished before a
+    // new one is queued, so its command buffer, fence and buffers come back to
+    // the pools (the wait happens here, not right after the queue submit)
+    while (in_flight.size() >= MAX_IN_FLIGHT)
+    {
+        retire(in_flight.front());
+        in_flight.pop_front();
+    }
+
     std::vector<std::unique_ptr<OpInfo>> batch = std::move(operations);
-    std::vector<VulkanBuffer*> release = std::move(release_after_flush);
-    std::vector<VulkanBuffer*> destroy = std::move(destroy_after_flush);
+    InFlight flight;
+    flight.release = std::move(release_after_flush);
+    flight.destroy = std::move(destroy_after_flush);
     operations.clear();
     release_after_flush.clear();
     destroy_after_flush.clear();
@@ -149,10 +198,8 @@ void VulkanShaderManager::submit()
     pending_bytes = 0;
 
     // if this throws the GPU may still be using the staging buffers, so they are leaked rather than reused
-    dispatcher.dispatch(batch);
-
-    for (VulkanBuffer* buffer : release) device->cache.deleteBuffer(buffer);
-    for (VulkanBuffer* buffer : destroy) delete buffer;
+    flight.work = dispatcher.dispatch(batch);
+    in_flight.push_back(std::move(flight));
 }
 
 OpInfo* VulkanShaderManager::buildComputeOp(
@@ -330,6 +377,9 @@ double VulkanShaderManager::getTimestamp(
     device->checkSubmitResult(wait_result, "vkWaitForFences");
     device->cache.deleteCommandBuffer(cmd);
     device->cache.deleteFence(fence);
+
+    // the metadata region can only be reused once nothing submitted is still reading it
+    waitForInFlight();
     metadata_offset = 0;
 
     uint64_t ticks[2] = {0, 0};
