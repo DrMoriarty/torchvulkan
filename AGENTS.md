@@ -50,6 +50,11 @@ pip install . --no-build-isolation -v      # -e . for an editable install
   `torchvulkan/_version.py`, `torchvulkan/_build_info.py`) are generated — never
   edit them. Any change to `src/**`, `src/shaders/**` or `scripts/config.py`
   needs the pip install re-run; nothing is compiled at import time.
+- Scripts under `data/` put their own directory first on `sys.path`, so
+  `python data/<script>.py` imports the **installed** copy from `.venv`, not the
+  working tree. Run them as `PYTHONPATH=. python data/<script>.py ...`, or re-run
+  `pip install . --no-build-isolation` after a build; otherwise a stale extension
+  (e.g. one missing `enable_inference_fusion`) fails at import.
 - `torchvulkan/__init__.py` refuses to import when the running torch minor version
   differs from the one the extension was built against — rebuild after touching
   torch.

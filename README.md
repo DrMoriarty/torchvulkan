@@ -192,7 +192,7 @@ It patches, wherever the inputs fit and keeps the eager decomposition everywhere
 
 Every installed forward is grad-aware: with gradients in play it dispatches to the same fused kernels wrapped in their autograd `Function`, so a model patched for inference can still be fine-tuned without drift. Prefill, padded batches, training and unsupported dtypes/devices fall back to the original forward. The patches are idempotent and undoable, and the attention patch is module-level in transformers' interface registry — undo it if you share the process with another model.
 
-Measured on LFM2.5-230M fp32 on a Radeon RX 580 (4 GB), single-token decode at context 32, no per-token sync: **9.2 ms → 5.9 ms per step** (host-side recording 8.1 → 4.0 ms), **6074 → 2220 aten events**, ~109 → ~168 tok/s. Reproduce with `python data/ab_decode_fixedctx.py <model> --fusion`; the layer-by-layer A/B is in `data/ab_inference_fusion.py`.
+Measured on LFM2.5-230M fp32 on a Radeon RX 580 (4 GB), single-token decode at context 32, no per-token sync: **9.2 ms → 5.9 ms per step** (host-side recording 8.1 → 4.0 ms), **6074 → 2220 aten events**, ~109 → ~168 tok/s. Reproduce with `PYTHONPATH=. python data/ab_decode_fixedctx.py <model> --fusion` (the `PYTHONPATH=.` makes the script import the working tree rather than an installed copy); the layer-by-layer A/B is in `data/ab_inference_fusion.py`.
 
 What is left per step is the 919 MB of fp32 weights (83 projections, ~5.2 ms at the measured 175 GB/s) plus ~200 dispatches of elementwise work; the decode is therefore bandwidth-bound, and the remaining dispatch overhead is dominated by the 41 RMSNorm calls.
 
