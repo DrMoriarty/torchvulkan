@@ -35,6 +35,7 @@ print(z.sum().item())   # move a scalar back to the CPU
 - [Examples](#examples)
 - [Benchmarks](#benchmarks)
 - [Python API](#python-api)
+- [Inference fusion](#inference-fusion)
 - [CPU fallback](#cpu-fallback)
 - [Environment variables](#environment-variables)
 - [Limitations](#limitations)
@@ -162,6 +163,38 @@ torchvulkan.__version__               # package version
 ```
 
 Importing `torchvulkan` registers the backend, after which the device is addressed as `"vulkan"` / `torch.device("vulkan")` throughout PyTorch.
+
+## Inference fusion
+
+A single-token decode step is dominated by dispatch overhead: a 230M-parameter model runs ~6000 aten operations per step, most of them a few microseconds of arithmetic on a few kilobytes. `enable_inference_fusion` swaps those chains for one fused kernel each, in one call:
+
+```python
+import torch, torchvulkan
+from transformers import AutoModelForCausalLM
+
+model = AutoModelForCausalLM.from_pretrained("LiquidAI/LFM2.5-230M", dtype=torch.float32).to("vulkan").eval()
+torchvulkan.enable_inference_fusion(model)          # returns the number of patched modules
+
+# ... generate as usual; decode steps now run the fused kernels ...
+torchvulkan.disable_inference_fusion(model)         # restores the eager forwards
+```
+
+It patches, wherever the inputs fit and keeps the eager decomposition everywhere else:
+
+| Layer | Fused into |
+| --- | --- |
+| RMSNorm-like modules (`Lfm2RMSNorm`, `nn.RMSNorm`) | one `rms_norm` dispatch instead of the ~9-kernel `pow`/`mean`/`rsqrt`/`mul` decomposition |
+| `apply_rotary_pos_emb` | one `rope_rotate_half` dispatch for the rotate-half chain |
+| LFM2 short-conv layers (`Lfm2ShortConv`) | one depthwise causal conv1d with an in-place conv-state ring, replacing `causal_conv1d_update`'s reference implementation (8 conv1d dispatches + `cat`/`copy_`/slice per step) |
+| the attention interfaces' single-token decode path | one `attn_decode` dispatch for QK^T + softmax + PV, replacing the bmm/softmax/bmm chain and the GQA expansion |
+| gated MLP bodies (`Lfm2MLP`, `LlamaMLP`) | one `silu_mul` dispatch for `silu(gate(x)) * up(x)`, replacing `silu`'s sigmoid + mul and the gate mul (3 dispatches) |
+| `nn.Linear` (opt-in, `linear=True`) | one private projection op instead of the `linear` → `mm` composite |
+
+Every installed forward is grad-aware: with gradients in play it dispatches to the same fused kernels wrapped in their autograd `Function`, so a model patched for inference can still be fine-tuned without drift. Prefill, padded batches, training and unsupported dtypes/devices fall back to the original forward. The patches are idempotent and undoable, and the attention patch is module-level in transformers' interface registry — undo it if you share the process with another model.
+
+Measured on LFM2.5-230M fp32 on a Radeon RX 580 (4 GB), single-token decode at context 32, no per-token sync: **9.2 ms → 5.9 ms per step** (host-side recording 8.1 → 4.0 ms), **6074 → 2220 aten events**, ~109 → ~168 tok/s. Reproduce with `python data/ab_decode_fixedctx.py <model> --fusion`; the layer-by-layer A/B is in `data/ab_inference_fusion.py`.
+
+What is left per step is the 919 MB of fp32 weights (83 projections, ~5.2 ms at the measured 175 GB/s) plus ~200 dispatches of elementwise work; the decode is therefore bandwidth-bound, and the remaining dispatch overhead is dominated by the 41 RMSNorm calls.
 
 ## CPU fallback
 

@@ -289,7 +289,7 @@ KERNELS = [
     # one workgroup of 128 threads per output row, scores in groupshared memory
     # (cap 4096); WG is a compile-time constant (phase-B reductions walk it)
     Kernel('attn_decode', 'ops/attn_decode.slang', [
-        Entry('attn_decode_main', [F16], (), constants=(128,)),
+        Entry('attn_decode_main', [F16, F32], (), constants=(128,)),
     ]),
     # fused causal SDPA (training path, A5): fwd = QK^T + softmax + P·V одним
     # кернелом (один WG на R q-строк, двухпроходный streaming-softmax) + P в
@@ -391,6 +391,16 @@ KERNELS = [
     ]),
     Kernel('dwconv_wgrad', 'ops/dwconv_train.slang', [
         Entry('dwconv_wgrad_main', [F16, F32], (), constants=(256,)),
+    ]),
+    # fused decode-path depthwise causal conv1d update of the LFM2 short-conv
+    # layers: one kernel consumes the in_proj output [B, 1, 3C] in place, sums
+    # the conv window over the last k entries of the conv-state ring, shifts the
+    # ring in place and writes the C_chunk-mixed output — replacing the
+    # transformers causal_conv1d_update fallback (cat + copy_ + conv1d + slice +
+    # mul, ~8 aten dispatches over ~4 KB per layer). WG — compile-time
+    # константа (256), как у dwconv_train_*
+    Kernel('dwconv_decode', 'ops/dwconv_decode.slang', [
+        Entry('dwconv_decode_main', [F16, F32], (), constants=(256,)),
     ]),
     # fused AdamW/Adam optimizer step (experiments/lfm2_train_profile.md
     # приоритет 5): один flat-кернел обновляет param/m/v in place — 1 диспетч

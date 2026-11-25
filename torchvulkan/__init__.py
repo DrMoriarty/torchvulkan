@@ -232,6 +232,47 @@ def weight_nf4_mm(x, w_packed, scales, bias=None) -> torch.Tensor:
 def _is_in_bad_fork() -> bool:
     return _C._is_in_bad_fork()
 
+
+def enable_inference_fusion(model, module_names=None, linear=False, attention=True):
+    """Route an inference model's hot-path modules through the fused kernels.
+
+    One call instead of the manual per-family patching in
+    ``torchvulkan.fused_train``: RMSNorm-like modules, the transformers RoPE
+    entry point, the LFM2 short-conv layers, the gated MLP bodies and the
+    attention interfaces' single-token decode path are switched to the fused
+    kernels wherever the inputs fit (vulkan fp16/fp32, no padding mask, cached
+    single-token decode or fresh prefill) and keep the eager decomposition
+    everywhere else. The installed forwards are grad-aware, so the same model
+    can still be trained/fine-tuned after patching.
+
+    Measured on LFM2.5-230M fp32 / RX 580, single-token decode at ctx=32: the
+    async decode step drops from ~9.2 ms to ~5.9 ms (host 8.1 -> 4.0 ms)
+    and the aten graph per step from ~6074 to ~2220 events. ``linear=True``
+    additionally routes plain ``nn.Linear`` through the private projection op;
+    on this driver that is a wash in events and in step time, so it is
+    off by default. See ``torchvulkan.fused_train`` for the kernel list and the
+    fallback rules; undo with :func:`disable_inference_fusion`.
+
+    Returns the number of patched modules; idempotent.
+    """
+    from . import fused_train
+
+    if module_names is None:
+        return fused_train.enable_inference_fusion(
+            model, linear=linear, attention=attention)
+    return fused_train.enable_inference_fusion(
+        model, module_names, linear=linear, attention=attention)
+
+
+def disable_inference_fusion(model, module_names=None):
+    """Undo :func:`enable_inference_fusion` (restores the eager forwards)."""
+    from . import fused_train
+
+    if module_names is None:
+        return fused_train.disable_inference_fusion(model)
+    return fused_train.disable_inference_fusion(model, module_names)
+
+
 from .optim import AdamWFused16  # noqa: E402 (needs torch fully set up above)
 
 atexit.register(_C._save_pipeline_caches)

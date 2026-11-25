@@ -222,4 +222,95 @@ std::tuple<at::Tensor, at::Tensor, at::Tensor> dwconv_train_bwd(const at::Tensor
     return {dproj, grad_w, grad_bias};
 }
 
+// Decode-path fused short-conv update: one dispatch for the whole LFM2
+// short-conv layer body of a single-token cached step. proj (B, 1, 3C) is the
+// in_proj output (chunks [gate | mix | x]); state (B, C, k) is the conv-state
+// ring, shifted IN PLACE to [state[1..k-1], m]; the return is (B, 1, C) —
+// C_chunk * conv(...) — ready for the layer's out_proj. Equivalent to
+// transformers' causal_conv1d_update fallback (cat + copy_ + conv1d + slice +
+// C-mul) with the same fp32/fp16 rounding.
+at::Tensor dwconv_decode(const at::Tensor& proj, const at::Tensor& state,
+    const at::Tensor& w, const c10::optional<at::Tensor>& bias)
+{
+    check_dwconv_dtype(proj, "proj");
+    check_dwconv_dtype(state, "state");
+    check_dwconv_dtype(w, "w");
+    TORCH_CHECK(w.scalar_type() == proj.scalar_type() && state.scalar_type() == proj.scalar_type(),
+        "torchvulkan [ERROR]: dwconv decode dtype mismatch: proj (", proj.scalar_type(),
+        "), state (", state.scalar_type(), "), w (", w.scalar_type(), ").");
+    TORCH_CHECK(proj.dim() == 3 && proj.size(1) == 1 && proj.size(2) % 3 == 0,
+        "torchvulkan [ERROR]: dwconv decode proj must be (B, 1, 3C), got ", proj.sizes(), ".");
+    TORCH_CHECK(proj.is_contiguous(), "torchvulkan [ERROR]: dwconv decode proj must be contiguous.");
+    TORCH_CHECK(w.dim() == 2 && w.is_contiguous(),
+        "torchvulkan [ERROR]: dwconv decode weight must be a contiguous (C, k) matrix, got ", w.sizes(), ".");
+    const int64_t batch = proj.size(0);
+    const int64_t chan = proj.size(2) / 3;
+    const int64_t kern = w.size(1);
+    TORCH_CHECK(w.size(0) == chan, "torchvulkan [ERROR]: dwconv decode weight rows (", w.size(0),
+        ") must match the channel count (", chan, ").");
+    TORCH_CHECK(kern >= 1 && kern <= DWCONV_MAX_K,
+        "torchvulkan [ERROR]: dwconv decode supports kernel sizes 1..", DWCONV_MAX_K, ", got ", kern, ".");
+    TORCH_CHECK(state.dim() == 3 && state.size(0) == batch && state.size(1) == chan && state.size(2) == kern,
+        "torchvulkan [ERROR]: dwconv decode state must be (B, C, k) = (", batch, ", ", chan, ", ", kern,
+        "), got ", state.sizes(), ".");
+    TORCH_CHECK(state.is_contiguous(), "torchvulkan [ERROR]: dwconv decode state must be contiguous.");
+    TORCH_CHECK(state.is_privateuseone(), "torchvulkan [ERROR]: dwconv decode state must be a vulkan tensor.");
+    TORCH_CHECK(!state.requires_grad() || !at::GradMode::is_enabled(),
+        "torchvulkan [ERROR]: dwconv decode updates its conv state in place; run it under no_grad.");
+
+    at::Tensor bc;
+    if (bias.has_value() && bias->defined())
+    {
+        check_dwconv_dtype(*bias, "bias");
+        TORCH_CHECK(bias->scalar_type() == proj.scalar_type(),
+            "torchvulkan [ERROR]: dwconv decode bias dtype (", bias->scalar_type(),
+            ") must match proj (", proj.scalar_type(), ").");
+        TORCH_CHECK(bias->dim() == 1 && bias->numel() == chan,
+            "torchvulkan [ERROR]: dwconv decode bias must be (", chan, "), got ", bias->sizes(), ".");
+        bc = bias->contiguous();
+    }
+
+    at::Tensor out = at::empty({batch, 1, chan}, proj.options());
+    const int64_t numel = batch * chan;
+    if (numel == 0) return out;
+
+    DeviceContext* device = get_device_context(proj);
+    TORCH_CHECK((numel + DWCONV_WG - 1) / DWCONV_WG <= (int64_t)device->properties.limits.maxComputeWorkGroupCount[0],
+        "torchvulkan [ERROR]: dwconv decode element count ", numel, " exceeds the workgroup count limit.");
+
+    materialize_cow(proj);
+    materialize_cow(w);
+    materialize_cow(state);
+    if (bc.defined()) materialize_cow(bc);
+
+    SpecializationBuilder spd{}; // WG = 256 задан compile-time константой в config.py
+    SpecializationArgs specialization = spd.build();
+
+    // порядок пушей = порядку полей DwConvDecodePushConstants (см. шейдер)
+    PushConstantBuilder pcs{};
+    pcs.push(get_tensor_address(proj));
+    pcs.push(get_tensor_address(state));
+    pcs.push(get_tensor_address(w));
+    pcs.push(bc.defined() ? get_tensor_address(bc) : uint64_t(0));
+    pcs.push(get_output_address(out));
+    pcs.push(static_cast<uint32_t>(numel));
+    pcs.push(static_cast<uint32_t>(chan));
+    pcs.push(static_cast<uint32_t>(kern));
+
+    std::vector<at::Tensor> reads = {proj, w, state};
+    if (bc.defined()) reads.push_back(bc);
+
+    device->shader_manager->dispatchShader(
+        ShaderKey{torchvulkan::Kernel::DWCONV_DECODE, proj.scalar_type()},
+        device->default_subgroup_size,
+        specialization,
+        pcs.build(),
+        /* read = */ reads,
+        /* write = */ {state, out},
+        (static_cast<uint32_t>(numel) + DWCONV_WG - 1) / DWCONV_WG, 1, 1
+    );
+
+    return out;
+}
+
 } // namespace torchvulkan

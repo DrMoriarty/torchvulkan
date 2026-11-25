@@ -31,6 +31,21 @@ struct MatmulOperands {
     at::Tensor bias_b;
 };
 
+// at::result_type goes through the dispatcher twice per matmul; the decode
+// GEMVs (and most matmuls) have equal operand dtypes, so short-circuit that
+// hot case and only pay the dispatch when a promotion is actually needed.
+static inline c10::ScalarType matmul_result_type(const at::Tensor& a, const at::Tensor& b)
+{
+    return a.scalar_type() == b.scalar_type() ? a.scalar_type() : at::result_type(a, b);
+}
+
+// same idea for the operand casts: to() on an already-promoted tensor is a
+// no-op dispatch, so skip it when the dtype already matches
+static inline at::Tensor to_promoted(const at::Tensor& t, c10::ScalarType promoted_type)
+{
+    return t.scalar_type() == promoted_type ? t : t.to(promoted_type);
+}
+
 // prepare batched operand views for matmul, handling 2D inputs and optional bias.
 MatmulOperands prepare_matmul_operands(
     const at::Tensor& self,
@@ -46,8 +61,8 @@ MatmulOperands prepare_matmul_operands(
 
     if (self.dim() == 2 && other.dim() == 2) 
     {
-        result.self_b = self.to(promoted_type).unsqueeze(0);
-        result.other_b = other.to(result.self_b.options()).unsqueeze(0);
+        result.self_b = to_promoted(self, promoted_type).unsqueeze(0);
+        result.other_b = to_promoted(other, result.self_b.scalar_type()).unsqueeze(0);
 
         if (!has_bias) {
             result.bias_b = bias_;
@@ -70,8 +85,8 @@ MatmulOperands prepare_matmul_operands(
     other_expand_shape.push_back(K);
     other_expand_shape.push_back(N);
 
-    result.self_b = self.to(promoted_type).expand(self_expand_shape).reshape({B, (int64_t)M, (int64_t)K});
-    result.other_b = other.to(result.self_b.options()).expand(other_expand_shape).reshape({B, (int64_t)K, (int64_t)N});
+    result.self_b = to_promoted(self, promoted_type).expand(self_expand_shape).reshape({B, (int64_t)M, (int64_t)K});
+    result.other_b = to_promoted(other, result.self_b.scalar_type()).expand(other_expand_shape).reshape({B, (int64_t)K, (int64_t)N});
 
     if (!has_bias) {
         result.bias_b = bias_;
@@ -187,7 +202,7 @@ at::Tensor dispatch_matmul_gemv_shader(
     int64_t B = shape.B;
 
     DeviceContext* device = get_device_context(self_);
-    c10::ScalarType result_dtype = at::result_type(shape.self, shape.other);
+    c10::ScalarType result_dtype = matmul_result_type(shape.self, shape.other);
     if (!is_dtype_supported(device, result_dtype)) {
         TORCHVULKAN_FALLBACK("A ", result_dtype, " GEMV can't run on the Vulkan device. Falling back to CPU.");
         return cpu_fallback();
@@ -313,7 +328,7 @@ at::Tensor dispatch_matmul_gemv_shader(
 // batch in chunks)
 bool routes_to_gemv(const MatmulShape& shape, DeviceContext* device)
 {
-    return at::isFloatingType(at::result_type(shape.self, shape.other)) &&
+    return at::isFloatingType(matmul_result_type(shape.self, shape.other)) &&
         shape.M == 1 &&
         shape.B <= (int64_t)device->properties.limits.maxComputeWorkGroupCount[2];
 }
@@ -339,7 +354,7 @@ at::Tensor dispatch_matmul_simd_shader(
     int64_t B = shape.B;
 
     DeviceContext* device = get_device_context(self_);
-    c10::ScalarType result_dtype = at::result_type(shape.self, shape.other);
+    c10::ScalarType result_dtype = matmul_result_type(shape.self, shape.other);
     if (!is_dtype_supported(device, result_dtype) || WG * WG > device->properties.limits.maxComputeWorkGroupInvocations) {
         TORCHVULKAN_FALLBACK("A ", result_dtype, " matmul can't run on the Vulkan device. Falling back to CPU.");
         return cpu_fallback();
@@ -647,7 +662,7 @@ at::Tensor dispatch_matmul_coop_shader(
     std::function<at::Tensor()> cpu_fallback)
 {
     DeviceContext* device = get_device_context(self_);
-    c10::ScalarType promoted_type = at::result_type(self_, other_);
+    c10::ScalarType promoted_type = matmul_result_type(self_, other_);
     if (at::isComplexType(promoted_type)) return complex_matmul(self_, other_, bias_, alpha, beta, promoted_type);
     if (!is_dtype_supported(device, promoted_type)) {
         TORCHVULKAN_FALLBACK("Vulkan device does not support ", promoted_type, ". Falling back to CPU.");
@@ -828,10 +843,10 @@ at::Tensor dispatch_matmul_shader(
     // single output column and walk the weight column-wise, which measured
     // 6.7-10.3 GB/s on the RX 580 against a 224 GB/s peak.
     if (shape.N == 1 && shape.M > 1 &&
-        at::isFloatingType(at::result_type(shape.self, shape.other)) &&
+        at::isFloatingType(matmul_result_type(shape.self, shape.other)) &&
         shape.B <= (int64_t)device->properties.limits.maxComputeWorkGroupCount[2])
     {
-        const c10::ScalarType result_type = at::result_type(shape.self, shape.other);
+        const c10::ScalarType result_type = matmul_result_type(shape.self, shape.other);
         const uint32_t wv = std::min<uint32_t>(16 / c10::elementSize(result_type), 8);
         // both operands contiguous along k is what the aligned GEMV path needs;
         // anything else stays on the tile kernels
@@ -883,6 +898,51 @@ at::Tensor mm_vulkan(
         self, other, {}, 1, 0, MatmulActivation::NONE,
         [&]() { return at::mm(self.to(at::kCPU), other.to(at::kCPU)).to(self.device()); }
     );
+}
+
+// torch.ops.torchvulkan.linear: nn.Linear's forward without the aten composite
+// plumbing. aten::linear is CompositeImplicitAutograd and walks
+// linear -> matmul -> reshape -> t -> mm (+ addmm / add_), which costs ~21
+// profiler events per call — 83 projections per decode step make that the
+// single largest host-side block. This op lands directly on the matmul
+// dispatcher: same kernels, ~5 events. Inference only (no autograd kernel);
+// the Python patcher falls back to the original nn.Linear when gradients are on.
+at::Tensor linear_vulkan(
+    const at::Tensor& x,
+    const at::Tensor& w,
+    const c10::optional<at::Tensor>& bias)
+{
+    TORCH_CHECK(w.dim() == 2, "torchvulkan [ERROR]: linear weight must be 2D, got ", w.sizes(), ".");
+    TORCH_CHECK(x.dim() >= 1, "torchvulkan [ERROR]: linear input must have at least one dimension.");
+    TORCH_CHECK(x.size(-1) == w.size(1), "torchvulkan [ERROR]: linear input last dimension (", x.size(-1),
+        ") must match the weight's in_features (", w.size(1), ").");
+    TORCH_CHECK(x.scalar_type() == w.scalar_type(), "torchvulkan [ERROR]: linear input dtype (", x.scalar_type(),
+        ") must match the weight dtype (", w.scalar_type(), ").");
+    TORCH_CHECK(x.is_privateuseone() && w.is_privateuseone(),
+        "torchvulkan [ERROR]: linear operands must be vulkan tensors.");
+    const int64_t in_features = w.size(1);
+    const int64_t out_features = w.size(0);
+    at::Tensor b;
+    if (bias.has_value() && bias->defined())
+    {
+        b = *bias;
+        TORCH_CHECK(b.scalar_type() == x.scalar_type(), "torchvulkan [ERROR]: linear bias dtype (", b.scalar_type(),
+            ") must match the input dtype (", x.scalar_type(), ").");
+        TORCH_CHECK(b.numel() == out_features, "torchvulkan [ERROR]: linear bias (", b.sizes(),
+            ") must broadcast to the output width (", out_features, ").");
+    }
+    // addmm semantics: out = beta*bias + alpha*(x2 @ w.T), beta = alpha = 1
+    at::Tensor x2 = x.reshape({-1, in_features});
+    at::Tensor flat = dispatch_matmul_shader(
+        x2, w.t(), b, 1, 1, MatmulActivation::NONE,
+        [&]() {
+            return at::linear(x.to(at::kCPU), w.to(at::kCPU),
+                b.defined() ? c10::optional<at::Tensor>(b.to(at::kCPU)) : c10::nullopt).to(x.device());
+        }
+    );
+    std::vector<int64_t> shape(x.sizes().begin(), x.sizes().end());
+    shape.back() = out_features;
+    return flat.reshape(shape);
 }
 
 at::Tensor bmm_vulkan(
@@ -1044,6 +1104,12 @@ at::Tensor addmm_gelu_fused(const at::Tensor& input, const at::Tensor& mat1, con
     const at::Scalar& beta, const at::Scalar& alpha, const at::Tensor& pre)
 {
     return addmm_gelu_fused_impl(input, mat1, mat2, beta, alpha, pre);
+}
+
+// the private-op wrapper of nn.Linear's forward (see linear_vulkan above)
+at::Tensor linear(const at::Tensor& x, const at::Tensor& w, const c10::optional<at::Tensor>& bias)
+{
+    return linear_vulkan(x, w, bias);
 }
 
 } // namespace torchvulkan

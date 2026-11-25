@@ -148,11 +148,11 @@ void attn_decode_main<T : ITorchVulkan, let WG : int>(
             qreg[d] = xn_d * castValue<T, float>(cos_tab[d]) + xn_p * castValue<T, float>(sin_tab[d]);
         }
     }
-    else if (pcs.hd == HD_CAP)
+    else if (sizeof(T) == 2 && pcs.hd == HD_CAP)
     {
         // векторная загрузка q (fp16): 16 чтений uint4 вместо 128 скалярных;
         // uint4 = 8 halfs (пары low/high в каждом слове), f16tof32 — распаковка.
-        // Ветка инстанцируется только для F16 (см. config.py).
+        // Только fp16 — для fp32 путь ниже читает скаляры.
         uint4* q4 = (uint4*)pcs.tensor_q; // отдельный ConvertUToPtr, без биткаста указателей
         uint base4 = uint64_t(r) * pcs.hd / 8;
         [ForceUnroll]
@@ -186,7 +186,7 @@ void attn_decode_main<T : ITorchVulkan, let WG : int>(
     for (uint t = ti; t < pcs.l_len; t += WG)
     {
         bool is_cur = has_cur && t == l_last;
-        if (pcs.rms_flag == 0 && !is_cur && pcs.hd == HD_CAP && pcs.kv_stride % 8 == 0)
+        if (sizeof(T) == 2 && pcs.rms_flag == 0 && !is_cur && pcs.hd == HD_CAP && pcs.kv_stride % 8 == 0)
         {
             // горячая ветка (fp16): строка K = 16 uint4 (8 halfs каждый) вместо
             // 128 скалярных загрузок; латентность памяти — главный лимит phase A
@@ -278,50 +278,62 @@ void attn_decode_main<T : ITorchVulkan, let WG : int>(
     smem_red[ti] = m_lane;
     GroupMemoryBarrierWithGroupSync();
 
-    // row max по поточечным максимумам (каждый поток комбинирует избыточно)
+    // row max по поточечным максимумам (каждый поток комбинирует избыточно).
+    // Без ForceUnroll: граница цикла — специз-константа WG, разворот на ней
+    // компилятор драйвера не обязан поддерживать (см. reduce_tree.slang)
     float m_glob = -3.4e38;
-    [ForceUnroll]
     for (uint i = 0; i < WG; i++) m_glob = max(m_glob, smem_red[i]);
 
-    // знаменатель, затем p_t заменяет s_t в общем скратче
+    // знаменатель, затем p_t заменяет s_t в общем скратче. Барьер перед
+    // перезаписью smem_red обязателен: без него запись den гоняется с чтением
+    // максимумов выше (и на драйверах с несколькими подгруппами в WG — с
+    // чужими записями)
+    GroupMemoryBarrierWithGroupSync();
     float den = 0;
     for (uint t = ti; t < pcs.l_len; t += WG)
         den += exp(smem_scores[t] - m_glob);
     smem_red[ti] = den;
     GroupMemoryBarrierWithGroupSync();
     float den_tot = 0;
-    [ForceUnroll]
     for (uint i = 0; i < WG; i++) den_tot += smem_red[i];
     float inv_den = 1.0 / den_tot;
 
+    // тот же барьер перед перезаписью smem_scores: p_t затирает s_t, которое
+    // выше ещё читают потоки других подгрупп
+    GroupMemoryBarrierWithGroupSync();
     for (uint t = ti; t < pcs.l_len; t += WG)
         smem_scores[t] = exp(smem_scores[t] - m_glob) * inv_den;
     GroupMemoryBarrierWithGroupSync();
 
     // phase B: поток владеет выходным измерением ti, идёт по всем позициям,
-    // четыре независимых accumulator-цепочки
-    float b0 = 0, b1 = 0, b2 = 0, b3 = 0;
-    uint t = 0;
-    for (; t + 3 < pcs.l_len; t += 4)
+    // четыре независимых accumulator-цепочки. Только ti < hd: при hd < WG
+    // остальные потоки не должны читать V за строкой и писать в out (иначе
+    // запись затирает начало следующей строки выхода)
+    if (ti < pcs.hd)
     {
-        T* vp0 = (has_cur && t == l_last) ? v_cur : V + uint64_t(t) * pcs.hd;
-        T* vp1 = (has_cur && t + 1 == l_last) ? v_cur : V + uint64_t(t + 1) * pcs.hd;
-        T* vp2 = (has_cur && t + 2 == l_last) ? v_cur : V + uint64_t(t + 2) * pcs.hd;
-        T* vp3 = (has_cur && t + 3 == l_last) ? v_cur : V + uint64_t(t + 3) * pcs.hd;
-        float v0 = castValue<T, float>(vp0[ti]);
-        float v1 = castValue<T, float>(vp1[ti]);
-        float v2 = castValue<T, float>(vp2[ti]);
-        float v3 = castValue<T, float>(vp3[ti]);
-        b0 += smem_scores[t] * v0;
-        b1 += smem_scores[t + 1] * v1;
-        b2 += smem_scores[t + 2] * v2;
-        b3 += smem_scores[t + 3] * v3;
+        float b0 = 0, b1 = 0, b2 = 0, b3 = 0;
+        uint t = 0;
+        for (; t + 3 < pcs.l_len; t += 4)
+        {
+            T* vp0 = (has_cur && t == l_last) ? v_cur : V + uint64_t(t) * pcs.hd;
+            T* vp1 = (has_cur && t + 1 == l_last) ? v_cur : V + uint64_t(t + 1) * pcs.hd;
+            T* vp2 = (has_cur && t + 2 == l_last) ? v_cur : V + uint64_t(t + 2) * pcs.hd;
+            T* vp3 = (has_cur && t + 3 == l_last) ? v_cur : V + uint64_t(t + 3) * pcs.hd;
+            float v0 = castValue<T, float>(vp0[ti]);
+            float v1 = castValue<T, float>(vp1[ti]);
+            float v2 = castValue<T, float>(vp2[ti]);
+            float v3 = castValue<T, float>(vp3[ti]);
+            b0 += smem_scores[t] * v0;
+            b1 += smem_scores[t + 1] * v1;
+            b2 += smem_scores[t + 2] * v2;
+            b3 += smem_scores[t + 3] * v3;
+        }
+        float acc = (b0 + b1) + (b2 + b3);
+        for (; t < pcs.l_len; t++)
+        {
+            T* vp = (has_cur && t == l_last) ? v_cur : V + uint64_t(t) * pcs.hd;
+            acc += smem_scores[t] * castValue<T, float>(vp[ti]);
+        }
+        out[ti] = castValue<float, T>(acc);
     }
-    float acc = (b0 + b1) + (b2 + b3);
-    for (; t < pcs.l_len; t++)
-    {
-        T* vp = (has_cur && t == l_last) ? v_cur : V + uint64_t(t) * pcs.hd;
-        acc += smem_scores[t] * castValue<T, float>(vp[ti]);
-    }
-    out[ti] = castValue<float, T>(acc);
 }

@@ -40,9 +40,16 @@ TORCH_LIBRARY(torchvulkan, m) {
     // the autograd pair lives in torchvulkan/fused_train.py
     m.def("dwconv_train_fwd(Tensor proj, Tensor w, Tensor? bias=None, int activation=0) -> (Tensor, Tensor)");
     m.def("dwconv_train_bwd(Tensor grad_out, Tensor proj, Tensor w, Tensor cache, int activation=0, bool with_bias=False) -> (Tensor, Tensor, Tensor)");
+    // decode-path fused short-conv update (ops/dwconv.cpp): one dispatch for a
+    // cached single-token step — proj (B, 1, 3C) in, conv-state ring (B, C, k)
+    // shifted in place, out (B, 1, C) = C_chunk * conv(...). Inference only.
+    m.def("dwconv_decode(Tensor proj, Tensor(a!) state, Tensor w, Tensor? bias=None) -> Tensor");
     m.def("rms_rope(Tensor x, Tensor cos, Tensor sin, Tensor w, float eps) -> Tensor");
     m.def("attn_decode(Tensor q, Tensor k_cache, Tensor v_cache, int cur, Tensor? k_cur=None, Tensor? v_cur=None, Tensor? qkn_w=None, Tensor? cos=None, Tensor? sin=None, float? eps=None) -> Tensor");
     m.def("silu_mul(Tensor g, Tensor u) -> Tensor");
+    // inference-path fused nn.Linear (ops/matmul.cpp): x @ w.T + bias in one
+    // private op, skipping the aten::linear -> matmul -> reshape -> mm composite
+    m.def("linear(Tensor x, Tensor w, Tensor? bias=None) -> Tensor");
     m.def("add_relu(Tensor a, Tensor b, float alpha=1.0, Tensor? pre=None) -> (Tensor, Tensor)");
     // fused SDPA internals (ops/sdpa.cpp): the private pieces behind the
     // aten::scaled_dot_product_attention AutogradPrivateUse1 override
@@ -67,9 +74,11 @@ TORCH_LIBRARY_IMPL(torchvulkan, PrivateUse1, m) {
     m.impl("rope_train_bwd", &torchvulkan::rope_train_bwd);
     m.impl("dwconv_train_fwd", &torchvulkan::dwconv_train_fwd);
     m.impl("dwconv_train_bwd", &torchvulkan::dwconv_train_bwd);
+    m.impl("dwconv_decode", &torchvulkan::dwconv_decode);
     m.impl("rms_rope", &torchvulkan::rms_rope);
     m.impl("attn_decode", &torchvulkan::attn_decode);
     m.impl("silu_mul", &torchvulkan::silu_mul_vulkan);
+    m.impl("linear", &torchvulkan::linear);
     m.impl("add_relu", &torchvulkan::add_relu);
     m.impl("sdpa_fwd", &torchvulkan::sdpa_causal_fwd);
     m.impl("sdpa_rowdot", &torchvulkan::sdpa_rowdot);

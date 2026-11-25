@@ -42,15 +42,35 @@ void rms_norm_main<T : ITorchVulkan>(
     T* w = (T*)pcs.tensor_w;
     T* out = (T*)pcs.tensor_out + uint64_t(r) * pcs.hidden;
 
-    float acc = 0;
-    for (uint j = lane; j < pcs.hidden; j += lanes)
-        acc += castValue<T, float>(x[j]) * castValue<T, float>(x[j]);
-    acc = WaveActiveSum(acc);
+    // 4 independent accumulator chains: the row is short (hidden/4/lanes loads
+    // per chain), so the serial dependency of a single accumulator leaves the
+    // memory pipeline empty and the sum costs more than the dispatch itself.
+    // Four chains keep four loads in flight per lane, which is what turns the
+    // decode RMSNorm from ~20 us into ~6 us on the reference driver.
+    float a0 = 0, a1 = 0, a2 = 0, a3 = 0;
+    uint j = lane;
+    for (; j + 3 * lanes < pcs.hidden; j += 4 * lanes)
+    {
+        float v0 = castValue<T, float>(x[j]);
+        float v1 = castValue<T, float>(x[j + lanes]);
+        float v2 = castValue<T, float>(x[j + 2 * lanes]);
+        float v3 = castValue<T, float>(x[j + 3 * lanes]);
+        a0 += v0 * v0;
+        a1 += v1 * v1;
+        a2 += v2 * v2;
+        a3 += v3 * v3;
+    }
+    for (; j < pcs.hidden; j += lanes)
+    {
+        float v = castValue<T, float>(x[j]);
+        a0 += v * v;
+    }
+    float acc = WaveActiveSum((a0 + a1) + (a2 + a3));
 
     float rrms = rsqrt(acc / float(pcs.hidden) + pcs.eps);
     uint w_row = (ROW_W != 0) ? r * pcs.hidden : 0;
-    for (uint j = lane; j < pcs.hidden; j += lanes)
-        out[j] = castValue<float, T>(castValue<T, float>(x[j]) * rrms * castValue<T, float>(w[w_row + j]));
+    for (uint j2 = lane; j2 < pcs.hidden; j2 += lanes)
+        out[j2] = castValue<float, T>(castValue<T, float>(x[j2]) * rrms * castValue<T, float>(w[w_row + j2]));
 }
 
 // Train-path fused RMSNorm forward, saving the per-row rrms (fp32) for the
@@ -93,18 +113,35 @@ void rms_norm_train_main<T : ITorchVulkan>(
     float* rrms_out = (float*)pcs.tensor_rrms;
     T* out = (T*)pcs.tensor_out + uint64_t(r) * pcs.hidden;
 
-    float acc = 0;
-    for (uint j = lane; j < pcs.hidden; j += lanes)
-        acc += castValue<T, float>(x[j]) * castValue<T, float>(x[j]);
-    acc = WaveActiveSum(acc);
+    // same 4-chain sum as rms_norm_main (keeps the rounding pattern of the
+    // eager decomposition, only the summation order changes)
+    float a0 = 0, a1 = 0, a2 = 0, a3 = 0;
+    uint j = lane;
+    for (; j + 3 * lanes < pcs.hidden; j += 4 * lanes)
+    {
+        float v0 = castValue<T, float>(x[j]);
+        float v1 = castValue<T, float>(x[j + lanes]);
+        float v2 = castValue<T, float>(x[j + 2 * lanes]);
+        float v3 = castValue<T, float>(x[j + 3 * lanes]);
+        a0 += v0 * v0;
+        a1 += v1 * v1;
+        a2 += v2 * v2;
+        a3 += v3 * v3;
+    }
+    for (; j < pcs.hidden; j += lanes)
+    {
+        float v = castValue<T, float>(x[j]);
+        a0 += v * v;
+    }
+    float acc = WaveActiveSum((a0 + a1) + (a2 + a3));
 
     float rr = rsqrt(acc / float(pcs.hidden) + pcs.eps);
     if (lane == 0) rrms_out[r] = rr;
-    for (uint j = lane; j < pcs.hidden; j += lanes)
+    for (uint j2 = lane; j2 < pcs.hidden; j2 += lanes)
     {
-        float xn = castValue<T, float>(x[j]) * rr;
+        float xn = castValue<T, float>(x[j2]) * rr;
         float xn16 = castValue<T, float>(castValue<float, T>(xn));
-        out[j] = castValue<float, T>(xn16 * castValue<T, float>(w[j]));
+        out[j2] = castValue<float, T>(xn16 * castValue<T, float>(w[j2]));
     }
 }
 
@@ -147,22 +184,41 @@ void rms_norm_add_main<T : ITorchVulkan>(
     T* sum = (T*)pcs.tensor_sum + uint64_t(r) * pcs.hidden;
     T* out = (T*)pcs.tensor_out + uint64_t(r) * pcs.hidden;
 
-    float acc = 0;
-    for (uint j = lane; j < pcs.hidden; j += lanes)
+    // 4 chains again: the sum pass is the latency-bound part of the decode norm
+    float a0 = 0, a1 = 0, a2 = 0, a3 = 0;
+    uint j = lane;
+    for (; j + 3 * lanes < pcs.hidden; j += 4 * lanes)
+    {
+        float s0 = castValue<T, float>(x1[j]) + castValue<T, float>(x2[j]);
+        float s1 = castValue<T, float>(x1[j + lanes]) + castValue<T, float>(x2[j + lanes]);
+        float s2 = castValue<T, float>(x1[j + 2 * lanes]) + castValue<T, float>(x2[j + 2 * lanes]);
+        float s3 = castValue<T, float>(x1[j + 3 * lanes]) + castValue<T, float>(x2[j + 3 * lanes]);
+        T t0 = castValue<float, T>(s0), t1 = castValue<float, T>(s1);
+        T t2 = castValue<float, T>(s2), t3 = castValue<float, T>(s3);
+        sum[j] = t0;
+        sum[j + lanes] = t1;
+        sum[j + 2 * lanes] = t2;
+        sum[j + 3 * lanes] = t3;
+        a0 += castValue<T, float>(t0) * castValue<T, float>(t0);
+        a1 += castValue<T, float>(t1) * castValue<T, float>(t1);
+        a2 += castValue<T, float>(t2) * castValue<T, float>(t2);
+        a3 += castValue<T, float>(t3) * castValue<T, float>(t3);
+    }
+    for (; j < pcs.hidden; j += lanes)
     {
         float s = castValue<T, float>(x1[j]) + castValue<T, float>(x2[j]);
         T s16 = castValue<float, T>(s);
         sum[j] = s16;
-        acc += castValue<T, float>(s16) * castValue<T, float>(s16);
+        a0 += castValue<T, float>(s16) * castValue<T, float>(s16);
     }
-    acc = WaveActiveSum(acc);
+    float acc = WaveActiveSum((a0 + a1) + (a2 + a3));
 
     float rrms = rsqrt(acc / float(pcs.hidden) + pcs.eps);
-    for (uint j = lane; j < pcs.hidden; j += lanes)
+    for (uint j2 = lane; j2 < pcs.hidden; j2 += lanes)
     {
         // повторно из x1/x2 (регистры, без чтения собственной записи в global):
         // то же fp16-округление суммы, что в sum[j]
-        float s = castValue<T, float>(x1[j]) + castValue<T, float>(x2[j]);
-        out[j] = castValue<float, T>(castValue<T, float>(castValue<float, T>(s)) * rrms * castValue<T, float>(w[j]));
+        float s = castValue<T, float>(x1[j2]) + castValue<T, float>(x2[j2]);
+        out[j2] = castValue<float, T>(castValue<T, float>(castValue<float, T>(s)) * rrms * castValue<T, float>(w[j2]));
     }
 }

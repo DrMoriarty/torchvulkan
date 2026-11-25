@@ -84,6 +84,13 @@ std::tuple<at::Tensor, at::Tensor> dwconv_train_fwd(const at::Tensor& proj, cons
     const c10::optional<at::Tensor>& bias, int64_t act);
 std::tuple<at::Tensor, at::Tensor, at::Tensor> dwconv_train_bwd(const at::Tensor& grad_out,
     const at::Tensor& proj, const at::Tensor& w, const at::Tensor& cache, int64_t act, bool with_bias);
+// ops/dwconv.cpp — decode-path fused short-conv update of one cached single-
+// token step: proj (B, 1, 3C) in_proj output in, conv-state ring (B, C, k)
+// shifted in place, out (B, 1, C) = C_chunk * conv(...). Replaces the
+// transformers causal_conv1d_update fallback (cat + copy_ + conv1d + slice +
+// mul) in one dispatch; inference only (no backward).
+at::Tensor dwconv_decode(const at::Tensor& proj, const at::Tensor& state,
+    const at::Tensor& w, const c10::optional<at::Tensor>& bias);
 at::Tensor rms_rope(const at::Tensor& x, const at::Tensor& cos_t, const at::Tensor& sin_t,
     const at::Tensor& w, double eps);
 at::Tensor attn_decode(const at::Tensor& q, const at::Tensor& k_cache, const at::Tensor& v_cache, int64_t cur,
@@ -130,6 +137,9 @@ at::Tensor gelu_native_vulkan(const at::Tensor& self);
 // gelu epilogue (eager training fusion, see ops/fusion.cpp)
 at::Tensor addmm_gelu_fused(const at::Tensor& input, const at::Tensor& mat1, const at::Tensor& mat2,
     const at::Scalar& beta, const at::Scalar& alpha, const at::Tensor& pre);
+// ops/matmul.cpp — nn.Linear's forward as one private op (no aten composite
+// plumbing): out = x @ w.T + bias, any leading dims. Inference only.
+at::Tensor linear(const at::Tensor& x, const at::Tensor& w, const c10::optional<at::Tensor>& bias);
 
 // tensor/allocation.cpp
 void resize_bytes_vulkan(c10::StorageImpl* storage, size_t nbytes);
