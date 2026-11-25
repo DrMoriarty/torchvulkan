@@ -25,7 +25,10 @@
 // Routing: aten::scaled_dot_product_attention is overridden under
 // AutogradPrivateUse1 (the op itself is CompositeImplicitAutograd, so a backend
 // key would never be consulted); unsupported cases fall back to the native
-// composite, whose math path behaves exactly as before. Covered: causal and
+// composite, whose math path behaves exactly as before. The fused path is
+// training-only: with no gradient to compute (GradMode off or no input
+// requiring grad) the materialized probabilities are pure overhead, so those
+// calls keep the math decomposition. Covered: causal and
 // non-causal, additive fp32/fp16 and bool masks broadcastable to (L, S), any
 // L/S (the former 4096 cap was historical — the two-pass kernel keeps only a
 // 128-float scratch; the 32-bit guard on the materialized probs is what
@@ -101,6 +104,12 @@ bool sdpa_route_ok(const at::Tensor& q, const at::Tensor& k, const at::Tensor& v
     bool enable_gqa)
 {
     if (sdpa_env_disabled()) return false;
+    // the fused kernel always materializes the (B, Hkv, qpg, L, S) probabilities
+    // for the backward; without gradients (inference) the math decomposition is
+    // both faster and allocation-free on this device, so leave those calls to it
+    // (measured: seq=512 prefill 25.7 -> 14.8 ms, decode ctx=1024 2.3 -> 1.0 ms)
+    if (!at::GradMode::is_enabled()
+        || !(q.requires_grad() || k.requires_grad() || v.requires_grad())) return false;
     if (dropout_p != 0.0) return false;
     if (!q.is_privateuseone() || !k.is_privateuseone() || !v.is_privateuseone()) return false;
     if (q.scalar_type() != at::kHalf && q.scalar_type() != at::kFloat) return false;
@@ -542,8 +551,9 @@ std::tuple<at::Tensor, at::Tensor> sdpa_math_fallback(const at::Tensor& q_, cons
 
 // the PrivateUse1 kernel of aten::_scaled_dot_product_attention_math: this is
 // where the composite lands under no_grad (the AutogradPrivateUse1 key of the
-// outer op is skipped when GradMode is off), so the fused forward covers the
-// inference path too
+// outer op is skipped when GradMode is off). sdpa_route_ok refuses those calls
+// (no gradients -> math decomposition), so reaching here means the fused
+// forward and its materialized probabilities are actually needed.
 std::tuple<at::Tensor, at::Tensor> scaled_dot_product_attention_math_vulkan(
     const at::Tensor& q, const at::Tensor& k, const at::Tensor& v,
     const c10::optional<at::Tensor>& attn_mask, double dropout_p, bool is_causal,
@@ -557,20 +567,13 @@ std::tuple<at::Tensor, at::Tensor> scaled_dot_product_attention_math_vulkan(
     const double effective = scale.has_value()
         ? *scale
         : 1.0 / std::sqrt(static_cast<double>(q.size(3)));
-    const bool needs_grad = at::GradMode::is_enabled()
-        && (q.requires_grad() || k.requires_grad() || v.requires_grad());
-    if (!needs_grad)
-    {
-        auto fwd = sdpa_causal_fwd(q, k, v, attn_mask, is_causal, effective);
-        // контракт math-кернела: ОБА выхода — attn (второй — та же матрица до
-        // каста dtype; без upcast это тот же тензор), не вероятности
-        return {std::get<0>(fwd), std::get<0>(fwd)};
-    }
     auto outs = [&]
     {
         TlsSdpaMaskGuard guard(attn_mask);
         return SdpaAutogradFunction::apply(q, k, v, is_causal, effective);
     }();
+    // контракт math-кернела: ОБА выхода — attn (второй — та же матрица до
+    // каста dtype; без upcast это тот же тензор), не вероятности
     return {outs[0], outs[0]};
 }
 
