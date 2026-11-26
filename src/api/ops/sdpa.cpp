@@ -41,8 +41,16 @@ namespace {
 constexpr uint32_t SDPA_WG = 128;
 // q-строк на workgroup в fwd/bwd (row-tiling, generic R в sdpa.slang;
 // константа в config.py должна совпадать)
-constexpr int64_t SDPA_ROWS_R = 4;
+constexpr int64_t SDPA_ROWS_R = 8;
 constexpr int64_t SDPA_HD_CAP = 128;
+// inference (single-pass) kernel: keys per split, i.e. the capacity of the
+// groupshared score buffer in sdpa_flash_main. Must be a multiple of SDPA_WG and
+// match the third constant of the sdpa_flash entry in scripts/config.py.
+constexpr int64_t SDPA_FLASH_KEYS = 512;
+// ceiling on the key-range split count for decode (L == 1): the combine pass and
+// the partial buffers stay cheap, while B*Hq*splits workgroups keep the device
+// busy.
+constexpr int64_t SDPA_FLASH_MAX_SPLITS = 8;
 
 bool sdpa_env_disabled()
 {
@@ -188,12 +196,18 @@ bool sdpa_infer_route_ok(const at::Tensor& q, const at::Tensor& k, const at::Ten
 //
 // kv_splits > 1 splits the key range across workgroups (grid z): each split
 // writes a partial output plus its (m, den) pair into fp32 scratch and
-// sdpa_combine_main reduces them. Only decode (L == 1) needs it — the tile
-// count there is B*Hkv, i.e. 16 workgroups for a 16/8 GQA 4D call, so more
-// than half of the 36 CUs would idle while each WG streams the whole KV.
+// sdpa_combine_main reduces them. Decode (L == 1) is the case it was added for:
+// the tile count there is B*Hq, i.e. 16 workgroups for a 16/8 GQA 4D call, so
+// more than half of the 36 CUs would idle while each WG streams the whole KV.
+//
+// flash = true dispatches the single-pass inference kernel (sdpa_flash_main):
+// K is read once and the raw scores stay in groupshared, so the global traffic
+// per tile is 2*S*hd instead of 3*S*hd. It cannot materialize probs, and its
+// groupshared score buffer bounds a split to SDPA_FLASH_KEYS keys, so the split
+// count is raised until every chunk fits.
 static std::tuple<at::Tensor, at::Tensor> sdpa_forward_impl(const at::Tensor& q,
     const at::Tensor& k, const at::Tensor& v, const c10::optional<at::Tensor>& attn_mask,
-    bool is_causal, double scale, int64_t kv_splits, bool want_probs)
+    bool is_causal, double scale, int64_t kv_splits, bool want_probs, bool flash)
 {
     const int64_t b = q.size(0), hq = q.size(1), l = q.size(2), hd = q.size(3);
     const int64_t hkv = k.size(1), s = k.size(2);
@@ -203,11 +217,33 @@ static std::tuple<at::Tensor, at::Tensor> sdpa_forward_impl(const at::Tensor& q,
     const int64_t rows = b * hq * l;
     if (rows == 0 || s == 0) return {out, at::Tensor()};
 
+    TORCH_CHECK(!flash || !want_probs,
+        "torchvulkan [ERROR]: the single-pass sdpa kernel does not materialize probabilities.");
     // сплиты режут [0, S) на куски, выровненные по WG: тогда c0 в pass 2
     // всегда кратен WG и smem-индекс совпадает с ti
-    int64_t splits = std::max<int64_t>(1, std::min<int64_t>(kv_splits, s));
-    const int64_t kv_chunk = ((s + splits - 1) / splits + SDPA_WG - 1) / SDPA_WG * SDPA_WG;
-    splits = (s + kv_chunk - 1) / kv_chunk;
+    //
+    // causal: строка i видит только ключи 0..i, поэтому диапазон за min(S, L)
+    // не нужен ни одному тайлу — decode (L == 1) сводится к одному ключу и
+    // одному сплиту, т.е. без комбайна. Non-causal и training (которому нужны
+    // все probs) покрывают весь S.
+    const int64_t keys = (flash && is_causal) ? std::min(s, l) : s;
+    int64_t splits = std::max<int64_t>(1, std::min<int64_t>(kv_splits, keys));
+    if (flash)
+    {
+        splits = std::max<int64_t>(splits, (keys + SDPA_FLASH_KEYS - 1) / SDPA_FLASH_KEYS);
+        // decode (L == 1) has only B*Hq tiles — 16 workgroups for the 16/8 GQA
+        // shape — so the key range must be split for the device to fill up.
+        // Target SDPA_WG keys per split (the natural quantum: one thread per
+        // key in the score pass), capped so the combine stays cheap.
+        if (l == 1)
+            splits = std::max<int64_t>(splits,
+                std::min<int64_t>((keys + SDPA_WG - 1) / SDPA_WG, SDPA_FLASH_MAX_SPLITS));
+    }
+    const int64_t kv_chunk = ((keys + splits - 1) / splits + SDPA_WG - 1) / SDPA_WG * SDPA_WG;
+    splits = (keys + kv_chunk - 1) / kv_chunk;
+    TORCH_CHECK(!flash || kv_chunk <= SDPA_FLASH_KEYS,
+        "torchvulkan [ERROR]: sdpa key chunk ", kv_chunk, " exceeds the flash kernel's ",
+        SDPA_FLASH_KEYS, "-key groupshared score buffer.");
     // сплиты пишут частичные выходы вместо probs: комбинация с материализацией
     // вероятностей не поддерживается (inference и training не пересекаются)
     if (splits > 1) want_probs = false;
@@ -269,6 +305,9 @@ static std::tuple<at::Tensor, at::Tensor> sdpa_forward_impl(const at::Tensor& q,
     pcs.push(get_tensor_address(vc));
     pcs.push(get_output_address(out));
     pcs.push(probs_addr);
+    pcs.push(has_mask ? get_tensor_address(mask) : uint64_t(0));
+    pcs.push(partial_addr);
+    pcs.push(ml_addr);
     pcs.push(static_cast<uint32_t>(rows));
     pcs.push(static_cast<uint32_t>(hq));
     pcs.push(static_cast<uint32_t>(hkv));
@@ -279,7 +318,6 @@ static std::tuple<at::Tensor, at::Tensor> sdpa_forward_impl(const at::Tensor& q,
     pcs.push(rows_x);
     pcs.push(static_cast<uint32_t>(tph));
     pcs.push(static_cast<float>(scale));
-    pcs.push(has_mask ? get_tensor_address(mask) : uint64_t(0));
     pcs.push(mask_s0);
     pcs.push(mask_s1);
     pcs.push(has_mask);
@@ -287,8 +325,6 @@ static std::tuple<at::Tensor, at::Tensor> sdpa_forward_impl(const at::Tensor& q,
     pcs.push(static_cast<uint32_t>(splits));
     pcs.push(static_cast<uint32_t>(kv_chunk));
     pcs.push(want_probs ? uint32_t(1) : uint32_t(0));
-    pcs.push(partial_addr);
-    pcs.push(ml_addr);
 
     std::vector<at::Tensor> read = {qc, kc, vc};
     if (has_mask) read.push_back(mask);
@@ -296,7 +332,8 @@ static std::tuple<at::Tensor, at::Tensor> sdpa_forward_impl(const at::Tensor& q,
     if (splits > 1) { write.push_back(partial); write.push_back(ml); }
     else if (want_probs) write.push_back(probs);
     device->shader_manager->dispatchShader(
-        ShaderKey{torchvulkan::Kernel::SDPA_FWD, qc.scalar_type()},
+        ShaderKey{flash ? torchvulkan::Kernel::SDPA_FLASH : torchvulkan::Kernel::SDPA_FWD,
+            qc.scalar_type()},
         device->default_subgroup_size,
         specialization,
         pcs.build(),
@@ -338,7 +375,7 @@ std::tuple<at::Tensor, at::Tensor> sdpa_causal_fwd(const at::Tensor& q, const at
     const at::Tensor& v, const c10::optional<at::Tensor>& attn_mask, bool is_causal,
     double scale)
 {
-    return sdpa_forward_impl(q, k, v, attn_mask, is_causal, scale, 1, true);
+    return sdpa_forward_impl(q, k, v, attn_mask, is_causal, scale, 1, true, false);
 }
 
 // fused inference forward: no probabilities materialized, key range optionally
@@ -365,7 +402,7 @@ std::tuple<at::Tensor, at::Tensor> sdpa_infer_fwd(const at::Tensor& q, const at:
         // не больше одного сплита на 128 ключей — иначе WG простаивает
         splits = std::min<int64_t>(splits, (s + SDPA_WG - 1) / SDPA_WG);
     }
-    return sdpa_forward_impl(q, k, v, attn_mask, is_causal, scale, splits, false);
+    return sdpa_forward_impl(q, k, v, attn_mask, is_causal, scale, splits, false, true);
 }
 
 // delta[r] = sum_d a[r, d] * b[r, d] in fp32; a/b: (rows, hd) contiguous
@@ -692,7 +729,7 @@ std::tuple<at::Tensor, at::Tensor> scaled_dot_product_attention_math_vulkan(
                 ? *scale
                 : 1.0 / std::sqrt(static_cast<double>(q.size(3)));
             auto fused = sdpa_infer_fwd(q, k, v, attn_mask, is_causal, eff);
-            return {fused[0], fused[0]};
+            return {std::get<0>(fused), std::get<0>(fused)};
         }
         return sdpa_math_fallback(q, k, v, attn_mask, dropout_p, is_causal, dropout_mask, scale,
             enable_gqa);

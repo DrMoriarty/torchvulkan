@@ -44,6 +44,7 @@ module sdpa;
 
 __exported import core.dtype;
 import core.indexing;
+import sdpa_common;
 
 static const uint HD_CAP = 128;
 
@@ -51,45 +52,10 @@ static const uint HD_CAP = 128;
 // forward
 // ---------------------------------------------------------------------------
 
-public struct SdpaFwdPushConstants
-{
-    public uint64_t tensor_q;     // (B, Hq, L, hd) contiguous
-    public uint64_t tensor_k;     // (B, Hkv, S, hd) contiguous
-    public uint64_t tensor_v;     // (B, Hkv, S, hd) contiguous
-    public uint64_t tensor_out;   // (B, Hq, L, hd)
-    public uint64_t tensor_probs; // (B, Hkv, qpg, L, S)
-    public uint rows;             // B * Hq * L
-    public uint hq;
-    public uint hkv;
-    public uint qpg;              // Hq / Hkv (1 when there is no GQA)
-    public uint l_dim;            // L (<= SMEM_L_CAP)
-    public uint s_dim;            // S (<= SMEM_L_CAP)
-    public uint hd;               // (<= HD_CAP)
-    public uint rows_x;           // row-groups per y slice (grid y-split)
-    public uint tph;              // tiles per head: ceil(L / R)
-    public float scale;           // effective multiplier on q.k^T
-    public uint64_t tensor_mask;  // additive fp32 mask, read via the strides
-                                  // below; 0 when has_mask == 0
-    public uint mask_stride0;     // elements, per L index (0 for broadcast)
-    public uint mask_stride1;     // elements, per S index (0 for broadcast)
-    public uint has_mask;
-    public uint causal;           // 1 = top-left aligned tril j <= i
-    // ---- split-KV (decode / короткие L) и «без probs» (inference) ----
-    // kv_splits > 1: каждый WG считает только свой диапазон ключей
-    // [split*kv_chunk, min(+kv_chunk, S)) и пишет частичный выход + (m, den)
-    // в tensor_partial / tensor_ml; sdpa_combine_main их сводит. Это
-    // единственный способ занять 36 CU на decode, где тайлов всего B*Hq.
-    // has_probs = 0: P не материализуется (inference; см. #c90e2557).
-    public uint kv_splits;
-    public uint kv_chunk;
-    public uint has_probs;
-    public uint64_t tensor_partial; // (kv_splits, rows, hd) fp32
-    public uint64_t tensor_ml;      // (kv_splits, rows, 2) fp32 — (m, den)
-}
-
-// lane reduction scratch (max / den / weights), R строк тайла рядами:
-// smem_red[r * WG + t]; R-цепочки сканов чередуются, чтобы латентность
-// скана не росла с числом строк. Размер под R=8 (максимум инстансов).
+// lane reduction scratch (max / den / weights): row r's per-lane partial
+// results live in smem_red[r * WG + lane]; R-цепочки сканов чередуются, чтобы
+// латентность скана не росла с числом строк. Размер под R=8 (максимум
+// инстансов).
 groupshared float smem_red[8 * 128];
 
 [shader("compute")]
@@ -385,11 +351,15 @@ void sdpa_fwd_main<T : ITorchVulkan, let WG : int, let R : int>(
         if (ti < pcs.hd)
         {
             // видимая граница строки при causal (без causal — вся S); строка 0
-            // тайла — самая короткая
-            uint jstop_0 = ((pcs.causal != 0) ? min(i0 + 1, pcs.s_dim) : pcs.s_dim) - c0;
+            // тайла — самая короткая. Вычитание c0 насыщается нулём: чанк
+            // целиком за каузальной границей не должен читать свой V-диапазон
+            // вхолостую (раньше uint-переполнение давало ему весь chunk)
+            uint j0 = (pcs.causal != 0) ? min(i0 + 1, pcs.s_dim) : pcs.s_dim;
             // последняя активная строка тайла: тайл может пересекать границу l_dim
             uint i_last = min(i0 + R, pcs.l_dim) - 1;
-            uint jstop_max = ((pcs.causal != 0) ? min(i_last + 1, pcs.s_dim) : pcs.s_dim) - c0;
+            uint jm = (pcs.causal != 0) ? min(i_last + 1, pcs.s_dim) : pcs.s_dim;
+            uint jstop_0 = (j0 > c0) ? j0 - c0 : 0;
+            uint jstop_max = (jm > c0) ? jm - c0 : 0;
             uint chunk = min(kv_hi - c0, (uint)WG);
             uint main_stop = min(jstop_0, chunk);
             uint main4 = main_stop & ~3u;

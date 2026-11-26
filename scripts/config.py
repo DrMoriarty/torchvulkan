@@ -308,9 +308,18 @@ KERNELS = [
     # обычном matmul (fused-бэкворд проиграл GEMM'ам на 5300M, см. §9).
     # WG — compile-time константа
     Kernel('sdpa_fwd', 'ops/sdpa.slang', [
-        # R = 4 строк на workgroup (row-tiling); должно совпадать с
+        # R = 8 строк на workgroup (row-tiling); должно совпадать с
         # SDPA_ROWS_R в src/api/ops/sdpa.cpp
-        Entry('sdpa_fwd_main', [F16, F32], (), constants=(128, 4)),
+        Entry('sdpa_fwd_main', [F16, F32], (), constants=(128, 8)),
+    ]),
+    # inference SDPA: то же row-tiling, но ОДИН проход — сырые скоры диапазона
+    # ключей сплита кэшируются в groupshared, поэтому K читается один раз
+    # (трафик 2*S*hd на тайл вместо 3*S*hd), probs не материализуются.
+    # SCAP = максимум ключей на сплит (ёмкость groupshared-буфера скоров):
+    # хост режет диапазон ключей на куски <= SCAP и сводит их sdpa_combine.
+    # Константы (WG, R, SCAP) должны совпадать с SDPA_FLASH_* в sdpa.cpp.
+    Kernel('sdpa_flash', 'ops/sdpa_flash.slang', [
+        Entry('sdpa_flash_main', [F16, F32], (), constants=(128, 8, 512)),
     ]),
     Kernel('sdpa_rowdot', 'ops/sdpa.slang', [
         Entry('sdpa_rowdot_main', [F16, F32]),
