@@ -9,6 +9,7 @@
 #include "api/ops/helpers.h"
 #include "api/ops/internal.h"
 #include "api/ops/fusion.h"
+#include "api/ops/transposed_weight.h"
 #include "api/fallback.h"
 
 namespace {
@@ -334,6 +335,242 @@ bool routes_to_gemv(const MatmulShape& shape, DeviceContext* device)
         shape.B <= (int64_t)device->properties.limits.maxComputeWorkGroupCount[2];
 }
 
+// folds split-K partials: one reduce dispatch over the [s, M, N] stack. The
+// pairwise add tree this replaces measured 55 us for 4 levels and 138 us for 5
+// on [., 16, 1024] against 22 us for the single sum — every level was a full
+// dispatch. The reduce accumulates in fp32, which for the half dtypes is also
+// one rounding fewer than a per-level tree. Shared by the tile and skinny
+// split paths.
+at::Tensor fold_split_partials(const at::Tensor& partial, int64_t /*split*/)
+{
+    return partial.sum(0);
+}
+
+// the tail after a fold: beta * bias, then the activation, then the caller's
+// output shape
+at::Tensor finish_split_result(
+    at::Tensor reduced,
+    bool has_bias,
+    const at::Tensor& bias_,
+    const at::Scalar& beta,
+    MatmulActivation activation,
+    const MatmulShape& shape)
+{
+    if (has_bias)
+    {
+        at::Tensor bias_2d = bias_.to(reduced.scalar_type());
+        if (bias_2d.dim() != 2 || bias_2d.size(0) != (int64_t)shape.M || bias_2d.size(1) != (int64_t)shape.N)
+        {
+            bias_2d = bias_2d.expand({(int64_t)shape.M, (int64_t)shape.N});
+        }
+        reduced = torchvulkan::add_vulkan(reduced, bias_2d, beta);
+    }
+    return finish_matmul_output(apply_matmul_activation(reduced, activation), shape);
+}
+
+// The skinny streaming GEMM (ops/matmul_skinny.slang): a row-major B with M in
+// [2, 16] streams the weight once per wave instead of staging 128-wide shared
+// tiles that a handful of workgroups cannot keep in flight — the tile grid at
+// M = 16, N = 1024 is 4 column tiles, and the memory pipe needs ~256 KB of
+// loads in flight to run at bandwidth. The k range is split across the grid's z
+// dimension (the same chunked views + pairwise fold as the tile kernel's
+// split-K) so the wave count scales with K instead of stalling on the columns.
+constexpr uint32_t SKINNY_WG = 64;      // must match SKINNY_WG in matmul_skinny.slang
+constexpr uint32_t SKINNY_TILE_K = 128; // must match SKINNY_TILE_K in matmul_skinny.slang
+
+at::Tensor dispatch_matmul_skinny_shader(
+    const MatmulShape& shape,
+    const at::Tensor& b_row_major,
+    const at::Tensor& bias_,
+    const at::Scalar& alpha,
+    const at::Scalar& beta,
+    MatmulActivation activation,
+    std::function<at::Tensor()> cpu_fallback)
+{
+    const uint32_t M = shape.M, K = shape.K, N = shape.N;
+
+    DeviceContext* device = get_device_context(shape.self);
+    c10::ScalarType result_dtype = matmul_result_type(shape.self, shape.other);
+    c10::ScalarType compute_type = matmul_accumulate_dtype(result_dtype);
+    const uint32_t vecSize = get_dtype_vec_size(result_dtype);
+
+    uint32_t has_bias = (bias_.defined() && beta.toDouble() != 0.0) ? 1 : 0;
+
+    TORCH_CHECK(
+        activation != MatmulActivation::GELU || at::isFloatingType(result_dtype),
+        "torchvulkan [ERROR]: gelu is only defined for floating point matmuls, not ", result_dtype
+    );
+    // the accumulator registers cannot be indexed dynamically on GCN, so M is a
+    // compile-time bound — the host must route within the variants it compiled
+    TORCH_CHECK(M <= 16, "torchvulkan [ERROR]: the skinny kernel compiled no variant for M = ", M, ".");
+    TORCH_CHECK(shape.B == 1, "torchvulkan [ERROR]: the skinny kernel handles a single batch only.");
+
+    // B == 1: the operands flatten to 2D views (batch dimensions of size 1 drop
+    // without a copy when the layout allows it), which keeps the 2D fast path in
+    // prepare_matmul_operands and its unsqueezed views
+    at::Tensor self_2d = shape.self.reshape({(int64_t)M, (int64_t)K});
+    at::Tensor other_2d = b_row_major.reshape({(int64_t)K, (int64_t)N});
+
+    MatmulOperands ops = prepare_matmul_operands(self_2d, other_2d, bias_, has_bias, result_dtype, M, K, N, 1, {});
+    at::Tensor out = at::empty({1, M, N}, ops.self_b.options());
+
+    if (!fits_matmul_indexing(ops, out)) {
+        TORCHVULKAN_FALLBACK("A skinny matmul is too large for 32-bit indexing. Falling back to CPU.");
+        return cpu_fallback();
+    }
+
+    torchvulkan::Kernel kernel = M <= 4 ? torchvulkan::Kernel::MATMUL_SKINNY_4
+        : M <= 8 ? torchvulkan::Kernel::MATMUL_SKINNY_8
+        : torchvulkan::Kernel::MATMUL_SKINNY_16;
+    if (c10::elementSize(compute_type) * 16 * (int64_t)SKINNY_TILE_K >
+        device->properties.limits.maxComputeSharedMemorySize)
+    {
+        TORCHVULKAN_FALLBACK("The skinny kernel's shared A tile needs more shared memory than the device provides. Falling back to CPU.");
+        return cpu_fallback();
+    }
+
+    // k-split: enough workgroups in flight to cover DRAM latency. The column
+    // grid alone is a few workgroups at these shapes; the fold costs one [M, N]
+    // write + read per level, so it is kept at or below the weight read.
+    const uint32_t COLS_PER_WG = SKINNY_WG * vecSize;
+    uint32_t grid_x = (N + COLS_PER_WG - 1) / COLS_PER_WG;
+    static const uint32_t target_waves = [] {
+        const char* env = std::getenv("TORCHVULKAN_MM_SKINNY_WAVES");
+        return env ? (uint32_t)std::atoi(env) : 160u;
+    }();
+    const uint64_t elem = c10::elementSize(result_dtype);
+    uint64_t weight_bytes = (uint64_t)K * N * elem;
+    uint64_t fold_per_level = (uint64_t)2 * M * N * elem;
+    uint32_t max_split = fold_per_level ? (uint32_t)std::min<uint64_t>(weight_bytes / fold_per_level, 64u) : 1u;
+    uint32_t ideal_split = target_waves ? (target_waves + grid_x - 1) / grid_x : 1u;
+    uint32_t split = 1;
+    for (uint32_t s = 1; s <= ideal_split && s <= max_split; s *= 2)
+    {
+        // the chunk must stay a vector multiple (chunk-view alignment) and long
+        // enough that the per-chunk staging block is not empty overhead
+        if ((K % (s * vecSize)) == 0 && K / s >= 32) split = s;
+    }
+
+    static const bool mm_debug = [] {
+        const char* env = std::getenv("TORCHVULKAN_MM_DEBUG");
+        return env && *env && *env != '0';
+    }();
+    if (mm_debug) {
+        std::fprintf(stderr,
+            "[mm-skinny] M=%lld K=%lld N=%lld split=%u grid=%u variant=%s\n",
+            (long long)M, (long long)K, (long long)N, split, grid_x * split,
+            M <= 4 ? "4" : M <= 8 ? "8" : "16");
+    }
+
+    if (split > 1)
+    {
+        at::Tensor a2 = self_2d;
+        at::Tensor b2 = other_2d;
+        int64_t ks = K / split;
+        at::Tensor a_chunks = a2.as_strided({split, (int64_t)M, ks}, {ks * a2.stride(1), a2.stride(0), a2.stride(1)});
+        at::Tensor b_chunks = b2.as_strided({split, ks, (int64_t)N}, {ks * b2.stride(0), b2.stride(0), b2.stride(1)});
+        at::Tensor partial = at::empty({(int64_t)split, (int64_t)M, (int64_t)N}, a2.options());
+
+        if (!fits_32bit_indexing({a_chunks, b_chunks, partial})) {
+            TORCHVULKAN_FALLBACK("A skinny matmul is too large for 32-bit indexing. Falling back to CPU.");
+            return cpu_fallback();
+        }
+
+        SpecializationBuilder spd{};
+        spd.push(uint32_t(0)) // HAS_BIAS (folds in on the host)
+           .push(uint32_t(0)); // ACTIVATION (folds in on the host)
+        SpecializationArgs specialization = spd.build();
+
+        auto chunk_strides_of = [](const at::Tensor& t, uint32_t (&strides)[4]) {
+            for (int i = 0; i < 3; i++) strides[i] = static_cast<uint32_t>(t.stride(i));
+            strides[3] = 0;
+        };
+        uint32_t strides_a[4], strides_b[4], strides_c[4];
+        chunk_strides_of(a_chunks, strides_a);
+        chunk_strides_of(b_chunks, strides_b);
+        chunk_strides_of(partial, strides_c);
+
+        materialize_cow(partial);
+        PushConstantBuilder pcs{};
+        pcs.push(get_tensor_address(a_chunks));
+        pcs.push(get_tensor_address(b_chunks));
+        pcs.push(get_tensor_address(partial));
+        pcs.push((uint64_t)0); // no bias in the partials
+        pcs.push_array(strides_a);
+        pcs.push_array(strides_b);
+        pcs.push_array(strides_c);
+        uint32_t strides_bias[4] = {0, 0, 0, 0};
+        pcs.push_array(strides_bias);
+        pcs.push(M);
+        pcs.push(N);
+        pcs.push(static_cast<uint32_t>(ks));
+        pcs.push((uint32_t)0);
+        pcs.push_scalar(alpha, compute_type);
+        pcs.push_scalar(0, compute_type); // beta folds in on the host
+
+        device->shader_manager->dispatchShader(
+            ShaderKey{kernel, result_dtype},
+            device->default_subgroup_size,
+            specialization,
+            pcs.build(),
+            /* read = */ {a_chunks, b_chunks},
+            /* write = */ {partial},
+            grid_x, 1, split
+        );
+
+        at::Tensor reduced = fold_split_partials(partial, split);
+        return finish_split_result(reduced, has_bias != 0, bias_, beta, activation, shape);
+    }
+
+    SpecializationBuilder spd{};
+    spd.push(has_bias)
+       .push(static_cast<uint32_t>(activation));
+    SpecializationArgs specialization = spd.build();
+
+    auto strides_of = [](const at::Tensor& t, uint32_t (&strides)[4]) {
+        for (int i = 0; i < 3; i++) strides[i] = static_cast<uint32_t>(t.stride(i));
+        strides[3] = 0;
+    };
+    uint32_t strides_a[4], strides_b[4], strides_c[4];
+    uint32_t strides_bias[4] = {0, 0, 0, 0};
+    strides_of(ops.self_b, strides_a);
+    strides_of(ops.other_b, strides_b);
+    strides_of(out, strides_c);
+    if (has_bias) strides_of(ops.bias_b, strides_bias);
+
+    std::vector<at::Tensor> readTensors = {ops.self_b, ops.other_b};
+    if (has_bias) readTensors.push_back(ops.bias_b);
+
+    materialize_cow(out);
+    PushConstantBuilder pcs{};
+    pcs.push(get_tensor_address(ops.self_b));
+    pcs.push(get_tensor_address(ops.other_b));
+    pcs.push(get_tensor_address(out));
+    pcs.push(has_bias ? get_tensor_address(ops.bias_b) : (uint64_t)0);
+    pcs.push_array(strides_a);
+    pcs.push_array(strides_b);
+    pcs.push_array(strides_c);
+    pcs.push_array(strides_bias);
+    pcs.push(M);
+    pcs.push(N);
+    pcs.push(K);
+    pcs.push((uint32_t)0);
+    pcs.push_scalar(alpha, compute_type);
+    pcs.push_scalar(beta, compute_type);
+
+    device->shader_manager->dispatchShader(
+        ShaderKey{kernel, result_dtype},
+        device->default_subgroup_size,
+        specialization,
+        pcs.build(),
+        /* read = */ readTensors,
+        /* write = */ {out},
+        grid_x, 1, 1
+    );
+
+    return finish_matmul_output(out, shape);
+}
+
 at::Tensor dispatch_matmul_simd_shader(
     const at::Tensor& self_,
     const at::Tensor& other_,
@@ -347,7 +584,12 @@ at::Tensor dispatch_matmul_simd_shader(
 {
     const uint32_t TILE_N = 128;
     const uint32_t TILE_K = 16;
-    const uint32_t WG = 16;
+    // Workgroup shape. These are the shader's WG_X_LIT / WG_Y_LIT: [numthreads]
+    // takes them as specialization constants, so the shader's register-tile
+    // literals must match the values pushed here.
+    const uint32_t WG_X = 32;
+    const uint32_t WG_Y = 8;
+    const uint32_t WG = WG_X * WG_Y;
 
     uint32_t has_bias = (bias_.defined() && beta.toDouble() != 0.0) ? 1 : 0;
     MatmulShape shape = get_matmul_shape(self_, other_);
@@ -356,7 +598,7 @@ at::Tensor dispatch_matmul_simd_shader(
 
     DeviceContext* device = get_device_context(self_);
     c10::ScalarType result_dtype = matmul_result_type(shape.self, shape.other);
-    if (!is_dtype_supported(device, result_dtype) || WG * WG > device->properties.limits.maxComputeWorkGroupInvocations) {
+    if (!is_dtype_supported(device, result_dtype) || WG > device->properties.limits.maxComputeWorkGroupInvocations) {
         TORCHVULKAN_FALLBACK("A ", result_dtype, " matmul can't run on the Vulkan device. Falling back to CPU.");
         return cpu_fallback();
     }
@@ -368,15 +610,72 @@ at::Tensor dispatch_matmul_simd_shader(
         "torchvulkan [ERROR]: gelu is only defined for floating point matmuls, not ", result_dtype
     );
 
-    // route single-row matmuls to the dedicated GEMV kernel before the tile logic
-    if (routes_to_gemv(shape, device)) {
+    // route single-row matmuls to the dedicated GEMV kernel before the tile logic.
+    // Not the dual-output gelu epilogue though: the GEMV has no pre-activation
+    // store, so that one stays on the tile kernels (its epilogue writes both
+    // outputs).
+    if (routes_to_gemv(shape, device) && activation != MatmulActivation::GELU_SAVE_PRE) {
         return dispatch_matmul_gemv_shader(self_, other_, bias_, alpha, beta, activation, cpu_fallback);
     }
 
     uint32_t max_shared_memory = device->properties.limits.maxComputeSharedMemorySize;
+    const uint32_t vecSize = get_dtype_vec_size(result_dtype);
+    // The B tile is stored as one extra vector per row of padding: the
+    // k-contiguous path transposes into it, so consecutive k land in the same
+    // shared row and the pad keeps the per-component stores off the same bank.
     auto shared_bytes = [&](uint32_t tile_m) {
-        return c10::elementSize(compute_type) * ((tile_m * (TILE_K + 1)) + (TILE_K * TILE_N));
+        return c10::elementSize(compute_type) * ((tile_m * (TILE_K + 1)) + (TILE_K * (TILE_N + vecSize)));
     };
+
+    // An nn.Linear weight arrives as an [N, K] tensor whose k axis is the
+    // unit-stride one (F.linear hands the matmul its transpose). Every loader
+    // that walks B along its row is 2-3x faster on the model's projections —
+    // the gather path (B_K_CONTIG) measured 36-54 GB/s against 90-195 GB/s for
+    // the row-major one — so the weight is transposed once into a cached [K, N]
+    // copy (api/ops/transposed_weight.h) and every later dispatch on the same
+    // buffer takes the row-major path. Batches and M = 1 are excluded: the
+    // GEMV kernel already streams a k-contiguous weight at 162-225 GB/s.
+    static const bool skinny_enabled = [] {
+        const char* env = std::getenv("TORCHVULKAN_MM_SKINNY");
+        return !env || (*env && *env != '0');
+    }();
+    if (torchvulkan::weight_transpose_enabled() && shape.B == 1 && shape.M >= 2 &&
+        shape.other.dim() == 2 && shape.other.stride(1) != 1 && shape.other.stride(0) == 1 &&
+        c10::elementSize(shape.other.scalar_type()) <= 4 &&
+        at::isFloatingType(shape.other.scalar_type()))
+    {
+        if (at::Tensor row_major = torchvulkan::transposed_weight(shape.other, device); row_major.defined())
+            shape.other = row_major;
+    }
+
+    // The skinny streaming kernel takes M in [2, 16] when B is row-major —
+    // either natively or through the cached transpose above. Measured on the
+    // RX 580 (amortised, row-major B): the skinny wins up to M = 8 on every
+    // shape (N=1024 M=2/4: 63-67 vs 59 GB/s; K=2560 N=1024 M=4: 107 vs 70), for
+    // M = 16 only where its column grid fills the device or its chunks run
+    // long — K=2560 (83 vs 68 GB/s) and N=65536 (204 vs 182 GB/s) — while at
+    // K = 1024 and N <= 3072 the tile's staged tiles keep more weight loads in
+    // flight per wave and win (N=3072 M=16: 106 vs 84 GB/s). Everything the
+    // skinny can't serve stays on the tile path below, unchanged.
+    if (skinny_enabled && shape.B == 1 && shape.M >= 2 && shape.M <= 16 &&
+        (shape.M <= 8 || K >= 2048 || N >= 8192) &&
+        N >= vecSize && K >= 1 &&
+        c10::elementSize(result_dtype) <= 4 && at::isFloatingType(result_dtype) &&
+        activation != MatmulActivation::GELU_SAVE_PRE && !pre.defined() &&
+        device->default_subgroup_size > 0 &&
+        device->default_subgroup_size <= SKINNY_WG &&
+        SKINNY_WG % device->default_subgroup_size == 0 &&
+        SKINNY_WG <= device->properties.limits.maxComputeWorkGroupInvocations &&
+        SKINNY_WG <= device->properties.limits.maxComputeWorkGroupSize[0] &&
+        c10::elementSize(compute_type) * 16 * (int64_t)SKINNY_TILE_K <=
+            device->properties.limits.maxComputeSharedMemorySize &&
+        shape.other.stride(-1) == 1 && shape.other.stride(-2) % vecSize == 0 &&
+        get_tensor_address(shape.other) % 16 == 0 &&
+        shape.self.stride(-1) == 1 && shape.self.stride(-2) % vecSize == 0 &&
+        get_tensor_address(shape.self) % 16 == 0)
+    {
+        return dispatch_matmul_skinny_shader(shape, shape.other, bias_, alpha, beta, activation, cpu_fallback);
+    }
 
     // Row-tile height. The widest tile amortizes the weight read over more rows, so
     // it is the throughput choice — but a tile taller than M multiplies the
@@ -384,7 +683,6 @@ at::Tensor dispatch_matmul_simd_shader(
     // work. The narrower variants exist for that case; the widest one that still
     // covers M wins. The row-tile count also feeds the split-K heuristic below, so
     // a narrower tile spreads the same output over more workgroups.
-    const uint32_t vecSize = get_dtype_vec_size(result_dtype);
     const bool narrow_tiles = c10::elementSize(result_dtype) < 8;
     uint32_t tile_m = narrow_tiles ? 128 : 64;
     if (M <= 64) tile_m = 64;
@@ -461,38 +759,55 @@ at::Tensor dispatch_matmul_simd_shader(
         const char* env = std::getenv("TORCHVULKAN_MM_SPLIT_MAX");
         return env ? (uint32_t)std::atoi(env) : 256;
     }();
-    // Workgroups needed to fill the device. Vulkan hides the compute unit count
-    // (VkPhysicalDeviceLimits has no maxComputeUnits) and the tile kernel's 256
-    // threads keep the ALUs busy up to roughly two workgroups per unit, so this is
-    // a per-device estimate — measured on the RX 580 (36 CUs): a 40-workgroup grid
-    // still gains from splitting, an 80-workgroup grid loses. Overridable for
-    // tuning; being off only shifts which shapes split, never the result.
+    // Workgroups the split heuristic is willing to reach. Vulkan hides the compute
+    // unit count (VkPhysicalDeviceLimits has no maxComputeUnits), so this is a
+    // per-device estimate: measured on the RX 580 (36 CUs) a 2x split still pays on
+    // an 80-workgroup grid (M=256 N=5120: 1650 -> 1261 us) but stops paying once
+    // the grid reaches ~128 workgroups (3.5 waves), and every 4x/8x split measured
+    // worse than 2x — the extra partials cost more than the added parallelism buys
+    // (M=256 N=5120: 2406 us at 4x against 1261 at 2x). Overridable for tuning;
+    // being off only shifts which shapes split, never the result.
     static const uint32_t split_fill = [] {
         const char* env = std::getenv("TORCHVULKAN_MM_SPLIT_CUS");
-        return env ? (uint32_t)std::atoi(env) : 64u;
+        return env ? (uint32_t)std::atoi(env) : 128u;
     }();
     uint32_t grid = ((M + tile_m - 1) / tile_m) * ((N + TILE_N - 1) / TILE_N) * (uint32_t)B;
     uint32_t split = 1;
-    // Split-K only pays when the grid cannot fill the device: a grid smaller than
-    // split_fill leaves compute units idle for the whole k range, and multiplying
-    // it by the split factor is the only way to fill them (the k range is the only
-    // free axis — the tile grid is already as wide as the output). The split costs
-    // one extra [M, N] partial write + read per level, i.e. 2 * s * M * N elements
-    // of traffic, so it is skipped when that approaches the weight read it saves
-    // (a 1024-wide projection at M = 256 has a fold as expensive as the GEMM).
-    // A grid that already covers the device is never split: splitting it only adds
-    // the fold (measured: a 48-tile grid on 40 slots loses 4-8%).
+    // Split-K only pays when the grid leaves the device idle or quantises badly: a
+    // grid under split_fill workgroups does not fill the compute units for the whole
+    // k range, and multiplying it by the split factor is the only way to fill them
+    // (the k range is the only free axis — the tile grid is already as wide as the
+    // output). The split costs one extra [M, N] partial write + read per level, i.e.
+    // 2 * s * M * N elements of traffic, so it is skipped when that approaches the
+    // weight read it saves — which is what keeps the peak case (M=1024 N=1024, a
+    // 16.8 MB fold against a 4 MB weight) unsplit: 671 -> 725 us when split.
+    // 2x is the only level considered: it is the measured optimum on every
+    // prefill shape where a split pays at all.
+    //
+    // Two regimes, both measured on the RX 580 (k-contiguous weight, the model's
+    // path; without split -> with split):
+    //   * a grid of <= 16 workgroups has too few memory streams to saturate DRAM,
+    //     so the split buys bandwidth even when the GEMM is DRAM-bound: M=4/16
+    //     N=1024 210 -> 100 us. 16 * 2 = 32 still fits one wave of 36 slots, so
+    //     the extra workgroups run concurrently instead of adding a wave.
+    //   * M >= 64 means 2 * M / 4 >= 32 FLOP per weight byte, i.e. above the
+    //     device's peak/bandwidth balance point (~2.27 TF / 155 GB/s = 14.6), so
+    //     the GEMM is ALU-bound and the split fills idle CUs: M=128 N=3072
+    //     758 -> 546 us, M=256 N=1024 573 -> 284 us.
+    // Between the two (M = 4..32 on a grid of 24+) the split only adds a fold and
+    // a second wave: M=16 N=3072 355 -> 460 us, M=16 N=5120 525 -> 857 us.
     const uint64_t elem = c10::elementSize(result_dtype);
     uint64_t weight_bytes = (uint64_t)K * N * elem;
-    if (B == 1 && K >= 512 && split_fill > 0 && target_grid > 0 && grid < split_fill) {
-        for (uint32_t s = 2; s <= 8; s *= 2) {
-            // the split must keep the k chunk a vector multiple and long enough to
-            // amortise the extra dispatch
-            if ((K % (s * vecSize)) != 0 || (K / s) < 128) break;
-            if (grid * s > target_grid) break;
-            if (2ULL * s * M * N * elem > 2 * weight_bytes) break;
+    const bool few_streams = grid * 2 <= 32;
+    const bool alu_bound = M >= 64;
+    if (B == 1 && K >= 512 && split_fill > 0 && target_grid > 0 && grid < split_fill &&
+        (few_streams || alu_bound)) {
+        constexpr uint32_t s = 2;
+        // the split must keep the k chunk a vector multiple and long enough to
+        // amortise the extra dispatch
+        if ((K % (s * vecSize)) == 0 && (K / s) >= 128 && grid * s <= target_grid &&
+            2ULL * s * M * N * elem <= 2 * weight_bytes) {
             split = s;
-            if (grid * s >= split_fill) break;
         }
     }
     // TORCHVULKAN_MM_SPLIT_FORCE pins the split level (a power of two dividing K)
@@ -541,8 +856,8 @@ at::Tensor dispatch_matmul_simd_shader(
                 (chunks_b_k_contig || wide_ok(b_chunks))) ? 1 : 0;
 
             SpecializationBuilder spd{};
-            spd.push(WG)
-               .push(WG)
+            spd.push(WG_X)
+               .push(WG_Y)
                .push(chunks_aligned)
                .push(uint32_t(0)) // HAS_BIAS
                .push(uint32_t(0)) // ACTIVATION
@@ -588,26 +903,8 @@ at::Tensor dispatch_matmul_simd_shader(
                 (N + TILE_N - 1) / TILE_N, (M + tile_m - 1) / tile_m, split
             );
 
-            // pairwise fold, as in the coopmat path: each partial is already
-            // rounded to the result dtype by the shader's store, and the fp32
-            // accumulate type would need a materialized fp32 copy per partial —
-            // measured on MoltenVK, that copy plus fp32 adds costs more than the
-            // whole GEMM gain, while the fp16 pairwise tree stays within one
-            // extra rounding per level (~6e-4 on randn, bit-exact with CPU)
-            at::Tensor reduced = partial;
-            for (int64_t s = split / 2; s >= 1; s /= 2) {
-                reduced = torchvulkan::add_vulkan(reduced.narrow(0, 0, s), reduced.narrow(0, s, s), 1);
-            }
-            reduced = reduced.reshape({(int64_t)M, (int64_t)N});
-
-            if (has_bias) {
-                at::Tensor bias_2d = bias_.to(result_dtype);
-                if (bias_2d.dim() != 2 || bias_2d.size(0) != (int64_t)M || bias_2d.size(1) != (int64_t)N) {
-                    bias_2d = bias_2d.expand({(int64_t)M, (int64_t)N});
-                }
-                reduced = torchvulkan::add_vulkan(reduced, bias_2d, beta);
-            }
-            return finish_matmul_output(apply_matmul_activation(reduced, activation), shape);
+            at::Tensor reduced = fold_split_partials(partial, split);
+            return finish_split_result(reduced, has_bias != 0, bias_, beta, activation, shape);
         }
     }
 
@@ -649,8 +946,8 @@ at::Tensor dispatch_matmul_simd_shader(
         (b_k_contig || wide_ok(ops.other_b))) ? 1 : 0;
 
     SpecializationBuilder spd{};
-    spd.push(WG)
-       .push(WG)
+    spd.push(WG_X)
+       .push(WG_Y)
        .push(isAligned)
        .push(has_bias)
        .push(static_cast<uint32_t>(activation))
@@ -956,9 +1253,9 @@ at::Tensor dispatch_matmul_shader(
     // single-row matmuls go to the dedicated GEMV kernel on every device
     MatmulShape shape = get_matmul_shape(self, other);
     if (mm_debug_route) {
-        std::fprintf(stderr, "[mm-route] M=%lld K=%lld N=%lld B=%lld coopmat=%d\n",
+        std::fprintf(stderr, "[mm-route] M=%lld K=%lld N=%lld B=%lld dtype=%s coopmat=%d\n",
             (long long)shape.M, (long long)shape.K, (long long)shape.N, (long long)shape.B,
-            (int)device->support_coopmat);
+            c10::toString(shape.self.scalar_type()), (int)device->support_coopmat);
     }
     if (routes_to_gemv(shape, device)) {
         return dispatch_matmul_gemv_shader(self, other, bias, alpha, beta, activation, cpu_fallback);

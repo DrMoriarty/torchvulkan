@@ -252,6 +252,27 @@ KERNELS = [
     Kernel('matmul_gemv', 'ops/matmul_gemv.slang', [
         Entry('matmul_gemv_main', FLOATS, ('wide_vec',)),
     ]),
+    # streaming kernels for the small-M shapes the tile grid cannot fill (see
+    # the module comment in ops/matmul_skinny.slang): one wave covers
+    # lanes*VEC consecutive columns and walks k, so the wave count scales with
+    # the K split instead of stalling at a handful of column tiles. SKINNY_M is
+    # a compile-time bound because the accumulator registers cannot be indexed
+    # dynamically on GCN; the host routes M <= 4 / 8 / 16 to the matching variant.
+    Kernel('matmul_skinny_4', 'ops/matmul_skinny.slang', [
+        Entry('matmul_skinny_main', [d for d in FLOATS if d.bytes < 8], ('vec',), constants=(4,)),
+    ]),
+    Kernel('matmul_skinny_8', 'ops/matmul_skinny.slang', [
+        Entry('matmul_skinny_main', [d for d in FLOATS if d.bytes < 8], ('vec',), constants=(8,)),
+    ]),
+    Kernel('matmul_skinny_16', 'ops/matmul_skinny.slang', [
+        Entry('matmul_skinny_main', [d for d in FLOATS if d.bytes < 8], ('vec',), constants=(16,)),
+    ]),
+    # the [N, K] -> [K, N] transpose that lets the row-major loaders (the skinny
+    # kernel and the tile kernels' aligned path) serve an nn.Linear weight: the
+    # cache in api/ops/transposed_weight.h runs it once per weight buffer
+    Kernel('transpose_weight', 'ops/matmul_skinny.slang', [
+        Entry('transpose_weight_main', [d for d in FLOATS if d.bytes < 8], ('vec',)),
+    ]),
     # fused residual add + relu (training hotpath, resnet's `relu(out + shortcut)`):
     # one kernel, two outputs — the pre-activation (relu's backward needs it) and
     # the activated result

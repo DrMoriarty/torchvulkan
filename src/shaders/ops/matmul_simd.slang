@@ -54,6 +54,18 @@ public struct MatmulPushConstants<T>
 
 public static const int TILE_N = 128;
 public static const int TILE_K = 16;
+// The workgroup is WG_X_LIT x WG_Y_LIT threads. [numthreads] takes the WG_x/WG_y
+// specialization constants (they must stay specialization arguments), so the
+// register-tile arithmetic cannot read them — the accumulator loops have to be
+// unrolled and the unroller cannot bound a specialization constant. These two
+// literals are therefore the shader's copy of the workgroup shape and the host
+// pushes exactly these values (WG_X / WG_Y in matmul.cpp); keep them in step.
+// 32 x 8 rather than 16 x 16 makes the per-thread register tile taller than it is
+// wide (THREAD_SIZE_M x THREAD_SIZE_N = TILE_M/8 x TILE_N/32), so one shared B
+// element feeds THREAD_SIZE_M rows instead of one — the shared-memory traffic per
+// multiply drops from 1 element to ~0.28, which is what the kernel was bound by.
+public static const int WG_X_LIT = 32;
+public static const int WG_Y_LIT = 8;
 
 public interface IMatmulLoader<T>
 {
@@ -208,6 +220,211 @@ public struct Activation<T : ITorchVulkan> : IUnaryOp<T>
     }
 }
 
+// --- staged tile loads -------------------------------------------------------
+// Loading a global vector and storing it into shared memory in one statement
+// makes every load's DRAM latency sequential: the next load cannot issue until
+// the previous one returned, so a workgroup keeps only one vector per thread in
+// flight and the barrier after the store waits for the whole round trip. On the
+// prefill projections at M = 16 that ran the weight read at 56 GB/s against
+// 155 GB/s for the GEMV kernel on the same weight. The helpers below split the
+// load from the store: the next k block's vectors are loaded into registers
+// while the current block's arithmetic runs, so several loads are in flight and
+// their latency overlaps the multiply-accumulate.
+//
+// The workgroup is WG_X_LIT x WG_Y_LIT threads and both call sites (the matmul
+// and conv mains) push exactly those literals (WG_X / WG_Y in matmul.cpp and
+// conv.cpp), so the staging arrays size themselves from the literals: a thread
+// stages ceil(tile vectors / threads) vectors. The thread count travelling
+// through the runtime WG_x * WG_y must stay equal to this — the arrays are
+// sized here but indexed with the runtime count.
+public static const int STAGE_THREADS = WG_X_LIT * WG_Y_LIT;
+
+// Loads one k block's A and B vectors into staging registers. No shared-memory
+// writes happen here: the caller publishes them with publishMatmulTile once the
+// previous block's arithmetic is done. Out-of-range elements are zero, exactly
+// like the element-wise loader's guard.
+public void stageMatmulTile<
+    TS : ITorchVulkan,
+    T : __BuiltinArithmeticType & ITorchVulkan,
+    let VEC : int,
+    let TILE_M : int,
+    A : IMatmulLoader<T>,
+    B : IMatmulLoader<T>>(
+    uint thread_idx,
+    uint threads,
+    uint wg_y,
+    uint wg_x,
+    uint k_block,
+    uint batch,
+    A a,
+    B b,
+    uint M,
+    uint N,
+    uint K,
+    __ref vector<T, VEC> stageA[(TILE_M * TILE_K + VEC * STAGE_THREADS - 1) / (VEC * STAGE_THREADS)],
+    __ref vector<T, VEC> stageB[(TILE_K * TILE_N + VEC * STAGE_THREADS - 1) / (VEC * STAGE_THREADS)])
+{
+    const int VECTORS_PER_TILE_ROW_N = TILE_N / VEC;
+    const int VECTORS_PER_TILE_ROW_K = TILE_K / VEC;
+    const int STAGE_A = (TILE_M * TILE_K + VEC * STAGE_THREADS - 1) / (VEC * STAGE_THREADS);
+    const int STAGE_B = (TILE_K * TILE_N + VEC * STAGE_THREADS - 1) / (VEC * STAGE_THREADS);
+    const uint vectors_A = (TILE_M * TILE_K) / VEC;
+    const uint vectors_B = (TILE_K * TILE_N) / VEC;
+
+    [unroll] for (int i = 0; i < STAGE_A; ++i)
+    {
+        uint load_idx = thread_idx + (uint)(i * (int)threads);
+        vector<T, VEC> loaded = vector<T, VEC>(T(0));
+        if (load_idx < vectors_A)
+        {
+            uint row_A = load_idx / VECTORS_PER_TILE_ROW_K;
+            uint col_A = (load_idx % VECTORS_PER_TILE_ROW_K) * VEC;
+            uint global_row = wg_y * TILE_M + row_A;
+            uint global_col = k_block + col_A;
+            if (global_row < M)
+            {
+                if (IS_ALIGNED == 1 && WIDE_LOAD == 1)
+                {
+                    // one wide load: the aligned path guarantees A's column stride is 1
+                    // and the host verified the row base is 16-byte aligned with a
+                    // VEC-multiple row stride, so a VEC group is a single 16-byte
+                    // transaction instead of VEC scalar gathers
+                    if (global_col < K)
+                    {
+                        loaded = *((vector<T, VEC>*)a.addressOf(batch, global_row, global_col));
+                    }
+                }
+                else
+                {
+                    // element-wise: the general path (any row stride, no alignment
+                    // promise), and the only one the conv kernels' gathered readers use
+                    [unroll] for (int v = 0; v < VEC; ++v)
+                    {
+                        if ((global_col + v) < K) loaded[v] = a.load(batch, global_row, global_col + v);
+                    }
+                }
+            }
+        }
+        stageA[i] = loaded;
+    }
+
+    [unroll] for (int i = 0; i < STAGE_B; ++i)
+    {
+        uint load_idx = thread_idx + (uint)(i * (int)threads);
+        vector<T, VEC> loaded = vector<T, VEC>(T(0));
+        if (load_idx < vectors_B)
+        {
+            if (B_K_CONTIG == 1)
+            {
+                // k-contiguous B (the nn.Linear weight.t() layout: a row-major [N, K]
+                // weight viewed as [K, N], so B's row stride is 1 and its column
+                // stride is K): threads walk the unit-stride axis and the shared tile
+                // is filled transposed. A wave instruction then reads one contiguous
+                // run of the weight instead of gathering 32 elements K apart — the
+                // gather cost 32x the memory traffic on the prefill projections.
+                // The host only selects this mode when K and N are VEC multiples and
+                // the tile base is 16-byte aligned, so a whole VEC group is either in
+                // range or out of it.
+                uint row_B = (load_idx % VECTORS_PER_TILE_ROW_K) * VEC;
+                uint col_B = load_idx / VECTORS_PER_TILE_ROW_K;
+                uint global_row = k_block + row_B;
+                uint global_col = wg_x * TILE_N + col_B;
+                if (global_row < K && global_col < N)
+                {
+                    vector<TS, VEC> raw = *((vector<TS, VEC>*)b.addressOf(batch, global_row, global_col));
+                    [unroll] for (int v = 0; v < VEC; ++v)
+                    {
+                        loaded[v] = castValue<TS.Accum, T>(raw[v].toAccum());
+                    }
+                }
+            }
+            else
+            {
+                uint row_B = load_idx / VECTORS_PER_TILE_ROW_N;
+                uint col_B = (load_idx % VECTORS_PER_TILE_ROW_N) * VEC;
+                uint global_row = k_block + row_B;
+                uint global_col = wg_x * TILE_N + col_B;
+                if (IS_ALIGNED == 1 && WIDE_LOAD == 1)
+                {
+                    // row-major B: one wide load per thread instead of VEC gathers
+                    if (global_row < K && global_col < N)
+                    {
+                        loaded = *((vector<T, VEC>*)b.addressOf(batch, global_row, global_col));
+                    }
+                }
+                else
+                {
+                    if (global_row < K)
+                    {
+                        [unroll] for (int v = 0; v < VEC; ++v)
+                        {
+                            if ((global_col + v) < N) loaded[v] = b.load(batch, global_row, global_col + v);
+                        }
+                    }
+                }
+            }
+        }
+        stageB[i] = loaded;
+    }
+}
+
+// Publishes the staged registers into the shared tile — the counterpart of
+// stageMatmulTile. The shared-memory index arithmetic is identical to the
+// original in-loop loader, so the tile layout is unchanged.
+public void publishMatmulTile<
+    TS : ITorchVulkan,
+    T : __BuiltinArithmeticType & ITorchVulkan,
+    let VEC : int,
+    let TILE_M : int>(
+    uint thread_idx,
+    uint threads,
+    __ref T smemA[TILE_M * (TILE_K + 1)],
+    __ref vector<T, VEC> smemB[TILE_K * (TILE_N / VEC + 1)],
+    __ref vector<T, VEC> stageA[(TILE_M * TILE_K + VEC * STAGE_THREADS - 1) / (VEC * STAGE_THREADS)],
+    __ref vector<T, VEC> stageB[(TILE_K * TILE_N + VEC * STAGE_THREADS - 1) / (VEC * STAGE_THREADS)])
+{
+    const int VECTORS_PER_TILE_ROW_N = TILE_N / VEC;
+    const int VECTORS_PER_TILE_ROW_K = TILE_K / VEC;
+    const int B_STRIDE = TILE_N / VEC + 1;
+    const int STAGE_A = (TILE_M * TILE_K + VEC * STAGE_THREADS - 1) / (VEC * STAGE_THREADS);
+    const int STAGE_B = (TILE_K * TILE_N + VEC * STAGE_THREADS - 1) / (VEC * STAGE_THREADS);
+    const uint vectors_A = (TILE_M * TILE_K) / VEC;
+    const uint vectors_B = (TILE_K * TILE_N) / VEC;
+
+    [unroll] for (int i = 0; i < STAGE_A; ++i)
+    {
+        uint load_idx = thread_idx + (uint)(i * (int)threads);
+        if (load_idx >= vectors_A) continue;
+        uint row_A = load_idx / VECTORS_PER_TILE_ROW_K;
+        uint col_A = (load_idx % VECTORS_PER_TILE_ROW_K) * VEC;
+        [unroll] for (int v = 0; v < VEC; ++v)
+        {
+            smemA[row_A * (TILE_K + 1) + col_A + v] = stageA[i][v];
+        }
+    }
+
+    [unroll] for (int i = 0; i < STAGE_B; ++i)
+    {
+        uint load_idx = thread_idx + (uint)(i * (int)threads);
+        if (load_idx >= vectors_B) continue;
+        if (B_K_CONTIG == 1)
+        {
+            uint row_B = (load_idx % VECTORS_PER_TILE_ROW_K) * VEC;
+            uint col_B = load_idx / VECTORS_PER_TILE_ROW_K;
+            [unroll] for (int v = 0; v < VEC; ++v)
+            {
+                smemB[(row_B + v) * B_STRIDE + col_B / VEC][col_B % VEC] = stageB[i][v];
+            }
+        }
+        else
+        {
+            uint row_B = load_idx / VECTORS_PER_TILE_ROW_N;
+            uint col_B = (load_idx % VECTORS_PER_TILE_ROW_N) * VEC;
+            smemB[row_B * B_STRIDE + col_B / VEC] = stageB[i];
+        }
+    }
+}
+
 public void matmulTile<
     TS : ITorchVulkan,
     T : __BuiltinArithmeticType & ITorchVulkan,
@@ -221,7 +438,7 @@ public void matmulTile<
     uint3 wg,
     uint batch,
     __ref T smemA[TILE_M * (TILE_K + 1)],
-    __ref vector<T, VEC> smemB[TILE_K * (TILE_N / VEC)],
+    __ref vector<T, VEC> smemB[TILE_K * (TILE_N / VEC + 1)],
     A a,
     B b,
     E epilogue,
@@ -230,10 +447,16 @@ public void matmulTile<
     uint N,
     uint K)
 {
-    const int THREAD_SIZE_M = TILE_M / TILE_K;
-    const int THREAD_SIZE_N = TILE_N / TILE_K;
+    // The per-thread register tile is the tile divided by the workgroup shape,
+    // not by TILE_K: TILE_K is the shared-memory depth and the two are free to
+    // differ (TILE_K no longer has to equal the thread-tile edge). The divisor is
+    // the literal WG_Y_LIT rather than the specialization constant WG_y
+    // because the accumulator loops below are [ForceUnroll] and slangc cannot
+    // bound a loop on a specialization constant.
+    const int THREAD_SIZE_M = TILE_M / WG_Y_LIT;
+    const int THREAD_SIZE_N = TILE_N / WG_X_LIT;
     const int VECTORS_PER_TILE_ROW_N = TILE_N / VEC;
-    const int VECTORS_PER_TILE_ROW_K = TILE_K / VEC;
+    const int B_STRIDE = TILE_N / VEC + 1;
     const int VECTORS_PER_THREAD_ROW_M = THREAD_SIZE_N / VEC;
 
     vector<T, VEC> accum[THREAD_SIZE_M * (THREAD_SIZE_N / VEC)];
@@ -244,135 +467,25 @@ public void matmulTile<
     uint thread_row_start = li.y * THREAD_SIZE_M;
     uint thread_col_start = li.x * THREAD_SIZE_N;
 
-    uint vectors_A = (TILE_M * TILE_K) / VEC;
-    uint vectors_B = (TILE_K * TILE_N) / VEC;
-    // rounded up: a 32-row tile leaves fewer A vectors than the workgroup has
-    // threads, so the tail threads skip the load (guarded below)
-    uint loads_per_thread_A = (vectors_A + threads - 1) / threads;
-    uint loads_per_thread_B = vectors_B / threads;
+    // staging registers for one k block of A and B
+    vector<T, VEC> stageA[(TILE_M * TILE_K + VEC * STAGE_THREADS - 1) / (VEC * STAGE_THREADS)];
+    vector<T, VEC> stageB[(TILE_K * TILE_N + VEC * STAGE_THREADS - 1) / (VEC * STAGE_THREADS)];
+
+    // prologue: the first k block's loads are in flight while the loop publishes
+    // them, so the loop body can stage the next block before computing this one
+    stageMatmulTile<TS, T, VEC, TILE_M, A, B>(
+        thread_idx, threads, wg.y, wg.x, 0, batch, a, b, M, N, K, stageA, stageB);
 
     for (uint k_block = 0; k_block < K; k_block += TILE_K)
     {
-        // loads a TILE_M x TILE_K block of A into shared memory
-        [unroll] for (int i = 0; i < loads_per_thread_A; ++i)
-        {
-            uint load_idx = thread_idx + (i * threads);
-            if (load_idx >= vectors_A) continue;
-            uint row_A = load_idx / VECTORS_PER_TILE_ROW_K;
-            uint col_A = (load_idx % VECTORS_PER_TILE_ROW_K) * VEC;
-
-            uint global_row = wg.y * TILE_M + row_A;
-            uint global_col = k_block + col_A;
-
-            if (IS_ALIGNED == 1 && WIDE_LOAD == 1)
-            {
-                // one wide load: the aligned path guarantees A's column stride is 1
-                // and the host verified the row base is 16-byte aligned with a
-                // VEC-multiple row stride, so a VEC group is a single 16-byte
-                // transaction instead of VEC scalar gathers
-                vector<T, VEC> loaded_vec = vector<T, VEC>(T(0));
-                if (global_row < M && global_col < K)
-                {
-                    loaded_vec = *((vector<T, VEC>*)a.addressOf(batch, global_row, global_col));
-                }
-
-                [unroll] for (int v = 0; v < VEC; ++v) smemA[row_A * (TILE_K + 1) + col_A + v] = loaded_vec[v];
-            }
-            else
-            {
-                // element-wise: the general path (any row stride, no alignment
-                // promise), and the only one the conv kernels' gathered readers use
-                [unroll] for (int v = 0; v < VEC; ++v)
-                {
-                    if (global_row < M && (global_col + v) < K)
-                    {
-                        smemA[row_A * (TILE_K + 1) + col_A + v] = a.load(batch, global_row, global_col + v);
-                    }
-                    else
-                    {
-                        smemA[row_A * (TILE_K + 1) + col_A + v] = T(0);
-                    }
-                }
-            }
-        }
-
-        // loads a TILE_K x TILE_N block of B into shared memory
-        if (B_K_CONTIG == 1)
-        {
-            // k-contiguous B (the nn.Linear weight.t() layout: a row-major [N, K]
-            // weight viewed as [K, N], so B's row stride is 1 and its column
-            // stride is K): threads walk the unit-stride axis and the shared tile
-            // is filled transposed. A wave instruction then reads one contiguous
-            // run of the weight instead of gathering 32 elements K apart — the
-            // gather cost 32x the memory traffic on the prefill projections.
-            // The host only selects this mode when K and N are VEC multiples and
-            // the tile base is 16-byte aligned, so a whole VEC group is either in
-            // range or out of it.
-            [unroll] for (int i = 0; i < loads_per_thread_B; ++i)
-            {
-                uint load_idx = thread_idx + (i * threads);
-                uint row_B = (load_idx % VECTORS_PER_TILE_ROW_K) * VEC;
-                uint col_B = load_idx / VECTORS_PER_TILE_ROW_K;
-
-                uint global_row = k_block + row_B;
-                uint global_col = wg.x * TILE_N + col_B;
-
-                if (global_row < K && global_col < N)
-                {
-                    vector<TS, VEC> loaded_vec = *((vector<TS, VEC>*)b.addressOf(batch, global_row, global_col));
-                    [unroll] for (int v = 0; v < VEC; ++v)
-                    {
-                        smemB[(row_B + v) * VECTORS_PER_TILE_ROW_N + col_B / VEC][col_B % VEC] =
-                            castValue<TS.Accum, T>(loaded_vec[v].toAccum());
-                    }
-                }
-                else
-                {
-                    [unroll] for (int v = 0; v < VEC; ++v)
-                    {
-                        smemB[(row_B + v) * VECTORS_PER_TILE_ROW_N + col_B / VEC][col_B % VEC] = T.ext_zero();
-                    }
-                }
-            }
-        }
-        else
-        {
-        [unroll] for (int i = 0; i < loads_per_thread_B; ++i)
-        {
-            uint load_idx = thread_idx + (i * threads);
-            uint row_B = load_idx / VECTORS_PER_TILE_ROW_N;
-            uint col_B = (load_idx % VECTORS_PER_TILE_ROW_N) * VEC;
-
-            uint global_row = k_block + row_B;
-            uint global_col = wg.x * TILE_N + col_B;
-
-            vector<T, VEC> loaded_vec = vector<T, VEC>(T(0));
-
-            if (IS_ALIGNED == 1 && WIDE_LOAD == 1)
-            {
-                if (global_row < K && global_col < N)
-                {
-                    // row-major B: one wide load per thread instead of VEC gathers
-                    loaded_vec = *((vector<T, VEC>*)b.addressOf(batch, global_row, global_col));
-                }
-            }
-            else
-            {
-                [unroll] for (int v = 0; v < VEC; ++v)
-                {
-                    if (global_row < K && (global_col + v) < N)
-                    {
-                        loaded_vec[v] = b.load(batch, global_row, global_col + v);
-                    }
-                }
-            }
-
-            uint vec_col = col_B / VEC;
-            smemB[row_B * VECTORS_PER_TILE_ROW_N + vec_col] = loaded_vec;
-        }
-        }
-
+        // publish the block staged by the previous iteration (or the prologue)
+        publishMatmulTile<TS, T, VEC, TILE_M>(thread_idx, threads, smemA, smemB, stageA, stageB);
         GroupMemoryBarrierWithGroupSync();
+
+        // issue the next block's global loads before the arithmetic: their DRAM
+        // latency overlaps this tile's multiply-accumulate instead of stalling it
+        stageMatmulTile<TS, T, VEC, TILE_M, A, B>(
+            thread_idx, threads, wg.y, wg.x, k_block + TILE_K, batch, a, b, M, N, K, stageA, stageB);
 
         // compute the matmul for this tile
         for (int k = 0; k < TILE_K; k++)
@@ -382,7 +495,7 @@ public void matmulTile<
             [unroll] for (int j = 0; j < THREAD_SIZE_N / VEC; ++j)
             {
                 uint base_vec_col = (thread_col_start / VEC) + j;
-                b_frag[j] = smemB[k * VECTORS_PER_TILE_ROW_N + base_vec_col];
+                b_frag[j] = smemB[k * B_STRIDE + base_vec_col];
             }
 
             [unroll] for (int i = 0; i < THREAD_SIZE_M; ++i)
@@ -438,6 +551,7 @@ public void matmulTile<
     }
 }
 
+
 [shader("compute")]
 [numthreads(WG_x, WG_y, 1)]
 void matmul_simd_main<T : ITorchVulkan, let VEC : int, let TILE_M : int>(
@@ -449,7 +563,7 @@ void matmul_simd_main<T : ITorchVulkan, let VEC : int, let TILE_M : int>(
     typealias Epilogue = LinearEpilogue<Acc, Activation<Acc>, AccumMatrix<T>, AccumMatrix<T>>;
 
     static groupshared Acc smemA[TILE_M * (TILE_K + 1)];
-    static groupshared vector<Acc, VEC> smemB[TILE_K * (TILE_N / VEC)];
+    static groupshared vector<Acc, VEC> smemB[TILE_K * (TILE_N / VEC + 1)];
 
     AccumMatrix<T> a = AccumMatrix<T>(pcs.tensor_a, pcs.strides_A);
     AccumMatrix<T> b = AccumMatrix<T>(pcs.tensor_b, pcs.strides_B);

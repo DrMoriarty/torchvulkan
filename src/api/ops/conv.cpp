@@ -257,6 +257,12 @@ struct ConvProblem {
 const uint32_t CONV_TILE_N = 128;
 const uint32_t CONV_TILE_K = 16;
 const uint32_t CONV_WG = 16;
+// The matmul tile path runs the shader's matmulTile, whose register-tile literals
+// are WG_X_LIT x WG_Y_LIT (32 x 8) — keep these in step with matmul_simd.slang.
+// The direct path keeps the 16 x 16 CONV_WG: its grid formula and its per-thread
+// column mapping are written against that shape.
+const uint32_t CONV_WG_X = 32;
+const uint32_t CONV_WG_Y = 8;
 const int64_t CONV_DIRECT_ROWS = 8;
 const int64_t CONV_DIRECT_COLUMNS = 8;
 
@@ -265,8 +271,9 @@ int64_t ceil_div(int64_t a, int64_t b) { return (a + b - 1) / b; }
 uint32_t conv_tile_m(DeviceContext* device, at::ScalarType dtype)
 {
     size_t accum = c10::elementSize(reduce_accumulate_dtype(dtype));
+    const uint32_t vec = get_dtype_vec_size(dtype);
     auto fits = [&](uint32_t m) {
-        return accum * (m * (CONV_TILE_K + 1) + CONV_TILE_K * CONV_TILE_N) <= device->properties.limits.maxComputeSharedMemorySize;
+        return accum * (m * (CONV_TILE_K + 1) + CONV_TILE_K * (CONV_TILE_N + vec)) <= device->properties.limits.maxComputeSharedMemorySize;
     };
     uint32_t tile_m = c10::elementSize(dtype) < 8 ? 128 : 64;
     if (tile_m == 128 && !fits(128)) tile_m = 64;
@@ -397,8 +404,8 @@ void dispatch_conv_shader(
         uint32_t aligned = (depth % vec == 0) && (columns % vec == 0);
 
         SpecializationBuilder spd{};
-        spd.push(CONV_WG)
-           .push(CONV_WG)
+        spd.push(launch.direct ? CONV_WG : CONV_WG_X)
+           .push(launch.direct ? CONV_WG : CONV_WG_Y)
            .push(aligned)
            .push(static_cast<uint32_t>(has_bias))
            .push(uint32_t(0)) // ACTIVATION

@@ -275,7 +275,7 @@ void directDot<T : __BuiltinArithmeticType, A : IMatmulLoader<T>, B : IMatmulLoa
 
 void runGemm<ST : ITorchVulkan, T : __BuiltinArithmeticType & ITorchVulkan, let VEC : int, let TILE_M : int,
     A : IMatmulLoader<T>, B : IMatmulLoader<T>, E : IMatmulEpilogue<T>, S : IMatmulStore<T>>(
-    uint3 li, uint3 wg, __ref T smemA[TILE_M * (TILE_K + 1)], __ref vector<T, VEC> smemB[TILE_K * (TILE_N / VEC)],
+    uint3 li, uint3 wg, __ref T smemA[TILE_M * (TILE_K + 1)], __ref vector<T, VEC> smemB[TILE_K * (TILE_N / VEC + 1)],
     A a, B b, E epilogue, S out, uint M, uint N, uint K)
 {
     if (DIRECT == 1)
@@ -303,7 +303,7 @@ void conv_main<T : ITorchVulkan, let VEC : int, let TILE_M : int>(
     typealias Acc = T.Accum;
 
     static groupshared Acc smemA[TILE_M * (TILE_K + 1)];
-    static groupshared vector<Acc, VEC> smemB[TILE_K * (TILE_N / VEC)];
+    static groupshared vector<Acc, VEC> smemB[TILE_K * (TILE_N / VEC + 1)];
 
     uint lane = li.y * WG_x + li.x;
     if (lane < PARAMS) params[lane] = ((uint*)(*(Metadata*)pcs.metadata).params)[lane];
