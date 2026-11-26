@@ -14,7 +14,7 @@
 
 ## Building limiting
 
-- We have only 16G RAM, so use: MAKEFLAG=-j2 CMAKE_BUILD_PARALLEL_LEVEL=2 MAX_JOBS=2 ...
+- We have only 16G RAM, so use: MAKEFLAG=-j2 CMAKE_BUILD_PARALLEL_LEVEL=2 MAX_JOBS=2 ninja -j2 and so on
 
 
 
