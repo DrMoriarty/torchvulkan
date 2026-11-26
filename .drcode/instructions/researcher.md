@@ -17,7 +17,7 @@
 
 ## Installing project dependencies
 
-- We have only 16G RAM, so use: MAKEFLAG=-j4 CMAKE_BUILD_PARALLEL_LEVEL=4 MAX_JOBS=4 uv pip install ...
+- We have only 16G RAM, so use: MAKEFLAG=-j2 CMAKE_BUILD_PARALLEL_LEVEL=2 MAX_JOBS=2 uv pip install ...
 
 ## Goals and tasks
 

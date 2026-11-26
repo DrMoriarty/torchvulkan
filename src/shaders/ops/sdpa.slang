@@ -74,6 +74,17 @@ public struct SdpaFwdPushConstants
     public uint mask_stride1;     // elements, per S index (0 for broadcast)
     public uint has_mask;
     public uint causal;           // 1 = top-left aligned tril j <= i
+    // ---- split-KV (decode / короткие L) и «без probs» (inference) ----
+    // kv_splits > 1: каждый WG считает только свой диапазон ключей
+    // [split*kv_chunk, min(+kv_chunk, S)) и пишет частичный выход + (m, den)
+    // в tensor_partial / tensor_ml; sdpa_combine_main их сводит. Это
+    // единственный способ занять 36 CU на decode, где тайлов всего B*Hq.
+    // has_probs = 0: P не материализуется (inference; см. #c90e2557).
+    public uint kv_splits;
+    public uint kv_chunk;
+    public uint has_probs;
+    public uint64_t tensor_partial; // (kv_splits, rows, hd) fp32
+    public uint64_t tensor_ml;      // (kv_splits, rows, 2) fp32 — (m, den)
 }
 
 // lane reduction scratch (max / den / weights), R строк тайла рядами:
@@ -95,6 +106,11 @@ void sdpa_fwd_main<T : ITorchVulkan, let WG : int, let R : int>(
     uint head = tile / pcs.tph;
     uint i0 = (tile - head * pcs.tph) * R;
     if (i0 >= pcs.l_dim) return;
+    uint split = wg.z;
+    // диапазон ключей этого сплита; при kv_splits == 1 — весь [0, S)
+    uint kv_lo = split * pcs.kv_chunk;
+    uint kv_hi = min(kv_lo + pcs.kv_chunk, pcs.s_dim);
+    if (kv_lo >= kv_hi) return;
     uint b_idx = head / pcs.hq;
     uint h = head - b_idx * pcs.hq;
     uint g = h / pcs.qpg;
@@ -110,16 +126,28 @@ void sdpa_fwd_main<T : ITorchVulkan, let WG : int, let R : int>(
     uint4* k4 = (uint4*)pcs.tensor_k;
     uint kbase4 = (b_idx * pcs.hkv + g) * pcs.s_dim * wcnt;
 
+    // fp32: 16-байтовые загрузки (float4 = 4 элемента) вместо скалярных.
+    // Скалярный путь с `d % 4` давал 16x просадку против fp16 (25.7 vs 1.5 мс
+    // на l=s=512): 4-байтовые чтения со страйдом 256 Б между потоками не
+    // коалесцируются и тянут по 32 сектора на инструкцию.
+    bool vec4 = (sizeof(T) == 4) && (pcs.hd % 4 == 0);
+    uint wcnt4 = vec4 ? pcs.hd / 4 : 0;
+    float4* kf4 = (float4*)pcs.tensor_k;
+    uint kbasef4 = (b_idx * pcs.hkv + g) * pcs.s_dim * wcnt4;
+
     // q-строки не живут в регистрах (массив hd float на строку резал
     // occupancy по VGPR сильнее groupshared скоров по LDS) — читаются из L1
     uint4* q4 = (uint4*)pcs.tensor_q;
     uint qbase4 = head * pcs.l_dim * wcnt + i0 * wcnt; // строка r: + r * wcnt
+    float4* qf4 = (float4*)pcs.tensor_q;
+    uint qbasef4 = head * pcs.l_dim * wcnt4 + i0 * wcnt4;
 
     // строка r активна, пока i0 + r < l_dim; при causal верхняя граница j —
     // каузальная, без causal считаются все j < S
     float m_lane[R];
     float den_lane[R];
     uint jmax_hi = (pcs.causal != 0) ? min(i0 + R, pcs.s_dim) : pcs.s_dim;
+    jmax_hi = min(jmax_hi, kv_hi);
     [ForceUnroll]
     for (uint r = 0; r < R; r++)
     {
@@ -131,7 +159,7 @@ void sdpa_fwd_main<T : ITorchVulkan, let WG : int, let R : int>(
     // K-слово загружается один раз и скалярно умножается на R q-строк;
     // running (max, den) каждой строки — в регистрах (online-рескейл)
     float acc0[R], acc1[R], acc2[R], acc3[R];
-    for (uint j = ti; j < jmax_hi; j += WG)
+    for (uint j = kv_lo + ti; j < jmax_hi; j += WG)
     {
         [ForceUnroll]
         for (uint r = 0; r < R; r++)
@@ -154,6 +182,23 @@ void sdpa_fwd_main<T : ITorchVulkan, let WG : int, let R : int>(
                     acc1[r] += ql.y * kl.y + qh.y * kh.y;
                     acc2[r] += ql.z * kl.z + qh.z * kh.z;
                     acc3[r] += ql.w * kl.w + qh.w * kh.w;
+                }
+            }
+        }
+        else if (vec4)
+        {
+            uint kb = kbasef4 + j * wcnt4;
+            for (uint c = 0; c < wcnt4; c++)
+            {
+                float4 kl = kf4[kb + c];
+                [ForceUnroll]
+                for (uint r = 0; r < R; r++)
+                {
+                    float4 ql = qf4[qbasef4 + r * wcnt4 + c];
+                    acc0[r] += ql.x * kl.x;
+                    acc1[r] += ql.y * kl.y;
+                    acc2[r] += ql.z * kl.z;
+                    acc3[r] += ql.w * kl.w;
                 }
             }
         }
@@ -241,7 +286,7 @@ void sdpa_fwd_main<T : ITorchVulkan, let WG : int, let R : int>(
         acc0o[r] = 0.0;
         acc1o[r] = 0.0;
     }
-    for (uint c0 = 0; c0 < pcs.s_dim; c0 += WG)
+    for (uint c0 = kv_lo; c0 < kv_hi; c0 += WG)
     {
         uint j = c0 + ti;
         float w[R];
@@ -267,6 +312,23 @@ void sdpa_fwd_main<T : ITorchVulkan, let WG : int, let R : int>(
                         acc1[r] += ql.y * kl.y + qh.y * kh.y;
                         acc2[r] += ql.z * kl.z + qh.z * kh.z;
                         acc3[r] += ql.w * kl.w + qh.w * kh.w;
+                    }
+                }
+            }
+            else if (vec4)
+            {
+                uint kb = kbasef4 + j * wcnt4;
+                for (uint c = 0; c < wcnt4; c++)
+                {
+                    float4 kl = kf4[kb + c];
+                    [ForceUnroll]
+                    for (uint r = 0; r < R; r++)
+                    {
+                        float4 ql = qf4[qbasef4 + r * wcnt4 + c];
+                        acc0[r] += ql.x * kl.x;
+                        acc1[r] += ql.y * kl.y;
+                        acc2[r] += ql.z * kl.z;
+                        acc3[r] += ql.w * kl.w;
                     }
                 }
             }
@@ -304,7 +366,7 @@ void sdpa_fwd_main<T : ITorchVulkan, let WG : int, let R : int>(
         [ForceUnroll]
         for (uint r = 0; r < R; r++)
         {
-            if (i0 + r < pcs.l_dim && j < pcs.s_dim)
+            if (pcs.has_probs != 0 && i0 + r < pcs.l_dim && j < kv_hi)
             {
                 T* pr = prob_base + (i0 + r) * pcs.s_dim;
                 pr[j] = castValue<float, T>(w[r] * inv_den[r]);
@@ -328,7 +390,7 @@ void sdpa_fwd_main<T : ITorchVulkan, let WG : int, let R : int>(
             // последняя активная строка тайла: тайл может пересекать границу l_dim
             uint i_last = min(i0 + R, pcs.l_dim) - 1;
             uint jstop_max = ((pcs.causal != 0) ? min(i_last + 1, pcs.s_dim) : pcs.s_dim) - c0;
-            uint chunk = min(pcs.s_dim - c0, (uint)WG);
+            uint chunk = min(kv_hi - c0, (uint)WG);
             uint main_stop = min(jstop_0, chunk);
             uint main4 = main_stop & ~3u;
             uint jj = 0;
@@ -387,12 +449,80 @@ void sdpa_fwd_main<T : ITorchVulkan, let WG : int, let R : int>(
         {
             if (i0 + r < pcs.l_dim)
             {
-                T* out_row = (T*)pcs.tensor_out
-                    + (head * pcs.l_dim + i0 + r) * pcs.hd;
-                out_row[ti] = castValue<float, T>((acc0o[r] + acc1o[r]) * inv_den[r]);
+                uint row = head * pcs.l_dim + i0 + r;
+                float v = (acc0o[r] + acc1o[r]) * inv_den[r];
+                if (pcs.kv_splits > 1)
+                {
+                    // частичный выход уже нормирован по den этого сплита;
+                    // комбайн домножает на exp(m - M) * den заново
+                    ((float*)pcs.tensor_partial)[(split * pcs.rows + row) * pcs.hd + ti] = v;
+                    if (ti == 0)
+                    {
+                        float* ml = (float*)pcs.tensor_ml + (split * pcs.rows + row) * 2;
+                        ml[0] = m_glob[r];
+                        ml[1] = (inv_den[r] > 0.0) ? 1.0 / inv_den[r] : 0.0;
+                    }
+                }
+                else
+                {
+                    T* out_row = (T*)pcs.tensor_out + row * pcs.hd;
+                    out_row[ti] = castValue<float, T>(v);
+                }
             }
         }
     }
+}
+
+// ---------------------------------------------------------------------------
+// split-KV combine: сводит частичные выходы сплитов.
+//   M    = max_s m_s
+//   den  = sum_s exp(m_s - M) * den_s
+//   out  = sum_s exp(m_s - M) * den_s * out_s / den
+// Частичный out_s уже нормирован по den_s, поэтому домножаем обратно на den_s
+// (это ровно то, что даёт online-softmax без потери точности: деление на
+// маленький den_s и умножение на него же — точная операция в fp32 с точностью
+// до одного округления).
+// ---------------------------------------------------------------------------
+
+public struct SdpaCombinePushConstants
+{
+    public uint64_t tensor_partial; // (kv_splits, rows, hd) fp32
+    public uint64_t tensor_ml;      // (kv_splits, rows, 2) fp32 — (m, den)
+    public uint64_t tensor_out;     // (rows, hd)
+    public uint rows;
+    public uint hd;
+    public uint splits;
+    public uint blocks_x;           // row-groups per y slice (grid y-split)
+}
+
+[shader("compute")]
+[numthreads(128, 1, 1)]
+void sdpa_combine_main<T : ITorchVulkan>(
+    uint ti : SV_GroupIndex,
+    uint3 wg : SV_GroupID,
+    uniform SdpaCombinePushConstants pcs)
+{
+    uint idx = (wg.y * pcs.blocks_x + wg.x) * 128 + ti;
+    if (idx >= pcs.rows * pcs.hd) return;
+    uint row = idx / pcs.hd;
+    uint d = idx - row * pcs.hd;
+
+    float* ml = (float*)pcs.tensor_ml;
+    float* part = (float*)pcs.tensor_partial;
+    float M = -3.4e38;
+    for (uint s = 0; s < pcs.splits; s++)
+        M = max(M, ml[(s * pcs.rows + row) * 2]);
+    float num = 0.0;
+    float den = 0.0;
+    for (uint s = 0; s < pcs.splits; s++)
+    {
+        float m = ml[(s * pcs.rows + row) * 2];
+        float l = ml[(s * pcs.rows + row) * 2 + 1];
+        float e = exp(m - M);
+        den += e * l;
+        num += e * l * part[(s * pcs.rows + row) * pcs.hd + d];
+    }
+    ((T*)pcs.tensor_out)[idx] = castValue<float, T>(den > 0.0 ? num / den : 0.0);
 }
 
 // delta: delta[r] = sum_d dO[r, d] * out[r, d], one thread per row

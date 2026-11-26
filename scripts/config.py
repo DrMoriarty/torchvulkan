@@ -315,6 +315,11 @@ KERNELS = [
     Kernel('sdpa_rowdot', 'ops/sdpa.slang', [
         Entry('sdpa_rowdot_main', [F16, F32]),
     ]),
+    # split-KV combine для sdpa_fwd (decode / короткие L): сводит частичные
+    # выходы сплитов по online-softmax правилу
+    Kernel('sdpa_combine', 'ops/sdpa.slang', [
+        Entry('sdpa_combine_main', [F16, F32]),
+    ]),
     Kernel('sdpa_ds', 'ops/sdpa.slang', [
         Entry('sdpa_ds_main', [F16, F32]),
     ]),

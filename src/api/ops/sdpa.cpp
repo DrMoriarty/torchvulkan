@@ -97,19 +97,15 @@ static at::Tensor sdpa_prepare_mask(const at::Tensor& attn_mask)
 
 } // namespace
 
-// whether the fused path can run this call; everything else keeps the
-// native composite (math) semantics
-bool sdpa_route_ok(const at::Tensor& q, const at::Tensor& k, const at::Tensor& v,
+namespace {
+
+// shape/dtype/device contract shared by the training route (sdpa_route_ok) and
+// the inference route (sdpa_infer_route_ok): everything the fused kernels can
+// execute. Everything else keeps the native composite (math) semantics.
+bool sdpa_shape_ok(const at::Tensor& q, const at::Tensor& k, const at::Tensor& v,
     const c10::optional<at::Tensor>& attn_mask, double dropout_p, bool is_causal,
     bool enable_gqa)
 {
-    if (sdpa_env_disabled()) return false;
-    // the fused kernel always materializes the (B, Hkv, qpg, L, S) probabilities
-    // for the backward; without gradients (inference) the math decomposition is
-    // both faster and allocation-free on this device, so leave those calls to it
-    // (measured: seq=512 prefill 25.7 -> 14.8 ms, decode ctx=1024 2.3 -> 1.0 ms)
-    if (!at::GradMode::is_enabled()
-        || !(q.requires_grad() || k.requires_grad() || v.requires_grad())) return false;
     if (dropout_p != 0.0) return false;
     if (!q.is_privateuseone() || !k.is_privateuseone() || !v.is_privateuseone()) return false;
     if (q.scalar_type() != at::kHalf && q.scalar_type() != at::kFloat) return false;
@@ -158,21 +154,64 @@ bool sdpa_route_ok(const at::Tensor& q, const at::Tensor& k, const at::Tensor& v
     return true;
 }
 
+} // namespace
+
+// whether the fused *training* path can run this call: it needs gradients (the
+// kernel materializes the (B, Hkv, qpg, L, S) probabilities for the backward)
+bool sdpa_route_ok(const at::Tensor& q, const at::Tensor& k, const at::Tensor& v,
+    const c10::optional<at::Tensor>& attn_mask, double dropout_p, bool is_causal,
+    bool enable_gqa)
+{
+    if (sdpa_env_disabled()) return false;
+    if (!at::GradMode::is_enabled()
+        || !(q.requires_grad() || k.requires_grad() || v.requires_grad())) return false;
+    return sdpa_shape_ok(q, k, v, attn_mask, dropout_p, is_causal, enable_gqa);
+}
+
+// whether the fused *inference* path can run this call: same contract, but the
+// probabilities are not materialized (has_probs = 0) and the key range may be
+// split across workgroups. Autograd must not be involved — the fused kernel is
+// not differentiable — so anything that needs a gradient keeps the math path.
+bool sdpa_infer_route_ok(const at::Tensor& q, const at::Tensor& k, const at::Tensor& v,
+    const c10::optional<at::Tensor>& attn_mask, double dropout_p, bool is_causal,
+    bool enable_gqa)
+{
+    if (sdpa_env_disabled()) return false;
+    if (at::GradMode::is_enabled()
+        && (q.requires_grad() || k.requires_grad() || v.requires_grad())) return false;
+    return sdpa_shape_ok(q, k, v, attn_mask, dropout_p, is_causal, enable_gqa);
+}
+
 // out = softmax(scale * q k^T + mask) v with the optional causal tril; also
 // materializes the probability row P (causal and masked entries zero) for the
-// backward
-std::tuple<at::Tensor, at::Tensor> sdpa_causal_fwd(const at::Tensor& q, const at::Tensor& k,
-    const at::Tensor& v, const c10::optional<at::Tensor>& attn_mask, bool is_causal,
-    double scale)
+// backward when want_probs is set.
+//
+// kv_splits > 1 splits the key range across workgroups (grid z): each split
+// writes a partial output plus its (m, den) pair into fp32 scratch and
+// sdpa_combine_main reduces them. Only decode (L == 1) needs it — the tile
+// count there is B*Hkv, i.e. 16 workgroups for a 16/8 GQA 4D call, so more
+// than half of the 36 CUs would idle while each WG streams the whole KV.
+static std::tuple<at::Tensor, at::Tensor> sdpa_forward_impl(const at::Tensor& q,
+    const at::Tensor& k, const at::Tensor& v, const c10::optional<at::Tensor>& attn_mask,
+    bool is_causal, double scale, int64_t kv_splits, bool want_probs)
 {
     const int64_t b = q.size(0), hq = q.size(1), l = q.size(2), hd = q.size(3);
     const int64_t hkv = k.size(1), s = k.size(2);
     const int64_t qpg = hq / hkv;
 
     at::Tensor out = at::empty(q.sizes(), q.options());
-    at::Tensor probs = at::empty({b, hkv, qpg, l, s}, q.options());
     const int64_t rows = b * hq * l;
-    if (rows == 0 || s == 0) return {out, probs};
+    if (rows == 0 || s == 0) return {out, at::Tensor()};
+
+    // сплиты режут [0, S) на куски, выровненные по WG: тогда c0 в pass 2
+    // всегда кратен WG и smem-индекс совпадает с ti
+    int64_t splits = std::max<int64_t>(1, std::min<int64_t>(kv_splits, s));
+    const int64_t kv_chunk = ((s + splits - 1) / splits + SDPA_WG - 1) / SDPA_WG * SDPA_WG;
+    splits = (s + kv_chunk - 1) / kv_chunk;
+    // сплиты пишут частичные выходы вместо probs: комбинация с материализацией
+    // вероятностей не поддерживается (inference и training не пересекаются)
+    if (splits > 1) want_probs = false;
+    at::Tensor probs = want_probs ? at::empty({b, hkv, qpg, l, s}, q.options()) : at::Tensor();
 
     at::Tensor qc = q.contiguous();
     at::Tensor kc = k.contiguous();
@@ -210,12 +249,26 @@ std::tuple<at::Tensor, at::Tensor> sdpa_causal_fwd(const at::Tensor& q, const at
     SpecializationBuilder spd{}; // WG задан compile-time константой в config.py
     SpecializationArgs specialization = spd.build();
 
+    at::Tensor partial, ml;
+    uint64_t partial_addr = 0, ml_addr = 0, probs_addr = 0;
+    if (splits > 1)
+    {
+        partial = at::empty({splits, rows, hd}, q.options().dtype(at::kFloat));
+        ml = at::empty({splits, rows, 2}, q.options().dtype(at::kFloat));
+        partial_addr = get_output_address(partial);
+        ml_addr = get_output_address(ml);
+    }
+    else if (want_probs)
+    {
+        probs_addr = get_output_address(probs);
+    }
+
     PushConstantBuilder pcs{};
     pcs.push(get_tensor_address(qc));
     pcs.push(get_tensor_address(kc));
     pcs.push(get_tensor_address(vc));
     pcs.push(get_output_address(out));
-    pcs.push(get_output_address(probs));
+    pcs.push(probs_addr);
     pcs.push(static_cast<uint32_t>(rows));
     pcs.push(static_cast<uint32_t>(hq));
     pcs.push(static_cast<uint32_t>(hkv));
@@ -231,20 +284,88 @@ std::tuple<at::Tensor, at::Tensor> sdpa_causal_fwd(const at::Tensor& q, const at
     pcs.push(mask_s1);
     pcs.push(has_mask);
     pcs.push(is_causal ? uint32_t(1) : uint32_t(0));
+    pcs.push(static_cast<uint32_t>(splits));
+    pcs.push(static_cast<uint32_t>(kv_chunk));
+    pcs.push(want_probs ? uint32_t(1) : uint32_t(0));
+    pcs.push(partial_addr);
+    pcs.push(ml_addr);
 
     std::vector<at::Tensor> read = {qc, kc, vc};
     if (has_mask) read.push_back(mask);
+    std::vector<at::Tensor> write = {out};
+    if (splits > 1) { write.push_back(partial); write.push_back(ml); }
+    else if (want_probs) write.push_back(probs);
     device->shader_manager->dispatchShader(
         ShaderKey{torchvulkan::Kernel::SDPA_FWD, qc.scalar_type()},
         device->default_subgroup_size,
         specialization,
         pcs.build(),
         read,
-        /* write = */ {out, probs},
-        rows_x, grid_y, 1
+        write,
+        rows_x, grid_y, static_cast<uint32_t>(splits)
     );
 
+    if (splits > 1)
+    {
+        // combine: rows*hd элементов, по 128 потоков на WG
+        const int64_t total = rows * hd;
+        const int64_t blocks = (total + SDPA_WG - 1) / SDPA_WG;
+        const uint32_t cx = sdpa_grid_rows(blocks, device);
+        const uint32_t cy = static_cast<uint32_t>((blocks + cx - 1) / cx);
+        PushConstantBuilder cpcs{};
+        cpcs.push(partial_addr);
+        cpcs.push(ml_addr);
+        cpcs.push(get_output_address(out));
+        cpcs.push(static_cast<uint32_t>(rows));
+        cpcs.push(static_cast<uint32_t>(hd));
+        cpcs.push(static_cast<uint32_t>(splits));
+        cpcs.push(cx);
+        device->shader_manager->dispatchShader(
+            ShaderKey{torchvulkan::Kernel::SDPA_COMBINE, qc.scalar_type()},
+            device->default_subgroup_size,
+            specialization,
+            cpcs.build(),
+            {partial, ml},
+            {out},
+            cx, cy, 1
+        );
+    }
+
     return {out, probs};
+}
+
+std::tuple<at::Tensor, at::Tensor> sdpa_causal_fwd(const at::Tensor& q, const at::Tensor& k,
+    const at::Tensor& v, const c10::optional<at::Tensor>& attn_mask, bool is_causal,
+    double scale)
+{
+    return sdpa_forward_impl(q, k, v, attn_mask, is_causal, scale, 1, true);
+}
+
+// fused inference forward: no probabilities materialized, key range optionally
+// split across workgroups. The tile count is B*Hq*ceil(L/R), so a decode call
+// (L == 1) only produces B*Hq workgroups — for a 16/8 GQA 4D call that is 16
+// workgroups on a 36-CU device, each streaming the whole KV. Splitting the key
+// range over grid z fills the device and divides the KV traffic per workgroup.
+std::tuple<at::Tensor, at::Tensor> sdpa_infer_fwd(const at::Tensor& q, const at::Tensor& k,
+    const at::Tensor& v, const c10::optional<at::Tensor>& attn_mask, bool is_causal,
+    double scale)
+{
+    const int64_t b = q.size(0), hq = q.size(1), l = q.size(2), s = k.size(2);
+    const int64_t tph = (l + SDPA_ROWS_R - 1) / SDPA_ROWS_R;
+    const int64_t tiles = b * hq * tph;
+    // цель — не меньше 256 workgroup'ов (≈4-8 на CU на 36-64 CU); потолок 8,
+    // чтобы комбайн не дорожал и частичные буферы оставались крошечными
+    constexpr int64_t SDPA_SPLIT_TARGET = 256;
+    constexpr int64_t SDPA_SPLIT_MAX = 8;
+    int64_t splits = 1;
+    if (s > SDPA_WG && tiles < SDPA_SPLIT_TARGET)
+    {
+        splits = std::min<int64_t>(SDPA_SPLIT_MAX,
+            (SDPA_SPLIT_TARGET + tiles - 1) / tiles);
+        // не больше одного сплита на 128 ключей — иначе WG простаивает
+        splits = std::min<int64_t>(splits, (s + SDPA_WG - 1) / SDPA_WG);
+    }
+    return sdpa_forward_impl(q, k, v, attn_mask, is_causal, scale, splits, false);
 }
 
 // delta[r] = sum_d a[r, d] * b[r, d] in fp32; a/b: (rows, hd) contiguous
@@ -561,6 +682,18 @@ std::tuple<at::Tensor, at::Tensor> scaled_dot_product_attention_math_vulkan(
 {
     if (!sdpa_math_route_ok(q, k, v, attn_mask, dropout_p, dropout_mask, is_causal, enable_gqa))
     {
+        // inference: no gradient to compute, so the fused kernel can skip the
+        // (B, Hkv, qpg, L, S) probability materialization and split the key
+        // range across workgroups. This is the path the LLM decode/prefill
+        // actually takes (#c90e2557 moved SDPA out of the training-only route).
+        if (sdpa_infer_route_ok(q, k, v, attn_mask, dropout_p, is_causal, enable_gqa))
+        {
+            const double eff = scale.has_value()
+                ? *scale
+                : 1.0 / std::sqrt(static_cast<double>(q.size(3)));
+            auto fused = sdpa_infer_fwd(q, k, v, attn_mask, is_causal, eff);
+            return {fused[0], fused[0]};
+        }
         return sdpa_math_fallback(q, k, v, attn_mask, dropout_p, is_causal, dropout_mask, scale,
             enable_gqa);
     }
