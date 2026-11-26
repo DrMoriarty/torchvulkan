@@ -2,8 +2,8 @@ module conv;
 
 __exported import ops.matmul_simd;
 
-[[vk::constant_id(5)]] public const uint MODE = 0;
-[[vk::constant_id(6)]] public const uint DIRECT = 0;
+[[vk::constant_id(7)]] public const uint MODE = 0;
+[[vk::constant_id(8)]] public const uint DIRECT = 0;
 
 public struct Metadata
 {
@@ -273,7 +273,7 @@ void directDot<T : __BuiltinArithmeticType, A : IMatmulLoader<T>, B : IMatmulLoa
     }
 }
 
-void runGemm<T : __BuiltinArithmeticType, let VEC : int, let TILE_M : int,
+void runGemm<ST : ITorchVulkan, T : __BuiltinArithmeticType & ITorchVulkan, let VEC : int, let TILE_M : int,
     A : IMatmulLoader<T>, B : IMatmulLoader<T>, E : IMatmulEpilogue<T>, S : IMatmulStore<T>>(
     uint3 li, uint3 wg, __ref T smemA[TILE_M * (TILE_K + 1)], __ref vector<T, VEC> smemB[TILE_K * (TILE_N / VEC)],
     A a, B b, E epilogue, S out, uint M, uint N, uint K)
@@ -289,7 +289,7 @@ void runGemm<T : __BuiltinArithmeticType, let VEC : int, let TILE_M : int,
     }
     else
     {
-        matmulTile<T, VEC, TILE_M, A, B, E, S>(li, wg, wg.z, smemA, smemB, a, b, epilogue, out, M, N, K);
+        matmulTile<ST, T, VEC, TILE_M, A, B, E, S>(li, wg, wg.z, smemA, smemB, a, b, epilogue, out, M, N, K);
     }
 }
 
@@ -313,7 +313,7 @@ void conv_main<T : ITorchVulkan, let VEC : int, let TILE_M : int>(
 
     if (MODE == 0)
     {
-        runGemm<Acc, VEC, TILE_M, WeightRows<T>, UnfoldedColumns<T>, BiasEpilogue<T>, GroupedStore<T>>(
+        runGemm<T, Acc, VEC, TILE_M, WeightRows<T>, UnfoldedColumns<T>, BiasEpilogue<T>, GroupedStore<T>>(
             li, wg, smemA, smemB,
             WeightRows<T>(pcs.weight, g), UnfoldedColumns<T>(pcs.x, g), BiasEpilogue<T>(pcs.bias, g.cy),
             GroupedStore<T>(pcs.y, g.groups, g.cy, g.outputs),
@@ -321,7 +321,7 @@ void conv_main<T : ITorchVulkan, let VEC : int, let TILE_M : int>(
     }
     else if (MODE == 1)
     {
-        runGemm<Acc, VEC, TILE_M, WeightColumns<T>, GatheredOutput<T>, BiasEpilogue<T>, GroupedStore<T>>(
+        runGemm<T, Acc, VEC, TILE_M, WeightColumns<T>, GatheredOutput<T>, BiasEpilogue<T>, GroupedStore<T>>(
             li, wg, smemA, smemB,
             WeightColumns<T>(pcs.weight, g), GatheredOutput<T>(pcs.y, g), BiasEpilogue<T>(pcs.bias, g.cx),
             GroupedStore<T>(pcs.x, g.groups, g.cx, g.inputs),
@@ -329,7 +329,7 @@ void conv_main<T : ITorchVulkan, let VEC : int, let TILE_M : int>(
     }
     else
     {
-        runGemm<Acc, VEC, TILE_M, OutputRows<T>, UnfoldedRows<T>, BiasEpilogue<T>, BlockStore<T>>(
+        runGemm<T, Acc, VEC, TILE_M, OutputRows<T>, UnfoldedRows<T>, BiasEpilogue<T>, BlockStore<T>>(
             li, wg, smemA, smemB,
             OutputRows<T>(pcs.y, g, pcs.n, pcs.chunk), UnfoldedRows<T>(pcs.x, g, pcs.n, pcs.chunk), BiasEpilogue<T>(pcs.bias, g.cy),
             BlockStore<T>(pcs.weight, g.cy, g.cx * taps),

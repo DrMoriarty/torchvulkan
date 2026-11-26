@@ -402,6 +402,8 @@ void dispatch_conv_shader(
            .push(aligned)
            .push(static_cast<uint32_t>(has_bias))
            .push(uint32_t(0)) // ACTIVATION
+           .push(uint32_t(0)) // B_K_CONTIG (matmul_simd's constant; conv never sets it)
+           .push(uint32_t(0)) // WIDE_LOAD (conv's tile readers gather rows, so they keep the element loader)
            .push(static_cast<uint32_t>(mode))
            .push(static_cast<uint32_t>(launch.direct));
 

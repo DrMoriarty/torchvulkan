@@ -1,5 +1,6 @@
 #include <torch/extension.h>
 #include <c10/core/MemoryFormat.h>
+#include <cstdio>
 #include <cstdlib>
 #include <functional>
 #include "vulkan/memory.h"
@@ -377,15 +378,76 @@ at::Tensor dispatch_matmul_simd_shader(
         return c10::elementSize(compute_type) * ((tile_m * (TILE_K + 1)) + (TILE_K * TILE_N));
     };
 
-    uint32_t tile_m = c10::elementSize(result_dtype) < 8 ? 128 : 64;
-    if (tile_m == 128 && shared_bytes(128) > max_shared_memory) tile_m = 64;
+    // Row-tile height. The widest tile amortizes the weight read over more rows, so
+    // it is the throughput choice — but a tile taller than M multiplies the
+    // arithmetic by tile_m / M: at M = 16 the 128-row tile computes 8x the useful
+    // work. The narrower variants exist for that case; the widest one that still
+    // covers M wins. The row-tile count also feeds the split-K heuristic below, so
+    // a narrower tile spreads the same output over more workgroups.
+    const uint32_t vecSize = get_dtype_vec_size(result_dtype);
+    const bool narrow_tiles = c10::elementSize(result_dtype) < 8;
+    uint32_t tile_m = narrow_tiles ? 128 : 64;
+    if (M <= 64) tile_m = 64;
+    if (narrow_tiles && M <= 32) tile_m = 32;
+    if (narrow_tiles && M <= 16) tile_m = 16;
+    if (shared_bytes(tile_m) > max_shared_memory) tile_m = 64;
+    if (narrow_tiles && shared_bytes(tile_m) > max_shared_memory) tile_m = 32;
+    if (narrow_tiles && shared_bytes(tile_m) > max_shared_memory) tile_m = 16;
+    // tuning override for experiments (16/32/64/128 force the row-tile height;
+    // the 16/32-row variants only exist for the sub-8-byte dtypes)
+    {
+        static const uint32_t forced_tile_m = [] {
+            const char* env = std::getenv("TORCHVULKAN_MM_TILE_M");
+            return env ? (uint32_t)std::atoi(env) : 0u;
+        }();
+        if (forced_tile_m == 16 && narrow_tiles) tile_m = 16;
+        else if (forced_tile_m == 32 && narrow_tiles) tile_m = 32;
+        else if (forced_tile_m == 64 || forced_tile_m == 128) tile_m = forced_tile_m;
+    }
     if (shared_bytes(tile_m) > max_shared_memory) {
         TORCHVULKAN_FALLBACK("a ", result_dtype, " matmul tile needs ", shared_bytes(tile_m),
             " bytes of shared memory but the device provides ", max_shared_memory, ". Falling back to CPU.");
         return cpu_fallback();
     }
 
-    torchvulkan::Kernel kernel = tile_m == 128 ? torchvulkan::Kernel::MATMUL_SIMD_128 : torchvulkan::Kernel::MATMUL_SIMD_64;
+    torchvulkan::Kernel kernel = tile_m == 128 ? torchvulkan::Kernel::MATMUL_SIMD_128
+        : tile_m == 64 ? torchvulkan::Kernel::MATMUL_SIMD_64
+        : tile_m == 32 ? torchvulkan::Kernel::MATMUL_SIMD_32
+        : torchvulkan::Kernel::MATMUL_SIMD_16;
+
+    // B's memory layout decides how the tile loader reads it. A row-major B (the
+    // contiguous [K, N] of torch.mm) reads straight along its row. An nn.Linear
+    // weight is the opposite: w is a contiguous [N, K] and F.linear hands the
+    // matmul its transpose, so B's k axis is the unit-stride one and a VEC-wide
+    // load along the row gathers elements K apart — 32 bytes of memory traffic per
+    // 4 bytes used. B_K_CONTIG switches the loader to a coalesced walk along k
+    // with a transposed shared-memory store (the same trick the GEMV kernel uses).
+    auto b_k_contiguous = [&](const at::Tensor& b) {
+        if (b.stride(-2) != 1 || b.stride(-1) == 1) return false;
+        if (K % vecSize != 0 || N % vecSize != 0) return false;
+        // a 2-D view's row stride *is* the unit one, so only a batched operand has
+        // a separate batch stride to keep a VEC multiple (checking stride(0) on a
+        // 2-D view rejected every F.linear weight, which is the whole point here)
+        if (b.dim() > 2 && b.stride(0) % vecSize != 0) return false;
+        return get_tensor_address(b) % 16 == 0;
+    };
+
+    // The wide tile loaders read VEC contiguous elements straight from the tensor
+    // address, so they need the row base to stay 16-byte aligned: the base address
+    // plus a row stride that is a VEC multiple. The element-wise path only needs a
+    // unit column stride (what IS_ALIGNED means), so the wide load is a separate
+    // switch — the conv kernels share this shader and read gathered pixels whose
+    // rows are not VEC-aligned, so they push 0 and keep the element loader.
+    static const uint32_t wide_load_enabled = [] {
+        const char* env = std::getenv("TORCHVULKAN_MM_WIDE_LOAD");
+        return env ? (uint32_t)std::atoi(env) : 1u;
+    }();
+    auto wide_ok = [&](const at::Tensor& t) {
+        return wide_load_enabled != 0 && t.defined() &&
+            get_tensor_address(t) % 16 == 0 &&
+            t.stride(-2) % vecSize == 0 &&
+            (t.dim() < 3 || t.stride(0) % vecSize == 0);
+    };
 
     // split-K for underfilled grids: when the tile grid amounts to only a few
     // workgroups (small M and/or N against a large K), the k range is split
@@ -394,38 +456,67 @@ at::Tensor dispatch_matmul_simd_shader(
     // split-K. Batches don't split: the batch already fills the grid's z
     // dimension. Partial matmuls run on as_strided chunk views, so no input
     // copy is needed.
-    const uint32_t vecSize = get_dtype_vec_size(result_dtype);
     // tuning knob for the split-K heuristic (0 disables splitting)
     static const uint32_t target_grid = [] {
         const char* env = std::getenv("TORCHVULKAN_MM_SPLIT_MAX");
         return env ? (uint32_t)std::atoi(env) : 256;
     }();
-    // Vulkan hides the compute unit count, so the fill estimate uses a
-    // conservative per-device guess (~40 workgroup slots on the Radeon Pro
-    // 5300M, the smallest discrete target here; larger devices merely
-    // under-split, never oversplit). Overridable for tuning.
-    static const uint32_t cu_estimate = [] {
+    // Workgroups needed to fill the device. Vulkan hides the compute unit count
+    // (VkPhysicalDeviceLimits has no maxComputeUnits) and the tile kernel's 256
+    // threads keep the ALUs busy up to roughly two workgroups per unit, so this is
+    // a per-device estimate — measured on the RX 580 (36 CUs): a 40-workgroup grid
+    // still gains from splitting, an 80-workgroup grid loses. Overridable for
+    // tuning; being off only shifts which shapes split, never the result.
+    static const uint32_t split_fill = [] {
         const char* env = std::getenv("TORCHVULKAN_MM_SPLIT_CUS");
-        return env ? (uint32_t)std::atoi(env) : 40;
+        return env ? (uint32_t)std::atoi(env) : 64u;
     }();
     uint32_t grid = ((M + tile_m - 1) / tile_m) * ((N + TILE_N - 1) / TILE_N) * (uint32_t)B;
     uint32_t split = 1;
-    // the fold costs ~0.1 ms per extra dispatch and the partial pass writes the
-    // result once more, so splitting only pays off once the GEMM itself is large
-    // enough for the grid fill to matter (below ~2 GFLOP the underfilled kernel
-    // is already fast and the overhead is a net loss). The grid must also be
-    // genuinely underfilled: once it covers a wave of compute units the extra
-    // chunks buy no occupancy and the folds are a pure loss (64 tiles already
-    // saturate the 5300M — splitting that shape costs ~4-8%).
-    uint64_t gemm_flops = 2ULL * M * K * N;
-    if (B == 1 && grid < cu_estimate && K >= 512 && gemm_flops >= 2000000000ULL) {
-        uint32_t fill_target = std::min(target_grid, 4 * cu_estimate);
-        while (
-            split * 2 * grid <= fill_target &&
-            (K % (split * 2 * vecSize)) == 0 && (K / (split * 2)) >= 256
-        ) {
-            split *= 2;
+    // Split-K only pays when the grid cannot fill the device: a grid smaller than
+    // split_fill leaves compute units idle for the whole k range, and multiplying
+    // it by the split factor is the only way to fill them (the k range is the only
+    // free axis — the tile grid is already as wide as the output). The split costs
+    // one extra [M, N] partial write + read per level, i.e. 2 * s * M * N elements
+    // of traffic, so it is skipped when that approaches the weight read it saves
+    // (a 1024-wide projection at M = 256 has a fold as expensive as the GEMM).
+    // A grid that already covers the device is never split: splitting it only adds
+    // the fold (measured: a 48-tile grid on 40 slots loses 4-8%).
+    const uint64_t elem = c10::elementSize(result_dtype);
+    uint64_t weight_bytes = (uint64_t)K * N * elem;
+    if (B == 1 && K >= 512 && split_fill > 0 && target_grid > 0 && grid < split_fill) {
+        for (uint32_t s = 2; s <= 8; s *= 2) {
+            // the split must keep the k chunk a vector multiple and long enough to
+            // amortise the extra dispatch
+            if ((K % (s * vecSize)) != 0 || (K / s) < 128) break;
+            if (grid * s > target_grid) break;
+            if (2ULL * s * M * N * elem > 2 * weight_bytes) break;
+            split = s;
+            if (grid * s >= split_fill) break;
         }
+    }
+    // TORCHVULKAN_MM_SPLIT_FORCE pins the split level (a power of two dividing K)
+    // to measure the heuristic's choice against its neighbours.
+    static const uint32_t forced_split = [] {
+        const char* env = std::getenv("TORCHVULKAN_MM_SPLIT_FORCE");
+        return env ? (uint32_t)std::atoi(env) : 0u;
+    }();
+    if (forced_split > 1 && B == 1 && (K % (forced_split * vecSize)) == 0 &&
+        (K / forced_split) >= 128) {
+        split = forced_split;
+    }
+
+    // TORCHVULKAN_MM_DEBUG=1 prints the launch geometry the heuristics picked
+    // (M, K, N, tile, split, grid) — the tuning knob for the tile/split choices
+    static const bool mm_debug = [] {
+        const char* env = std::getenv("TORCHVULKAN_MM_DEBUG");
+        return env && *env && *env != '0';
+    }();
+    if (mm_debug) {
+        std::fprintf(stderr,
+            "[mm] M=%lld K=%lld N=%lld B=%lld tile_m=%u split=%u grid=%u k_contig=%d wide=%d\n",
+            (long long)M, (long long)K, (long long)N, (long long)B, tile_m, split, grid,
+            (int)b_k_contiguous(shape.other), (int)wide_load_enabled);
     }
 
     if (split > 1) {
@@ -441,16 +532,22 @@ at::Tensor dispatch_matmul_simd_shader(
             // and batch strides travel through the push constants, so the
             // strided chunks keep the aligned loads as long as the chunk tails
             // stay vector-multiples (the split loop guarantees it for k, N is
-            // checked here)
+            // checked here). A k-contiguous B (the nn.Linear weight) takes the
+            // transposed loader instead of the row-major one.
+            bool chunks_b_k_contig = b_k_contiguous(b_chunks);
             uint32_t chunks_aligned = (N % vecSize == 0) &&
-                a_chunks.stride(2) == 1 && b_chunks.stride(2) == 1 ? 1 : 0;
+                a_chunks.stride(2) == 1 && (b_chunks.stride(2) == 1 || chunks_b_k_contig) ? 1 : 0;
+            uint32_t chunks_wide = (chunks_aligned && wide_ok(a_chunks) &&
+                (chunks_b_k_contig || wide_ok(b_chunks))) ? 1 : 0;
 
             SpecializationBuilder spd{};
             spd.push(WG)
                .push(WG)
                .push(chunks_aligned)
                .push(uint32_t(0)) // HAS_BIAS
-               .push(uint32_t(0)); // ACTIVATION
+               .push(uint32_t(0)) // ACTIVATION
+               .push(chunks_b_k_contig ? 1u : 0u) // B_K_CONTIG
+               .push(chunks_wide); // WIDE_LOAD
             SpecializationArgs specialization = spd.build();
 
             auto chunk_strides_of = [](const at::Tensor& t, uint32_t (&strides)[4]) {
@@ -540,16 +637,25 @@ at::Tensor dispatch_matmul_simd_shader(
         return cpu_fallback();
     }
 
-    uint32_t isBiasAligned = has_bias ? ops.bias_b.is_contiguous() : 1;
+    // the k-contiguous B path (see b_k_contiguous above): the F.linear weight
+    // arrives as a [N, K] view, so its k axis is the unit-stride one
+    bool b_k_contig = b_k_contiguous(ops.other_b);
+
+    uint32_t isBiasAligned = has_bias ? (ops.bias_b.stride(-1) == 1) : 1;
     uint32_t isAligned = (K % vecSize == 0) && (N % vecSize == 0) &&
-                         ops.self_b.is_contiguous() && ops.other_b.is_contiguous() && isBiasAligned;
+                         ops.self_b.stride(-1) == 1 && out.stride(-1) == 1 &&
+                         (ops.other_b.stride(-1) == 1 || b_k_contig) && isBiasAligned;
+    uint32_t wide = (isAligned && wide_ok(ops.self_b) &&
+        (b_k_contig || wide_ok(ops.other_b))) ? 1 : 0;
 
     SpecializationBuilder spd{};
     spd.push(WG)
        .push(WG)
        .push(isAligned)
        .push(has_bias)
-       .push(static_cast<uint32_t>(activation));
+       .push(static_cast<uint32_t>(activation))
+       .push(b_k_contig ? 1u : 0u)
+       .push(wide);
     SpecializationArgs specialization = spd.build();
 
     auto strides_of = [](const at::Tensor& t, uint32_t (&strides)[4]) {
@@ -711,6 +817,18 @@ at::Tensor dispatch_matmul_coop_shader(
         }
     }
 
+    // TORCHVULKAN_MM_DEBUG=1 prints the launch geometry the heuristics picked
+    // (M, K, N, tile, split, grid) — the tuning knob for the tile/split choices
+    static const bool mm_debug = [] {
+        const char* env = std::getenv("TORCHVULKAN_MM_DEBUG");
+        return env && *env && *env != '0';
+    }();
+    if (mm_debug) {
+        std::fprintf(stderr,
+            "[mm-coop] M=%lld K=%lld N=%lld B=%lld tile_m=%u tile_n=%u split=%u grid=%u\n",
+            (long long)M, (long long)K, (long long)N, (long long)B, tile_m, tile_n, split, grid);
+    }
+
     if (split > 1) {
         at::Tensor a2 = shape.self.reshape({(int64_t)M, (int64_t)K});
         at::Tensor b2 = shape.other.reshape({(int64_t)K, (int64_t)N});
@@ -830,8 +948,18 @@ at::Tensor dispatch_matmul_shader(
 {
     DeviceContext* device = get_device_context(self);
 
+    static const bool mm_debug_route = [] {
+        const char* env = std::getenv("TORCHVULKAN_MM_DEBUG");
+        return env && *env && *env != '0';
+    }();
+
     // single-row matmuls go to the dedicated GEMV kernel on every device
     MatmulShape shape = get_matmul_shape(self, other);
+    if (mm_debug_route) {
+        std::fprintf(stderr, "[mm-route] M=%lld K=%lld N=%lld B=%lld coopmat=%d\n",
+            (long long)shape.M, (long long)shape.K, (long long)shape.N, (long long)shape.B,
+            (int)device->support_coopmat);
+    }
     if (routes_to_gemv(shape, device)) {
         return dispatch_matmul_gemv_shader(self, other, bias, alpha, beta, activation, cpu_fallback);
     }

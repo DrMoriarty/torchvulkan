@@ -238,6 +238,17 @@ KERNELS = [
     Kernel('matmul_simd_64', 'ops/matmul_simd.slang', [
         Entry('matmul_simd_main', DTYPES, ('vec',), constants=(64,)),
     ]),
+    # short-M variant: a 32-row tile keeps the row waste down when M is far below
+    # the 128-row tile (a 1-row prefill or a short prompt), where the arithmetic
+    # of the taller tile is 4-8x the useful work
+    Kernel('matmul_simd_32', 'ops/matmul_simd.slang', [
+        Entry('matmul_simd_main', [d for d in DTYPES if d.bytes < 8], ('vec',), constants=(32,)),
+    ]),
+    # shortest-M variant: a 16-row tile, for the M = 1..16 rows of a short prompt
+    # (the 128-row tile computes 8x the useful work there)
+    Kernel('matmul_simd_16', 'ops/matmul_simd.slang', [
+        Entry('matmul_simd_main', [d for d in DTYPES if d.bytes < 8], ('vec',), constants=(16,)),
+    ]),
     Kernel('matmul_gemv', 'ops/matmul_gemv.slang', [
         Entry('matmul_gemv_main', FLOATS, ('wide_vec',)),
     ]),
