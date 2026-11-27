@@ -192,9 +192,9 @@ It patches, wherever the inputs fit and keeps the eager decomposition everywhere
 
 Every installed forward is grad-aware: with gradients in play it dispatches to the same fused kernels wrapped in their autograd `Function`, so a model patched for inference can still be fine-tuned without drift. Prefill, padded batches, training and unsupported dtypes/devices fall back to the original forward. The patches are idempotent and undoable, and the attention patch is module-level in transformers' interface registry — undo it if you share the process with another model.
 
-Measured on LFM2.5-230M fp32 on a Radeon RX 580 (4 GB), single-token decode at context 32, no per-token sync: **9.2 ms → 5.9 ms per step** (host-side recording 8.1 → 4.0 ms), **6074 → 2220 aten events**, ~109 → ~168 tok/s. Reproduce with `PYTHONPATH=. python data/ab_decode_fixedctx.py <model> --fusion` (the `PYTHONPATH=.` makes the script import the working tree rather than an installed copy); the layer-by-layer A/B is in `data/ab_inference_fusion.py`.
+Measured on LFM2.5-230M fp32 on a Radeon RX 580 (4 GB), single-token decode at context 32, no per-token sync (`data/ab_decode_fixedctx.py --fusion`, 32 steps): eager **9.2 ms → 7.6 ms per step** with the current GEMV kernel (host-side recording 8.0 ms — the eager step is host-bound), fused **5.9 → 5.4 ms** (host 3.9 ms, ~184 tok/s). The context sweep is in `data/decode_vs_context_{eager,fused}.json`; the layer-by-layer A/B is in `data/ab_inference_fusion.py`.
 
-What is left per step is the 919 MB of fp32 weights (83 projections, ~5.2 ms at the measured 175 GB/s) plus ~200 dispatches of elementwise work; the decode is therefore bandwidth-bound, and the remaining dispatch overhead is dominated by the 41 RMSNorm calls.
+What is left per step is the 919 MB of fp32 weights (83 projections, ~4.6 ms at the measured ~200 GB/s of the dedicated GEMV kernel) plus ~200 dispatches of elementwise work; the decode is therefore bandwidth-bound, and the remaining dispatch overhead is dominated by the 41 RMSNorm calls.
 
 ## CPU fallback
 
@@ -218,6 +218,10 @@ TORCHVULKAN_STRICT=1 python your_script.py
 | `TORCHVULKAN_PROFILE=1` | Print each compute pipeline's driver statistics (such as register use) when it's compiled, on drivers that support `VK_KHR_pipeline_executable_properties`. |
 | `TORCHVULKAN_PIPELINE_CACHE=0` | Don't cache compiled pipelines between runs. By default they're cached in `%LOCALAPPDATA%\torchvulkan` on Windows and `$XDG_CACHE_HOME/torchvulkan` (or `~/.cache/torchvulkan`) elsewhere. |
 | `TORCHVULKAN_CACHE_DIR` | Directory for the pipeline cache. |
+| `TORCHVULKAN_GEMV_LAYOUT=n` | Force the GEMV weight layout (see `src/shaders/ops/matmul_gemv.slang`): `0` = the dispatch heuristic, `1` = one subgroup per output column, `2` = row-major, one lane per column, `4` = k-contiguous with K split across the workgroup's waves. |
+| `TORCHVULKAN_GEMV_WG=n` | Force the GEMV workgroup size (a multiple of the subgroup size). |
+| `TORCHVULKAN_GEMV_DEBUG=1` | Print each GEMV dispatch's shape, layout, workgroup and grid. |
+| `TORCHVULKAN_GEMV_TIME=1` | Time the GEMV kernels with device timestamps instead of the batched queue (`TORCHVULKAN_GEMV_TIME_RUNS` sets the amortized run count). |
 
 ## Limitations
 

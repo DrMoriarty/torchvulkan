@@ -104,8 +104,39 @@ public:
         const PushConstants& pushConstants,
         at::TensorList readTensors,
         at::TensorList writeTensors,
-        uint32_t groupX, uint32_t groupY, uint32_t groupZ
+        uint32_t groupX, uint32_t groupY, uint32_t groupZ,
+        uint32_t runs = TIMESTAMP_RUNS
     );
+
+    // like getTimestamp, but measured without flushing the batched queue: the
+    // timed submit lands at the end of the queue behind the pending ops, so
+    // the measurement costs one fence wait instead of a full sync roundtrip.
+    // Diagnostic-only: the timed op may run before pending writes to its own
+    // inputs, so the values it reads are not guaranteed.
+    double timeShader(
+        ShaderKey key,
+        uint32_t subgroupSize,
+        const SpecializationArgs& specConstants,
+        const PushConstants& pushConstants,
+        at::TensorList readTensors,
+        at::TensorList writeTensors,
+        uint32_t groupX, uint32_t groupY, uint32_t groupZ,
+        uint32_t runs
+    );
+
+    // the timestamp body shared by getTimestamp (flushed) and timeShader
+    // (unflushed): builds the op, records `runs` dispatches between two
+    // timestamps and returns the amortized milliseconds-per-run
+    double measureRuns(
+        ShaderKey key,
+        uint32_t subgroupSize,
+        const SpecializationArgs& specConstants,
+        const PushConstants& pushConstants,
+        at::TensorList readTensors,
+        at::TensorList writeTensors,
+        uint32_t groupX, uint32_t groupY, uint32_t groupZ,
+        uint32_t runs);
+
 
     bool supportsTimestamps() const { return timestampValidBits > 0; }
     uint32_t resolveBinary(ShaderKey key) const;

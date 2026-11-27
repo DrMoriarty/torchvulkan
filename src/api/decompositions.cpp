@@ -114,10 +114,16 @@ at::Tensor& addmv_out_vulkan(const at::Tensor& self, const at::Tensor& mat, cons
     at::ScalarType odt = mat.scalar_type();
     TORCH_CHECK(out.scalar_type() == odt, "Expected out tensor to have dtype ", odt, ", but got ", out.scalar_type(), " instead");
     check_out_device(out, mat);
-    bool low = is_low_prec(odt);
     at::Scalar a = alpha, b = beta;
     if (at::isIntegralType(odt, /*includeBool=*/true)) { a = alpha.toLong(); b = beta.toLong(); }
 
+    // torch.mv reaches here with beta = 0: the product lands straight in out
+    // through the dedicated GEMV (ops/matmul.cpp), without the composite's
+    // mul-by-alpha and copy-back dispatches. A beta != 0 addmv keeps the
+    // composite - its beta*self fold happens after the product either way.
+    if (b.toComplexDouble() == c10::complex<double>(0.0) && torchvulkan::single_column_gemv_into(out, mat, vec, a)) return out;
+
+    bool low = is_low_prec(odt);
     at::Tensor m = low ? mat.to(at::kFloat) : mat;
     at::Tensor v = low ? vec.to(at::kFloat) : vec;
     at::Tensor res = at::mul(at::mm(m, v.unsqueeze(1)).squeeze(1), a);

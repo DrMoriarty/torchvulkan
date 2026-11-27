@@ -10,6 +10,12 @@ at::Tensor multiply_vulkan(const at::Tensor& self, const at::Tensor& other);
 at::Tensor divide_vulkan(const at::Tensor& self, const at::Tensor& other);
 at::Tensor divide_scalar_vulkan(const at::Tensor& self, const at::Scalar& other);
 
+// ops/matmul.cpp - torch.mv / the beta = 0 addmv: out = alpha * (mat @ vec)
+// written straight into out through the dedicated GEMV (no intermediate mm
+// result, no mul-by-alpha, no copy-back). Returns false when the GEMV route
+// does not apply and the caller must run its composite.
+bool single_column_gemv_into(at::Tensor& out, const at::Tensor& mat, const at::Tensor& vec, const at::Scalar& alpha);
+
 struct ComplexParts {
     at::Tensor re;
     at::Tensor im;

@@ -5,19 +5,29 @@ module matmul_gemv;
 // per-element loads - for a single output row the weights dominate, so the
 // fastest pattern is a straight streaming dot product.
 //
-// Three weight layouts, selected by the LAYOUT specialization constant:
+// Four weight layouts, selected by the LAYOUT specialization constant:
 //
 //   0  arbitrary strides: one thread per output column, scalar loads. Reads a
 //      column with the row stride, so it is only used when neither contiguous
 //      layout applies.
 //   1  k-contiguous weight (stride(row) == 1, the nn.Linear weight.t() case):
 //      one subgroup per output column. Lane i reads VW consecutive k-elements
-//      from one wide load, so a subgroup instruction streams lanes*VW
-//      contiguous elements and the reduction goes through WaveActiveSum.
+//      through a 16-byte vector load (the column is indexed as a vector, so a
+//      subgroup instruction streams lanes*VW contiguous elements and stays one
+//      wide load) and the reduction goes through WaveActiveSum. The k loop is
+//      unrolled by two with independent accumulators, which keeps both
+//      iterations' loads in flight: two wide loads outstanding per lane is
+//      what fills the memory pipe when only a handful of waves cover the
+//      columns.
 //   2  n-contiguous weight (stride(col) == 1, the torch.mm M == 1 case):
 //      one thread per output column, so a wave instruction reads `lanes`
 //      consecutive floats of a row. The workgroup's waves split K and the
 //      partials are combined through shared memory.
+//   4  k-contiguous weight with K split across the workgroup's waves (the
+//      one-subgroup-per-column grid starves the machine on small-N shapes:
+//      at N = 1024 every SIMD holds only ~7 waves and the column dot runs at
+//      half the streaming rate the same bytes reach at N = 4096; the split
+//      multiplies the wave count by WG/lanes)
 
 __exported import core.dtype;
 __exported import ops.unary_ops;
@@ -95,37 +105,62 @@ void matmul_gemv_main<T : ITorchVulkan, let WV : int>(
     T* b_ = (T*)pcs.tensor_b + uint64_t(b) * pcs.strides_B.batch;
     T* out = (T*)pcs.tensor_out + uint64_t(b) * pcs.strides_C.batch;
     T* bias = (T*)pcs.tensor_bias + uint64_t(b) * pcs.strides_bias.batch;
+    // activation and weight column indexed in vector units: iteration i puts
+    // lane's VW elements at element i*lanes*VW + lane*VW = vector (i*lanes + lane)
+    vector<T, VW>* xp = (vector<T, VW>*)a;
 
     if (LAYOUT == 1)
     {
         uint lanes = WaveGetLaneCount();
         uint wave = ti / lanes;
         uint lane = ti % lanes;
-        uint waves = WG / lanes; // output columns per workgroup
+        uint waves = WG / lanes; // output subgroups per workgroup
 
+        uint step = lanes * VW; // k-elements per subgroup iteration
+        uint iters = pcs.K / step;
+
+        // iteration i puts lane's VW elements at vector index i*lanes + lane.
+        // The unrolled-by-two body issues both iterations' weight and
+        // activation loads before either accumulator chain consumes them, so
+        // the wave holds four wide loads in flight instead of two.
         uint n = wg.x * waves + wave;
         if (n >= pcs.N) return;
 
         uint64_t row = uint64_t(n) * pcs.strides_B.col;
-        uint step = lanes * VW; // k-elements per subgroup iteration
-        uint full = (pcs.K / step) * step;
-        Acc acc = Acc(0);
-        for (uint k0 = 0; k0 < full; k0 += step)
-        {
-            uint k = k0 + lane * VW;
-            vector<T, VW> w = *((vector<T, VW>*)(b_ + row + k));
-            vector<T, VW> x = *((vector<T, VW>*)(a + k));
-            [unroll]
-            for (int j = 0; j < VW; ++j) acc += w[j].toAccum() * x[j].toAccum();
-        }
-        // K not a multiple of the subgroup step: scalar tail
-        for (uint k = full + lane; k < pcs.K; k += lanes)
-            acc += b_[row + k].toAccum() * a[k].toAccum();
-        acc = WaveActiveSum(acc);
+        vector<T, VW>* wp = (vector<T, VW>*)(b_ + row);
 
+        Acc acc0 = Acc(0);
+        Acc acc1 = Acc(0);
+        uint pairs = iters / 2;
+        for (uint p = 0; p < pairs; ++p)
+        {
+            uint v = 2 * p * lanes + lane;
+            vector<T, VW> w0 = wp[v];
+            vector<T, VW> x0 = xp[v];
+            vector<T, VW> w1 = wp[v + lanes];
+            vector<T, VW> x1 = xp[v + lanes];
+            [unroll]
+            for (int j = 0; j < VW; ++j)
+            {
+                acc0 += w0[j].toAccum() * x0[j].toAccum();
+                acc1 += w1[j].toAccum() * x1[j].toAccum();
+            }
+        }
+        if (iters & 1)
+        {
+            uint v = (2 * pairs) * lanes + lane;
+            vector<T, VW> w0 = wp[v];
+            vector<T, VW> x0 = xp[v];
+            [unroll]
+            for (int j = 0; j < VW; ++j) acc1 += w0[j].toAccum() * x0[j].toAccum();
+        }
+        for (uint k = iters * step + lane; k < pcs.K; k += lanes)
+            acc1 += b_[row + k].toAccum() * a[k].toAccum();
+
+        acc0 = WaveActiveSum(acc0 + acc1);
         if (lane == 0)
         {
-            Acc value = gemv_epilogue<T>(acc, pcs.alpha, pcs.beta, bias, n, pcs.strides_bias.col);
+            Acc value = gemv_epilogue<T>(acc0, pcs.alpha, pcs.beta, bias, n, pcs.strides_bias.col);
             out[n * pcs.strides_C.col] = T.fromAccum(value);
         }
     }
@@ -158,6 +193,57 @@ void matmul_gemv_main<T : ITorchVulkan, let WV : int>(
         {
             Acc total = partial[lane];
             for (uint w = 1; w < waves; ++w) total += partial[w * lanes + lane];
+            Acc value = gemv_epilogue<T>(total, pcs.alpha, pcs.beta, bias, n, pcs.strides_bias.col);
+            out[n * pcs.strides_C.col] = T.fromAccum(value);
+        }
+    }
+    else if (LAYOUT == 4)
+    {
+        // k-contiguous weight with K split across the workgroup's waves. For
+        // small N the one-subgroup-per-column grid starves the machine: at
+        // N = 1024 every SIMD holds only ~7 waves and the column dot runs at
+        // half the streaming rate the same bytes reach at N = 4096. Splitting
+        // K multiplies the wave count by WG/lanes (K = 1024, 4 waves -> one
+        // 256-element chunk per wave), and the per-column partials fold
+        // through shared memory.
+        uint lanes = WaveGetLaneCount();
+        uint wave = ti / lanes;
+        uint lane = ti % lanes;
+        uint waves = WG / lanes;
+
+        uint n = wg.x; // one output column per workgroup
+        if (n >= pcs.N) return;
+
+        uint64_t row = uint64_t(n) * pcs.strides_B.col;
+        uint step = lanes * VW;
+        vector<T, VW>* wp = (vector<T, VW>*)(b_ + row);
+
+        Acc acc = Acc(0);
+        uint full_vec = (pcs.K / VW) * VW; // elements covered by wide loads
+        // wave w walks chunks w*step, (w+waves)*step, ...: lane's chunk sits at
+        // vector index (wave*lanes + lane), the wave stride is waves*lanes
+        for (uint v = wave * lanes + lane; v < full_vec / VW; v += waves * lanes)
+        {
+            vector<T, VW> w0 = wp[v];
+            vector<T, VW> x0 = xp[v];
+            [unroll]
+            for (int j = 0; j < VW; ++j) acc += w0[j].toAccum() * x0[j].toAccum();
+        }
+        if (wave == 0)
+        {
+            // K % VW elements are not wide-loadable: one scalar per lane
+            for (uint k = full_vec + lane; k < pcs.K; k += lanes)
+                acc += b_[row + k].toAccum() * a[k].toAccum();
+        }
+
+        static groupshared Acc partial[MAX_WAVES];
+        partial[wave] = WaveActiveSum(acc);
+        GroupMemoryBarrierWithGroupSync();
+
+        if (wave == 0 && lane == 0)
+        {
+            Acc total = partial[0];
+            for (uint w = 1; w < waves; ++w) total += partial[w];
             Acc value = gemv_epilogue<T>(total, pcs.alpha, pcs.beta, bias, n, pcs.strides_bias.col);
             out[n * pcs.strides_C.col] = T.fromAccum(value);
         }

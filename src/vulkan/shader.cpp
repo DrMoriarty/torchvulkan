@@ -282,23 +282,22 @@ void VulkanShaderManager::dispatchShader(
     flushIfPending();
 }
 
-double VulkanShaderManager::getTimestamp(
+double VulkanShaderManager::measureRuns(
     ShaderKey key,
     uint32_t subgroupSize,
     const SpecializationArgs& specConstants,
     const PushConstants& pushConstants,
     at::TensorList readTensors,
     at::TensorList writeTensors,
-    uint32_t groupX, uint32_t groupY, uint32_t groupZ)
+    uint32_t groupX, uint32_t groupY, uint32_t groupZ,
+    uint32_t runs)
 {
+    TORCH_CHECK(runs > 0, "torchvulkan [ERROR]: getTimestamp needs at least one run.");
     TORCH_CHECK(timestampValidBits > 0, "torchvulkan [ERROR]: the compute queue of '", device->properties.deviceName, "' does not support timestamps.");
 
     OpInfo* built = buildComputeOp(key, subgroupSize, specConstants, pushConstants, readTensors, writeTensors, groupX, groupY, groupZ);
     OpInfo op = *built;
     delete built;
-
-    std::lock_guard<std::mutex> lock(record_mutex_);
-    submit();
 
     if (pushConstants.metadata != nullptr) {
         uint64_t address = registerMetadata(*pushConstants.metadata);
@@ -342,7 +341,7 @@ double VulkanShaderManager::getTimestamp(
     betweenDep.pMemoryBarriers = &between;
 
     device->device_table.vkCmdWriteTimestamp2(cmd, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, timestampPool, 0);
-    for (uint32_t run = 0; run < TIMESTAMP_RUNS; run++)
+    for (uint32_t run = 0; run < runs; run++)
     {
         if (run > 0) device->device_table.vkCmdPipelineBarrier2(cmd, &betweenDep);
         device->device_table.vkCmdDispatch(cmd, op.groupX, op.groupY, op.groupZ);
@@ -378,10 +377,6 @@ double VulkanShaderManager::getTimestamp(
     device->cache.deleteCommandBuffer(cmd);
     device->cache.deleteFence(fence);
 
-    // the metadata region can only be reused once nothing submitted is still reading it
-    waitForInFlight();
-    metadata_offset = 0;
-
     uint64_t ticks[2] = {0, 0};
     VK_CHECK(device->device_table.vkGetQueryPoolResults(device->device, timestampPool, 0, 2, sizeof(ticks), ticks, sizeof(uint64_t),
         VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WAIT_BIT)
@@ -389,7 +384,45 @@ double VulkanShaderManager::getTimestamp(
 
     const uint64_t mask = timestampValidBits >= 64 ? ~uint64_t(0) : (uint64_t(1) << timestampValidBits) - 1;
     const uint64_t elapsed = (ticks[1] - ticks[0]) & mask;
-    return static_cast<double>(elapsed) / TIMESTAMP_RUNS * device->properties.limits.timestampPeriod;
+    return static_cast<double>(elapsed) / runs * device->properties.limits.timestampPeriod;
+}
+
+double VulkanShaderManager::getTimestamp(
+    ShaderKey key,
+    uint32_t subgroupSize,
+    const SpecializationArgs& specConstants,
+    const PushConstants& pushConstants,
+    at::TensorList readTensors,
+    at::TensorList writeTensors,
+    uint32_t groupX, uint32_t groupY, uint32_t groupZ,
+    uint32_t runs)
+{
+    std::lock_guard<std::mutex> lock(record_mutex_);
+    submit();
+    double ms = measureRuns(key, subgroupSize, specConstants, pushConstants, readTensors, writeTensors, groupX, groupY, groupZ, runs);
+
+    // the metadata region can only be reused once nothing submitted is still reading it
+    waitForInFlight();
+    metadata_offset = 0;
+    return ms;
+}
+
+double VulkanShaderManager::timeShader(
+    ShaderKey key,
+    uint32_t subgroupSize,
+    const SpecializationArgs& specConstants,
+    const PushConstants& pushConstants,
+    at::TensorList readTensors,
+    at::TensorList writeTensors,
+    uint32_t groupX, uint32_t groupY, uint32_t groupZ,
+    uint32_t runs)
+{
+    std::lock_guard<std::mutex> lock(record_mutex_);
+    // no flush: the timed submit lands behind the pending ops in queue order,
+    // so the fence wait covers the pending work's tail instead of a full
+    // sync-roundtrip storm
+    double ms = measureRuns(key, subgroupSize, specConstants, pushConstants, readTensors, writeTensors, groupX, groupY, groupZ, runs);
+    return ms;
 }
 
 void VulkanShaderManager::trackPending(const MemoryRange& range)

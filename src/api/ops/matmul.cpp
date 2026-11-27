@@ -182,11 +182,18 @@ bool fits_matmul_indexing(const MatmulOperands& ops, const at::Tensor& out)
 // dedicated GEMV kernel for matmuls with a single output row. The general GEMM
 // kernels are tile-based and starve the memory pipeline on M == 1. The weight
 // layout picks the streaming pattern (see matmul_gemv.slang): a k-contiguous
-// weight gets one subgroup per output column with 16-byte vector loads along k,
-// a row-major weight gets one lane per output column so a wave instruction reads
-// consecutive columns, and only non-contiguous weights fall back to the scalar
-// column walk. The batch rides the grid's z dimension, so batched M == 1
-// matmuls (bmm) route here too.
+// weight gets one subgroup per output column with 16-byte vector loads along k
+// (LAYOUT 1, or LAYOUT 4 when splitting K across the workgroup's waves keeps
+// more SIMDs busy), a row-major weight gets one lane per output column so a
+// wave instruction reads consecutive columns, and only non-contiguous weights
+// fall back to the scalar column walk. The batch rides the grid's z dimension,
+// so batched M == 1 matmuls (bmm) route here too.
+//
+// out_override (optional) routes the result into a caller-provided [B, 1, N]
+// tensor instead of a fresh allocation - that is what mv/addmv.out use to
+// write their result without the composite's mul-by-alpha and copy-back
+// dispatches. finish=false returns that raw [B, 1, N] tensor so a caller can
+// apply its own output shape (it is only valid together with out_override).
 at::Tensor dispatch_matmul_gemv_shader(
     const at::Tensor& self_,
     const at::Tensor& other_,
@@ -194,7 +201,9 @@ at::Tensor dispatch_matmul_gemv_shader(
     const at::Scalar& alpha,
     const at::Scalar& beta,
     MatmulActivation activation,
-    std::function<at::Tensor()> cpu_fallback)
+    std::function<at::Tensor()> cpu_fallback,
+    const at::Tensor& out_override = at::Tensor(),
+    bool finish = true)
 {
     constexpr uint32_t WG = 128;
 
@@ -218,7 +227,9 @@ at::Tensor dispatch_matmul_gemv_shader(
     );
 
     MatmulOperands ops = prepare_matmul_operands(shape.self, shape.other, bias_, has_bias, result_dtype, 1, K, N, B, shape.batch_shape);
-    at::Tensor out = at::empty({B, 1, N}, ops.self_b.options());
+    at::Tensor out = out_override.defined()
+        ? out_override.unsqueeze(0).unsqueeze(1)
+        : at::empty({B, 1, N}, ops.self_b.options());
 
     if (N == 0 || B == 0) return finish_matmul_output(out, shape);
     if (K == 0) {
@@ -239,7 +250,10 @@ at::Tensor dispatch_matmul_gemv_shader(
     // 1 = k-contiguous weight (the nn.Linear weight.t() case: one subgroup per
     // output column, 16-byte vector loads along k), 2 = n-contiguous weight
     // (the torch.mm M == 1 case: one lane per output column, coalesced reads along
-    // the row, K split across the workgroup's waves)
+    // the row, K split across the workgroup's waves), 4 = k-contiguous weight
+    // with K split across the workgroup's waves (small-N shapes: the per-column
+    // grid leaves every SIMD with a handful of waves and half the streaming rate;
+    // the split multiplies the wave count by WG/lanes)
     constexpr uint32_t MAX_WAVES = 16; // must match matmul_gemv.slang
     constexpr uint32_t MAX_LANES = 64;
 
@@ -247,25 +261,73 @@ at::Tensor dispatch_matmul_gemv_shader(
     const uint32_t wv = std::min<uint32_t>(16 / c10::elementSize(result_dtype), 8);
     auto aligned_16b = [](const at::Tensor& t) { return get_tensor_address(t) % 16 == 0; };
     auto batch_aligned = [&](const at::Tensor& t) { return B <= 1 || t.stride(0) % wv == 0; };
-
-    uint32_t layout = 0;
-    if (subgroup > 0 && subgroup <= WG && WG % subgroup == 0) {
-        if (ops.other_b.stride(1) == 1 && ops.other_b.stride(2) % wv == 0 &&
+    auto subgroups_ok = [&]() {
+        return subgroup > 0 && subgroup <= WG && WG % subgroup == 0;
+    };
+    // LAYOUT 1/4 read each column through vector loads: the 16-byte base
+    // alignment plus the wv-multiple strides keep every wide access aligned
+    auto k_contiguous = [&]() {
+        return subgroups_ok() &&
+            ops.other_b.stride(1) == 1 && ops.other_b.stride(2) % wv == 0 &&
             ops.self_b.stride(2) == 1 &&
             aligned_16b(ops.self_b) && aligned_16b(ops.other_b) &&
-            batch_aligned(ops.self_b) && batch_aligned(ops.other_b)) {
-            layout = 1;
-        } else if (subgroup <= MAX_LANES && ops.other_b.stride(2) == 1) {
+            batch_aligned(ops.self_b) && batch_aligned(ops.other_b);
+    };
+
+    uint32_t layout = 0;
+    if (k_contiguous()) {
+        layout = 1;
+        // the wave-count starvation heuristic: the one-subgroup-per-column
+        // grid gives N waves in total. Once the per-column work is shallow
+        // enough to split (K >= two subgroup steps per wave) and N is small
+        // enough that more waves still help, split K across the workgroup.
+        // The N <= 4096 cap keeps the one-column-per-workgroup LAYOUT 4 grid
+        // far below the 65535 workgroup limit at the lm_head-sized shapes,
+        // where the per-column grid already has waves to spare.
+        const uint32_t k_steps = K / (subgroup * wv); // splittable chunks per column
+        if (k_steps >= 2 && N <= 4096) layout = 4;
+    } else if (subgroups_ok() && subgroup <= MAX_LANES && ops.other_b.stride(2) == 1) {
+        layout = 2;
+    }
+
+    // TORCHVULKAN_GEMV_LAYOUT=1|2|4 forces the streaming layout (0 keeps the
+    // heuristic) for A/B runs of the microbenchmarks
+    const uint32_t env_layout = [] {
+        const char* env = std::getenv("TORCHVULKAN_GEMV_LAYOUT");
+        return env ? (uint32_t)std::strtoul(env, nullptr, 10) : 0u;
+    }();
+    if (env_layout && env_layout != layout) {
+        if (env_layout == 1 || env_layout == 4) {
+            if (k_contiguous()) layout = env_layout;
+        } else if (env_layout == 2 &&
+                   subgroups_ok() && subgroup <= MAX_LANES && ops.other_b.stride(2) == 1) {
             layout = 2;
         }
     }
 
-    // LAYOUT 2 divides K across the workgroup's waves, so a wider workgroup
-    // keeps more loads in flight; LAYOUT 1 already has one subgroup per column
+    // LAYOUT 2 and 4 divide K across the workgroup's waves, so a wider
+    // workgroup keeps more waves (and more loads) in flight; LAYOUT 1 already
+    // has one subgroup per column. The split is only useful while every wave
+    // still gets at least one step-sized chunk of the column.
     uint32_t wg = WG;
-    if (layout == 2 && device->properties.limits.maxComputeWorkGroupInvocations >= 512) {
+    if ((layout == 2 || layout == 4) && device->properties.limits.maxComputeWorkGroupInvocations >= 512) {
         uint32_t wide = 512 - 512 % subgroup;
+        if (layout == 4) {
+            const uint32_t chunks = (K + subgroup * wv - 1) / (subgroup * wv);
+            wide = std::min(wide, std::max(subgroup, chunks * subgroup));
+        }
         if (wide >= subgroup && wide / subgroup <= MAX_WAVES) wg = wide;
+    }
+    // TORCHVULKAN_GEMV_WG forces the workgroup size: a multiple of the subgroup
+    // size within the shader's MAX_WAVES bound and the device limits
+    const uint32_t env_wg = [] {
+        const char* env = std::getenv("TORCHVULKAN_GEMV_WG");
+        return env ? (uint32_t)std::strtoul(env, nullptr, 10) : 0u;
+    }();
+    if (env_wg && env_wg % subgroup == 0 && env_wg / subgroup <= MAX_WAVES &&
+        env_wg <= device->properties.limits.maxComputeWorkGroupInvocations &&
+        env_wg <= device->properties.limits.maxComputeWorkGroupSize[0]) {
+        wg = env_wg;
     }
 
     SpecializationBuilder spd{};
@@ -308,10 +370,54 @@ at::Tensor dispatch_matmul_gemv_shader(
     pcs.push_scalar(beta, compute_type);
 
     // LAYOUT 0: one thread per output column; LAYOUT 1: one subgroup per
-    // output column; LAYOUT 2: one lane per output column, waves split K
+    // output column; LAYOUT 2: one lane per output column, waves split K;
+    // LAYOUT 4: one workgroup per output column, waves split K
     uint32_t columns_per_wg = WG;
     if (layout == 1) columns_per_wg = wg / subgroup;
     else if (layout == 2) columns_per_wg = subgroup;
+    else if (layout == 4) columns_per_wg = 1;
+    uint32_t grid_x = (N + columns_per_wg - 1) / columns_per_wg;
+
+    static const bool gemv_debug = [] {
+        const char* env = std::getenv("TORCHVULKAN_GEMV_DEBUG");
+        return env && *env && *env != '0';
+    }();
+    if (gemv_debug) {
+        std::fprintf(stderr,
+            "[gemv] K=%u N=%u B=%d dtype=%s layout=%u wg=%u cols/wg=%u grid=(%u,1,%d)\n",
+            K, N, (int)B, c10::toString(result_dtype), layout, wg, columns_per_wg, grid_x, (int)B);
+    }
+
+    static const bool gemv_time = [] {
+        const char* env = std::getenv("TORCHVULKAN_GEMV_TIME");
+        return env && *env && *env != '0';
+    }();
+    if (gemv_time) {
+        // TORCHVULKAN_GEMV_TIME=1 times the kernel itself with device
+        // timestamps instead of going through the batched queue, so the
+        // amortized figure separates the kernel's own bandwidth from the
+        // per-dispatch cost of the queue. TORCHVULKAN_GEMV_TIME_RUNS sets the
+        // number of amortized dispatches (default 24).
+        static const uint32_t time_runs = [] {
+            const char* env = std::getenv("TORCHVULKAN_GEMV_TIME_RUNS");
+            uint32_t parsed = env ? (uint32_t)std::strtoul(env, nullptr, 10) : 0u;
+            return parsed ? parsed : 24u;
+        }();
+        double us = device->shader_manager->timeShader(
+            ShaderKey{torchvulkan::Kernel::MATMUL_GEMV, result_dtype},
+            device->default_subgroup_size,
+            specialization,
+            pcs.build(),
+            /* read = */ readTensors,
+            /* write = */ {out},
+            grid_x, 1, static_cast<uint32_t>(B),
+            time_runs) * 1e3;
+        double mb = static_cast<double>(B) * K * N * c10::elementSize(result_dtype) / 1e6;
+        std::fprintf(stderr, "[gemv-time] K=%u N=%u B=%d layout=%u wg=%u runs=%u %.2f us (%.1f GB/s)\n",
+            K, N, (int)B, layout, wg, time_runs, us, us > 0 ? mb / us * 1e3 : 0.0);
+        return finish ? finish_matmul_output(out, shape) : out;
+    }
+
     device->shader_manager->dispatchShader(
         ShaderKey{torchvulkan::Kernel::MATMUL_GEMV, result_dtype},
         device->default_subgroup_size,
@@ -319,10 +425,10 @@ at::Tensor dispatch_matmul_gemv_shader(
         pcs.build(),
         /* read = */ readTensors,
         /* write = */ {out},
-        (N + columns_per_wg - 1) / columns_per_wg, 1, static_cast<uint32_t>(B)
+        grid_x, 1, static_cast<uint32_t>(B)
     );
 
-    return finish_matmul_output(out, shape);
+    return finish ? finish_matmul_output(out, shape) : out;
 }
 
 // GEMV routing predicate: floating-point matmuls with a single output row, as
@@ -1305,6 +1411,24 @@ at::Tensor dispatch_matmul_shader(
     return dispatch_matmul_simd_shader(self, other, bias, alpha, beta, activation, cpu_fallback, at::Tensor(), span);
 }
 
+// torch.mv / the beta = 0 addmv: out = alpha * (mat @ vec) written straight
+// into out through the dedicated GEMV kernel (the definition lives below, in
+// namespace torchvulkan, where the aten mv/addmv impls can reach it).
+at::Tensor mv_vulkan(const at::Tensor& mat, const at::Tensor& vec)
+{
+    at::Tensor out = at::empty({mat.size(0)}, mat.options());
+    if (torchvulkan::single_column_gemv_into(out, mat, vec, /*alpha=*/1.0)) return out;
+    return at::mm(mat, vec.unsqueeze(1)).squeeze(1);
+}
+
+at::Tensor& mv_out_vulkan(const at::Tensor& mat, const at::Tensor& vec, at::Tensor& out)
+{
+    // mv.out computes mat @ vec (no alpha/beta), so the product can land in
+    // out directly
+    if (torchvulkan::single_column_gemv_into(out, mat, vec, /*alpha=*/1.0)) return out;
+    return fill_out(out, at::mm(mat, vec.unsqueeze(1)).squeeze(1));
+}
+
 // the CPU's mm / addmm checks (mat1 is "self" in its messages)
 void check_matrix_product(const char* name, const at::Tensor& mat1, const at::Tensor& mat2)
 {
@@ -1525,6 +1649,41 @@ at::Tensor scaled_mm_vulkan(const at::Tensor& mat1, const at::Tensor& mat2, cons
 
 namespace torchvulkan {
 
+// torch.mv / the beta = 0 addmv: out = alpha * (mat @ vec) written straight
+// into out through the dedicated GEMV kernel. The aten composite runs mm + a
+// mul-by-alpha + a copy-back - two extra dispatches per call, which at the
+// decode GEMV sizes cost more than the kernel itself. Returns whether the
+// GEMV route took the op; the caller runs its composite when it did not.
+bool single_column_gemv_into(at::Tensor& out, const at::Tensor& mat, const at::Tensor& vec, const at::Scalar& alpha)
+{
+    if (!mat.is_privateuseone() || !vec.is_privateuseone() || !out.is_privateuseone()) return false;
+    if (mat.dim() != 2 || vec.dim() != 1 || out.dim() != 1) return false;
+    const int64_t N = mat.size(0), K = mat.size(1);
+    if (vec.size(0) != K || out.size(0) != N || N == 0 || K == 0) return false;
+    // the composite promotes mixed dtypes and casts the result; only the
+    // same-dtype floating case matches the kernel's operand contract
+    if (mat.scalar_type() != vec.scalar_type() || mat.scalar_type() != out.scalar_type() ||
+        !at::isFloatingType(mat.scalar_type())) return false;
+    DeviceContext* device = get_device_context(mat);
+    if (!is_dtype_supported(device, mat.scalar_type())) return false;
+    if (device->properties.limits.maxComputeWorkGroupInvocations < 128) return false;
+    if (!fits_32bit_indexing({mat, vec, out})) return false;
+
+    // [batch..., R, 1] -> [batch..., 1, R] as a view: the GEMV only reads
+    // the row's column stride, so the transposed operand needs no copy and
+    // no extra dispatch
+    dispatch_matmul_gemv_shader(
+        vec.unsqueeze(0), mat.transpose(0, 1), at::Tensor(), alpha,
+        /*beta=*/0.0, MatmulActivation::NONE,
+        []() -> at::Tensor {
+            // every fallback trigger is pre-checked above; the GEMV keeps
+            // running on layout 0 for strides no contiguous layout accepts
+            TORCH_CHECK(false, "torchvulkan [ERROR]: unreachable single-column GEMV fallback.");
+        },
+        out, /*finish=*/false);
+    return true;
+}
+
 at::Tensor addmm_gelu_fused(const at::Tensor& input, const at::Tensor& mat1, const at::Tensor& mat2,
     const at::Scalar& beta, const at::Scalar& alpha, const at::Tensor& pre)
 {
@@ -1547,6 +1706,8 @@ TORCH_LIBRARY_IMPL(aten, PrivateUse1, m) {
     m.impl("addmm", &addmm_vulkan);
     m.impl("baddbmm", &baddbmm_vulkan);
     m.impl("_addmm_activation", &addmm_activation_vulkan);
+    m.impl("mv", &mv_vulkan);
+    m.impl("mv.out", &mv_out_vulkan);
     m.impl("bmm.out", &bmm_out_vulkan);
     m.impl("addmm.out", &addmm_out_vulkan);
     m.impl("baddbmm.out", &baddbmm_out_vulkan);
