@@ -41,6 +41,13 @@ struct DeviceContext {
     bool support_bfloat16 = false;
     bool support_int16 = false;
     bool support_int8 = false;
+    // VK_KHR_16bit_storage: 16-bit values may be loaded from and stored to
+    // buffers (and pushed as constants) without any 16-bit arithmetic. On such
+    // devices fp16/bf16 tensors live as raw bit patterns computed in float32 -
+    // the storage dtypes of core/dtype.slang - while `support_float16` /
+    // `support_bfloat16` mean the SPIR-V-native 16-bit float kernels.
+    bool support_16bit_storage = false;
+    bool support_16bit_push = false;
 
     bool support_coopmat = false;
     bool support_bfloat16_coopmat = false;
@@ -69,6 +76,9 @@ struct DeviceContext {
     size_t memoryUsage();
     size_t memoryTotal();
     size_t memoryFree();
+    // the largest free range inside committed blocks: a request that fits can be carved
+    // out of memory the process already holds, without new driver memory
+    size_t committedFreeRange();
     bool releaseCachedBuffers(size_t size, MemoryUsage usage);
     size_t reservedBytes() { return allocated_bytes.load() + cache.cachedDeviceBytes(); }
     void recordAllocation(size_t bytes);

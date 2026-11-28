@@ -80,9 +80,14 @@ size_t VulkanCache::roundBufferSize(size_t size)
     static constexpr size_t MIN_BUFFER_SIZE = 256;
     if (size <= MIN_BUFFER_SIZE) return MIN_BUFFER_SIZE;
 
-    // size is in (2^k, 2^(k+1)]; round up to a multiple of 2^k / 4
+    // size is in (2^k, 2^(k+1)]; round up to a multiple of 2^k / 4, capped at
+    // 256 MiB: at a 4 GiB tensor the uncapped 1-GiB step spent 0.7 GiB on
+    // rounding alone, which pushed two live 2^31-element tensors past a
+    // 7.3-GiB budget where CUDA's 2-MiB rounding fits
     size_t k = std::bit_width(size - 1) - 1;
     size_t step = size_t(1) << (k - 2);
+    constexpr size_t MAX_STEP = size_t(1) << 28;
+    if (step > MAX_STEP) step = MAX_STEP;
     return ((size + step - 1) / step) * step;
 }
 

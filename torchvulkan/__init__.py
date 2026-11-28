@@ -131,7 +131,7 @@ def clear_allocation_context() -> None:
     """Forget the recorded allocation context of the current thread."""
     _C.clear_alloc_context()
 
-DeviceProperties = namedtuple("DeviceProperties", ["name", "total_memory", "vendor_id", "device_id", "api_version", "driver_version", "subgroup_size", "has_fp64", "has_int64", "has_fp16", "has_bf16", "has_int16", "has_int8"])
+DeviceProperties = namedtuple("DeviceProperties", ["name", "total_memory", "vendor_id", "device_id", "api_version", "driver_version", "subgroup_size", "has_fp64", "has_int64", "has_fp16", "has_bf16", "has_16bit_storage", "has_int16", "has_int8"])
 
 def get_device_properties(device=None) -> DeviceProperties:
     return DeviceProperties(**_C._device_properties(_device_index(device)))

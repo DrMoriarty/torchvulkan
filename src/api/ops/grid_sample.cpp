@@ -32,20 +32,21 @@ at::ScalarType grid_sample_dtype(const at::Tensor& input)
 
 GridSampleProblem make_problem(const at::Tensor& input, const at::Tensor& grid, int64_t dims)
 {
-    // check_grid_sampler_common's order: the grid's last dimension against the input first
-    TORCH_CHECK(grid.size(-1) == input.dim() - 2, "grid_sampler(): expected grid to have size ", input.dim() - 2, " in last dimension, but got grid with sizes ",
-        grid.sizes());
-    TORCH_CHECK(input.dim() == dims + 2, "grid_sampler(): expected ", dims + 2, "D input, but got input with sizes ", input.sizes());
-    TORCH_CHECK(grid.dim() == dims + 2, "grid_sampler(): expected grid to have size ", dims, " in last dimension, but got grid with sizes ", grid.sizes());
+    // check_grid_sampler_common's order: device, batch, then the grid's last dimension
+    TORCH_CHECK(input.device() == grid.device(), "grid_sampler(): expected input and grid to be on same device, but input is on ", input.device(),
+        " and grid is on ", grid.device());
     TORCH_CHECK(input.size(0) == grid.size(0), "grid_sampler(): expected grid and input to have same batch size, but got input with sizes ", input.sizes(),
         " and grid with sizes ", grid.sizes()
     );
-    TORCH_CHECK(input.device() == grid.device(), "grid_sampler(): expected input and grid to be on same device, but input is on ", input.device(),
-        " and grid is on ", grid.device());
+    TORCH_CHECK(grid.size(-1) == input.dim() - 2, "grid_sampler(): expected grid to have size ", input.dim() - 2, " in last dimension, but got grid with sizes ",
+        grid.sizes());
     for (int64_t d = 2; d < input.dim(); d++) {
         TORCH_CHECK(input.size(d) > 0, "grid_sampler(): expected input to have non-empty spatial dimensions, but input has sizes ", input.sizes(),
             " with dimension ", d, " being empty");
     }
+    // check_grid_sampler_2d/3d: the rank check covers input and grid together
+    TORCH_CHECK(input.dim() == dims + 2 && input.dim() == grid.dim(), "grid_sampler(): expected ", dims + 2, "D input and grid with same number of dimensions, but got input with sizes ",
+        input.sizes(), " and grid with sizes ", grid.sizes());
     at::ScalarType dtype = grid_sample_dtype(input);
     GridSampleProblem p;
     p.input = input.to(dtype).contiguous();

@@ -66,7 +66,9 @@ public struct GemvPushConstants<T>
     public uint M;
     public uint N;
     public uint K;
-    public uint padding;
+    // 1 = the 2-byte operands go through the packed 16-byte loads (the host
+    // guarantees 16-byte row alignment); 0 = the vector<T, 4> wide loads
+    public uint packed;
     public T alpha;
     public T beta;
 }
@@ -86,9 +88,17 @@ T.Accum gemv_epilogue<T : ITorchVulkan>(T.Accum acc, T.Accum alpha, T.Accum beta
     return value;
 }
 
+// one element of the OTHER dtype's buffer, in this kernel's accumulate type:
+// the mixed GEMV reads a weight whose Accum resolves to the same concrete
+// type as the activation's, but the generic body must convert explicitly
+public A wideScalar<T : ITorchVulkan, A : ITorchVulkan>(T* p, uint64_t index)
+{
+    return castValue<T.Accum, A>(p[index].toAccum());
+}
+
 [shader("compute")]
 [numthreads(WG, 1, 1)]
-void matmul_gemv_main<T : ITorchVulkan, let WV : int>(
+void matmul_gemv_main<T : ITorchVulkan, W : ITorchVulkan, let WV : int>(
     uint ti : SV_GroupIndex,
     uint3 wg : SV_GroupID,
     uniform GemvPushConstants<T.Accum> pcs)
@@ -102,12 +112,11 @@ void matmul_gemv_main<T : ITorchVulkan, let WV : int>(
     // the batch rides the grid's z dimension
     uint b = wg.z;
     T* a = (T*)pcs.tensor_a + uint64_t(b) * pcs.strides_A.batch;
-    T* b_ = (T*)pcs.tensor_b + uint64_t(b) * pcs.strides_B.batch;
+    W* b_ = (W*)pcs.tensor_b + uint64_t(b) * pcs.strides_B.batch;
     T* out = (T*)pcs.tensor_out + uint64_t(b) * pcs.strides_C.batch;
     T* bias = (T*)pcs.tensor_bias + uint64_t(b) * pcs.strides_bias.batch;
     // activation and weight column indexed in vector units: iteration i puts
     // lane's VW elements at element i*lanes*VW + lane*VW = vector (i*lanes + lane)
-    vector<T, VW>* xp = (vector<T, VW>*)a;
 
     if (LAYOUT == 1)
     {
@@ -127,35 +136,82 @@ void matmul_gemv_main<T : ITorchVulkan, let WV : int>(
         if (n >= pcs.N) return;
 
         uint64_t row = uint64_t(n) * pcs.strides_B.col;
-        vector<T, VW>* wp = (vector<T, VW>*)(b_ + row);
 
         Acc acc0 = Acc(0);
         Acc acc1 = Acc(0);
+        if (pcs.packed == 1)
+        {
+            // packed 16-byte loads: one 8-element group per lane per
+            // iteration, dequantized as whole-vector even/odd ops (see
+            // accumGroup8). The accumulator is a vector too - slangc does not
+            // unroll, so per-element accumulation would become a runtime loop
+            // over scratch memory. The horizontal reduce happens once, after
+            // the loop.
+            uint step = lanes * 8;
+            uint iters = pcs.K / step;
+            uint pairs = iters / 2;
+            vector<Acc, 4> acc0a, acc0b, acc1a, acc1b;
+            acc0a = vector<Acc, 4>(Acc(0), Acc(0), Acc(0), Acc(0));
+            acc0b = acc0a;
+            acc1a = acc0a;
+            acc1b = acc0a;
+            for (uint p = 0; p < pairs; ++p)
+            {
+                uint64_t g = uint64_t(2 * p * lanes + lane);
+                Group8<Acc> w0 = castGroup8<W, Acc>(W.accumGroup8(b_ + row, g));
+                Group8<Acc> x0 = castGroup8<T, Acc>(T.accumGroup8(a, g));
+                Group8<Acc> w1 = castGroup8<W, Acc>(W.accumGroup8(b_ + row, g + lanes));
+                Group8<Acc> x1 = castGroup8<T, Acc>(T.accumGroup8(a, g + lanes));
+                acc0a += w0.lo * x0.lo;
+                acc0b += w0.hi * x0.hi;
+                acc1a += w1.lo * x1.lo;
+                acc1b += w1.hi * x1.hi;
+            }
+            acc0 = (acc0a[0] + acc0a[1] + acc0a[2] + acc0a[3])
+                 + (acc0b[0] + acc0b[1] + acc0b[2] + acc0b[3]);
+            acc1 = (acc1a[0] + acc1a[1] + acc1a[2] + acc1a[3])
+                 + (acc1b[0] + acc1b[1] + acc1b[2] + acc1b[3]);
+            if (iters & 1)
+            {
+                uint64_t g = uint64_t(2 * pairs * lanes + lane);
+                Group8<Acc> w0 = castGroup8<W, Acc>(W.accumGroup8(b_ + row, g));
+                Group8<Acc> x0 = castGroup8<T, Acc>(T.accumGroup8(a, g));
+                acc1 += (w0.lo[0] * x0.lo[0] + w0.hi[0] * x0.hi[0])
+                      + (w0.lo[1] * x0.lo[1] + w0.hi[1] * x0.hi[1])
+                      + (w0.lo[2] * x0.lo[2] + w0.hi[2] * x0.hi[2])
+                      + (w0.lo[3] * x0.lo[3] + w0.hi[3] * x0.hi[3]);
+            }
+            for (uint k = iters * step + lane; k < pcs.K; k += lanes)
+                acc1 += wideScalar<W, Acc>(b_ + row, k) * a[k].toAccum();
+        }
+        else
+        {
         uint pairs = iters / 2;
         for (uint p = 0; p < pairs; ++p)
         {
             uint v = 2 * p * lanes + lane;
-            vector<T, VW> w0 = wp[v];
-            vector<T, VW> x0 = xp[v];
-            vector<T, VW> w1 = wp[v + lanes];
-            vector<T, VW> x1 = xp[v + lanes];
+            vector<Acc, VW> w0 = wideLoad<W, Acc, VW>(b_ + row, v);
+            vector<Acc, VW> x0 = wideLoad<T, Acc, VW>(a, v);
+            vector<Acc, VW> w1 = wideLoad<W, Acc, VW>(b_ + row, v + lanes);
+            vector<Acc, VW> x1 = wideLoad<T, Acc, VW>(a, v + lanes);
             [unroll]
             for (int j = 0; j < VW; ++j)
             {
-                acc0 += w0[j].toAccum() * x0[j].toAccum();
-                acc1 += w1[j].toAccum() * x1[j].toAccum();
+                acc0 += w0[j] * x0[j];
+                acc1 += w1[j] * x1[j];
             }
         }
         if (iters & 1)
         {
             uint v = (2 * pairs) * lanes + lane;
-            vector<T, VW> w0 = wp[v];
-            vector<T, VW> x0 = xp[v];
+            vector<Acc, VW> w0 = wideLoad<W, Acc, VW>(b_ + row, v);
+            vector<Acc, VW> x0 = wideLoad<T, Acc, VW>(a, v);
             [unroll]
-            for (int j = 0; j < VW; ++j) acc1 += w0[j].toAccum() * x0[j].toAccum();
+            for (int j = 0; j < VW; ++j) acc1 += w0[j] * x0[j];
         }
         for (uint k = iters * step + lane; k < pcs.K; k += lanes)
-            acc1 += b_[row + k].toAccum() * a[k].toAccum();
+            acc1 += wideScalar<W, Acc>(b_ + row, k) * a[k].toAccum();
+        }
 
         acc0 = WaveActiveSum(acc0 + acc1);
         if (lane == 0)
@@ -182,7 +238,7 @@ void matmul_gemv_main<T : ITorchVulkan, let WV : int>(
             // lanes read consecutive columns of one row, so the wave instruction
             // is coalesced; each wave walks a different set of rows
             for (uint k = wave; k < pcs.K; k += waves)
-                acc += b_[uint64_t(k) * row + col].toAccum() * a[k * pcs.strides_A.col].toAccum();
+                acc += wideScalar<W, Acc>(b_, uint64_t(k) * row + col) * a[k * pcs.strides_A.col].toAccum();
         }
 
         static groupshared Acc partial[MAX_WAVES * MAX_LANES];
@@ -216,24 +272,51 @@ void matmul_gemv_main<T : ITorchVulkan, let WV : int>(
 
         uint64_t row = uint64_t(n) * pcs.strides_B.col;
         uint step = lanes * VW;
-        vector<T, VW>* wp = (vector<T, VW>*)(b_ + row);
 
         Acc acc = Acc(0);
+        if (pcs.packed == 1)
+        {
+            // packed 16-byte loads: one 8-element group per lane per wave
+            // step, whole-vector even/odd dequant (see accumGroup8), vector
+            // accumulator, one horizontal reduce after the loop
+            uint full_groups = (pcs.K / 8) * 8; // elements covered by group loads
+            vector<Acc, 4> acca, accb;
+            acca = vector<Acc, 4>(Acc(0), Acc(0), Acc(0), Acc(0));
+            accb = acca;
+            for (uint g = wave * lanes + lane; g < full_groups / 8; g += waves * lanes)
+            {
+                Group8<Acc> w0 = castGroup8<W, Acc>(W.accumGroup8(b_ + row, g));
+                Group8<Acc> x0 = castGroup8<T, Acc>(T.accumGroup8(a, g));
+                acca += w0.lo * x0.lo;
+                accb += w0.hi * x0.hi;
+            }
+            acc += (acca[0] + acca[1] + acca[2] + acca[3])
+                 + (accb[0] + accb[1] + accb[2] + accb[3]);
+            if (wave == 0)
+            {
+                // K % 8 elements are not group-loadable: one scalar per lane
+                for (uint k = full_groups + lane; k < pcs.K; k += lanes)
+                    acc += wideScalar<W, Acc>(b_ + row, k) * a[k].toAccum();
+            }
+        }
+        else
+        {
         uint full_vec = (pcs.K / VW) * VW; // elements covered by wide loads
         // wave w walks chunks w*step, (w+waves)*step, ...: lane's chunk sits at
         // vector index (wave*lanes + lane), the wave stride is waves*lanes
         for (uint v = wave * lanes + lane; v < full_vec / VW; v += waves * lanes)
         {
-            vector<T, VW> w0 = wp[v];
-            vector<T, VW> x0 = xp[v];
+            vector<Acc, VW> w0 = wideLoad<W, Acc, VW>(b_ + row, v);
+            vector<Acc, VW> x0 = wideLoad<T, Acc, VW>(a, v);
             [unroll]
-            for (int j = 0; j < VW; ++j) acc += w0[j].toAccum() * x0[j].toAccum();
+            for (int j = 0; j < VW; ++j) acc += w0[j] * x0[j];
         }
         if (wave == 0)
         {
             // K % VW elements are not wide-loadable: one scalar per lane
             for (uint k = full_vec + lane; k < pcs.K; k += lanes)
-                acc += b_[row + k].toAccum() * a[k].toAccum();
+                acc += wideScalar<W, Acc>(b_ + row, k) * a[k].toAccum();
+        }
         }
 
         static groupshared Acc partial[MAX_WAVES];
@@ -257,7 +340,7 @@ void matmul_gemv_main<T : ITorchVulkan, let WV : int>(
         Acc acc = Acc(0);
         for (uint k = 0; k < pcs.K; ++k)
         {
-            Acc w = b_[k * pcs.strides_B.row + n * pcs.strides_B.col].toAccum();
+            Acc w = wideScalar<W, Acc>(b_, uint64_t(k) * pcs.strides_B.row + uint64_t(n) * pcs.strides_B.col);
             Acc x = a[k * pcs.strides_A.col].toAccum();
             acc += w * x;
         }

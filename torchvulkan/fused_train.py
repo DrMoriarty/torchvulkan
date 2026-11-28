@@ -35,6 +35,25 @@ _dwconv_decode_op = torch.ops.torchvulkan.dwconv_decode
 _rope_rotate_half_op = torch.ops.torchvulkan.rope_rotate_half
 _linear_op = torch.ops.torchvulkan.linear
 
+# The 16-bit float dtypes the fused kernels can take. fp16/bf16 run as raw
+# 16-bit patterns with float32 compute on devices that expose
+# VK_KHR_16bit_storage without the fp16/bf16 arithmetic, so the bf16 model
+# weights decode on the GPU there too; the capability check is the backend's
+# amp dtype list (native or storage — see _amp_supported_dtypes), made once
+# at import (the fusion patchers are per-model anyway).
+def _fused_dtypes():
+    try:
+        import torchvulkan as _tv
+        dtypes = list(_tv.get_amp_supported_dtype())
+    except Exception:  # pragma: no cover - bare torch import
+        dtypes = [torch.float16]
+    if torch.float32 not in dtypes:
+        dtypes.append(torch.float32)
+    return tuple(dtypes)
+
+
+_FUSED_DTYPES = _fused_dtypes()
+
 
 class _FusedRMSNorm(torch.autograd.Function):
     @staticmethod
@@ -280,7 +299,7 @@ def patch_apply_rotary_pos_emb(module_names=_ROTARY_MODULE_NAMES) -> int:
             def apply_rotary_pos_emb(q, k, cos, sin, unsqueeze_dim=1):
                 if (unsqueeze_dim == 1 and q.dim() == 4 and k.dim() == 4 and cos.dim() == 3
                         and q.device.type == "vulkan" and q.dtype == k.dtype == cos.dtype == sin.dtype
-                        and q.dtype in (torch.float16, torch.float32)):
+                        and q.dtype in _FUSED_DTYPES):
                     return rope_forward(q, k, cos, sin)
                 return orig(q, k, cos, sin, unsqueeze_dim)
 
@@ -413,7 +432,7 @@ def patch_lfm2_shortconv(model: torch.nn.Module) -> int:
                 cache = cache if cache is not None else past_key_values
                 if not (hidden_states.dim() == 3
                         and hidden_states.device.type == "vulkan"
-                        and hidden_states.dtype in (torch.float16, torch.float32)
+                        and hidden_states.dtype in _FUSED_DTYPES
                         and attention_mask is None):
                     return orig(hidden_states, cache, attention_mask, **kwargs)
                 conv_state = None
@@ -513,7 +532,7 @@ def _attn_decode_ok(module, query, key, value, attention_mask, dropout, position
         return False
     if query.device.type != "vulkan":
         return False
-    if query.dtype not in (torch.float16, torch.float32):
+    if query.dtype not in _FUSED_DTYPES:
         return False
     if query.dtype != key.dtype or query.dtype != value.dtype:
         return False
@@ -618,7 +637,7 @@ def linear_forward(x: torch.Tensor, weight: torch.Tensor, bias, orig) -> torch.T
             and not x.requires_grad
             and x.dim() >= 1 and x.numel() > 0
             and x.device.type == "vulkan"
-            and x.dtype in (torch.float16, torch.float32)
+            and x.dtype in _FUSED_DTYPES
             and x.dtype == weight.dtype
             and (bias is None or bias.dtype == x.dtype)):
         return _linear_op(x, weight, bias)
@@ -692,7 +711,7 @@ def mlp_forward(x: torch.Tensor, gate, up, down, orig) -> torch.Tensor:
             and not x.requires_grad
             and x.numel() > 0
             and x.device.type == "vulkan"
-            and x.dtype in (torch.float16, torch.float32)
+            and x.dtype in _FUSED_DTYPES
             and gate.weight.dtype == x.dtype
             and up.weight.dtype == x.dtype
             and down.weight.dtype == x.dtype):

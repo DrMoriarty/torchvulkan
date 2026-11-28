@@ -18,9 +18,11 @@ enum class IntegerBinaryOp {
     LCM = 6
 };
 
+// a wrapped Python number acts as a scalar with weak promotion; an explicit
+// 0-dim CPU tensor is a strong participant and promotes as its own dtype
 bool is_cpu_scalar(const at::Tensor& t)
 {
-    return t.unsafeGetTensorImpl()->is_wrapped_number() || (t.dim() == 0 && t.device().is_cpu());
+    return t.unsafeGetTensorImpl()->is_wrapped_number();
 }
 
 bool dispatch_integer_binary_shader(

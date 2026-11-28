@@ -57,14 +57,17 @@ MatmulOperands prepare_matmul_operands(
     c10::ScalarType promoted_type,
     uint32_t M, uint32_t K, uint32_t N,
     int64_t B,
-    const std::vector<int64_t>& batch_shape)
+    const std::vector<int64_t>& batch_shape,
+    c10::ScalarType other_type = c10::ScalarType::Undefined) // Undefined promotes to the activation dtype
 {
     MatmulOperands result;
 
     if (self.dim() == 2 && other.dim() == 2) 
     {
         result.self_b = to_promoted(self, promoted_type).unsqueeze(0);
-        result.other_b = to_promoted(other, result.self_b.scalar_type()).unsqueeze(0);
+        result.other_b = other_type == c10::ScalarType::Undefined
+            ? to_promoted(other, result.self_b.scalar_type()).unsqueeze(0)
+            : to_promoted(other, other_type).unsqueeze(0);
 
         if (!has_bias) {
             result.bias_b = bias_;
@@ -88,7 +91,9 @@ MatmulOperands prepare_matmul_operands(
     other_expand_shape.push_back(N);
 
     result.self_b = to_promoted(self, promoted_type).expand(self_expand_shape).reshape({B, (int64_t)M, (int64_t)K});
-    result.other_b = to_promoted(other, result.self_b.scalar_type()).expand(other_expand_shape).reshape({B, (int64_t)K, (int64_t)N});
+    result.other_b = other_type == c10::ScalarType::Undefined
+        ? to_promoted(other, result.self_b.scalar_type()).expand(other_expand_shape).reshape({B, (int64_t)K, (int64_t)N})
+        : to_promoted(other, other_type).expand(other_expand_shape).reshape({B, (int64_t)K, (int64_t)N});
 
     if (!has_bias) {
         result.bias_b = bias_;
@@ -125,6 +130,7 @@ struct MatmulShape {
     at::Tensor other;
     bool self_unsqueezed = false;
     bool other_unsqueezed = false;
+    bool mixed_pair = false;
     uint32_t M = 0, K = 0, N = 0;
     int64_t B = 1;
     std::vector<int64_t> batch_shape;
@@ -145,14 +151,24 @@ MatmulShape get_matmul_shape(const at::Tensor& self_, const at::Tensor& other_)
         shape.other_unsqueezed = true;
     }
 
-    TORCH_CHECK(shape.self.scalar_type() == shape.other.scalar_type(), "expected m1 and m2 to have the same dtype, but got: ",
-        shape.self.dtype().name(), " != ", shape.other.dtype().name());
     TORCH_CHECK(shape.self.size(-1) == shape.other.size(-2), "mat1 and mat2 shapes cannot be multiplied (", shape.self.size(-2), "x", shape.self.size(-1),
         " and ", shape.other.size(-2), "x", shape.other.size(-1), ")");
 
     shape.M = static_cast<uint32_t>(shape.self.size(-2));
     shape.K = static_cast<uint32_t>(shape.self.size(-1));
     shape.N = static_cast<uint32_t>(shape.other.size(-1));
+
+    // mixed inference pair (fp32 activations, 16-bit-storage weight): the raw
+    // weight bits are read by the GEMV and the tile kernels and dequantized to
+    // fp32 in registers, so no fp32 weight copy is ever made. The pair may also
+    // flow into the equal-dtype paths (linear's per-parameter fallback, the CPU
+    // fallback); mm_vulkan routes it by what the device actually has.
+    const bool mixed_pair = shape.self.scalar_type() == at::kFloat &&
+        (shape.other.scalar_type() == at::kHalf || shape.other.scalar_type() == at::kBFloat16);
+    shape.mixed_pair = mixed_pair;
+    TORCH_CHECK(shape.self.scalar_type() == shape.other.scalar_type() || mixed_pair,
+        "expected m1 and m2 to have the same dtype, but got: ",
+        shape.self.dtype().name(), " != ", shape.other.dtype().name());
 
     at::IntArrayRef self_batch = shape.self.sizes().slice(0, shape.self.dim() - 2);
     at::IntArrayRef other_batch = shape.other.sizes().slice(0, shape.other.dim() - 2);
@@ -214,8 +230,20 @@ at::Tensor dispatch_matmul_gemv_shader(
 
     DeviceContext* device = get_device_context(self_);
     c10::ScalarType result_dtype = matmul_result_type(shape.self, shape.other);
+    // mixed-dtype decode GEMV: fp32 activations/bias/output with a 16-bit
+    // storage weight. The weight keeps its dtype - no fp32 copy is ever
+    // materialized, which is the whole point: the kernel reads the raw bf16/
+    // fp16 patterns and dequantizes to float32 in registers, halving the
+    // decode weight traffic without a storage-only device needing fp16 math.
+    const bool mixed = result_dtype == at::kFloat &&
+        (shape.other.scalar_type() == at::kHalf || shape.other.scalar_type() == at::kBFloat16) &&
+        device->support_16bit_storage;
     if (!is_dtype_supported(device, result_dtype)) {
         TORCHVULKAN_FALLBACK("A ", result_dtype, " GEMV can't run on the Vulkan device. Falling back to CPU.");
+        return cpu_fallback();
+    }
+    if (mixed && !is_dtype_supported(device, shape.other.scalar_type())) {
+        TORCHVULKAN_FALLBACK("A ", shape.other.scalar_type(), "-weight GEMV can't run on the Vulkan device. Falling back to CPU.");
         return cpu_fallback();
     }
 
@@ -226,7 +254,8 @@ at::Tensor dispatch_matmul_gemv_shader(
         "torchvulkan [ERROR]: gelu is only defined for floating point matmuls, not ", result_dtype
     );
 
-    MatmulOperands ops = prepare_matmul_operands(shape.self, shape.other, bias_, has_bias, result_dtype, 1, K, N, B, shape.batch_shape);
+    MatmulOperands ops = prepare_matmul_operands(shape.self, shape.other, bias_, has_bias, result_dtype, 1, K, N, B, shape.batch_shape,
+        mixed ? shape.other.scalar_type() : c10::ScalarType::Undefined);
     at::Tensor out = out_override.defined()
         ? out_override.unsqueeze(0).unsqueeze(1)
         : at::empty({B, 1, N}, ops.self_b.options());
@@ -290,6 +319,35 @@ at::Tensor dispatch_matmul_gemv_shader(
         layout = 2;
     }
 
+    // 16-byte packed loads for the 2-byte dtypes (matmul_gemv.slang): the
+    // weight row is read as vector<uint32_t, 4> instead of vector<half, 4> /
+    // vector<BFloat16, 4>, which is what keeps the load-instruction count at
+    // the fp32 GEMV's level for the 16-bit-storage kernels. Needs the row
+    // starts 16-byte aligned - twice as demanding as the wv-multiple rule
+    // above (wv = 4 halves = 8 bytes per row step). The activation keeps the
+    // plain wide loads: fp32 activations are already 16-byte loads, and a
+    // 2-byte activation takes the packed read on the kernel side through the
+    // same flag.
+    const bool storage_weight =
+        (shape.other.scalar_type() == at::kHalf || shape.other.scalar_type() == at::kBFloat16) &&
+        device->support_16bit_storage;
+    auto packed_ok = [&]() {
+        return subgroups_ok() &&
+            ops.other_b.stride(1) == 1 && ops.other_b.stride(2) % 8 == 0 &&
+            ops.self_b.stride(2) == 1 &&
+            aligned_16b(ops.self_b) && aligned_16b(ops.other_b) &&
+            (B <= 1 || ops.other_b.stride(0) % 8 == 0) &&
+            (B <= 1 || ops.self_b.stride(0) % wv == 0);
+    };
+    // TORCHVULKAN_GEMV_PACKED=0|1 forces the packed 16-byte 2-byte loads
+    // (default: auto by alignment) for A/B runs of the microbenchmarks
+    static const int32_t env_packed = [] {
+        const char* env = std::getenv("TORCHVULKAN_GEMV_PACKED");
+        return env ? std::atoi(env) : -1;
+    }();
+    uint32_t packed = storage_weight && (layout == 1 || layout == 4) && packed_ok() ? 1u : 0u;
+    if (env_packed >= 0) packed = env_packed && storage_weight && (layout == 1 || layout == 4) ? 1u : 0u;
+
     // TORCHVULKAN_GEMV_LAYOUT=1|2|4 forces the streaming layout (0 keeps the
     // heuristic) for A/B runs of the microbenchmarks
     const uint32_t env_layout = [] {
@@ -313,7 +371,10 @@ at::Tensor dispatch_matmul_gemv_shader(
     if ((layout == 2 || layout == 4) && device->properties.limits.maxComputeWorkGroupInvocations >= 512) {
         uint32_t wide = 512 - 512 % subgroup;
         if (layout == 4) {
-            const uint32_t chunks = (K + subgroup * wv - 1) / (subgroup * wv);
+            // one wave-iteration per wave: the per-lane step is the packed
+            // 8-element group when the packed loads are on, else wv elements
+            const uint32_t lane_step = packed ? 8 : wv;
+            const uint32_t chunks = (K + subgroup * lane_step - 1) / (subgroup * lane_step);
             wide = std::min(wide, std::max(subgroup, chunks * subgroup));
         }
         if (wide >= subgroup && wide / subgroup <= MAX_WAVES) wg = wide;
@@ -365,7 +426,7 @@ at::Tensor dispatch_matmul_gemv_shader(
     pcs.push((uint32_t)1); // M
     pcs.push(N);
     pcs.push(K);
-    pcs.push((uint32_t)0);
+    pcs.push(packed); // 16-byte packed 2-byte loads (see matmul_gemv.slang)
     pcs.push_scalar(alpha, compute_type);
     pcs.push_scalar(beta, compute_type);
 
@@ -392,6 +453,13 @@ at::Tensor dispatch_matmul_gemv_shader(
         const char* env = std::getenv("TORCHVULKAN_GEMV_TIME");
         return env && *env && *env != '0';
     }();
+    // the mixed kernel's key names the weight dtype in dtype and the fp32
+    // activation in dtype2 (the config's aten pair)
+    const c10::ScalarType key_dtype = mixed ? shape.other.scalar_type() : result_dtype;
+    const c10::ScalarType key_dtype2 = mixed ? result_dtype : c10::ScalarType::Undefined;
+    const torchvulkan::Kernel gemv_kernel = mixed
+        ? torchvulkan::Kernel::MATMUL_GEMV_MIXED
+        : torchvulkan::Kernel::MATMUL_GEMV;
     if (gemv_time) {
         // TORCHVULKAN_GEMV_TIME=1 times the kernel itself with device
         // timestamps instead of going through the batched queue, so the
@@ -404,7 +472,7 @@ at::Tensor dispatch_matmul_gemv_shader(
             return parsed ? parsed : 24u;
         }();
         double us = device->shader_manager->timeShader(
-            ShaderKey{torchvulkan::Kernel::MATMUL_GEMV, result_dtype},
+            ShaderKey{gemv_kernel, key_dtype, key_dtype2},
             device->default_subgroup_size,
             specialization,
             pcs.build(),
@@ -419,7 +487,7 @@ at::Tensor dispatch_matmul_gemv_shader(
     }
 
     device->shader_manager->dispatchShader(
-        ShaderKey{torchvulkan::Kernel::MATMUL_GEMV, result_dtype},
+        ShaderKey{gemv_kernel, key_dtype, key_dtype2},
         device->default_subgroup_size,
         specialization,
         pcs.build(),
@@ -723,6 +791,16 @@ at::Tensor dispatch_matmul_simd_shader(
     if (routes_to_gemv(shape, device) && activation != MatmulActivation::GELU_SAVE_PRE) {
         return dispatch_matmul_gemv_shader(self_, other_, bias_, alpha, beta, activation, cpu_fallback);
     }
+    // the mixed pair (fp32 activations, 16-bit-storage weight) keeps its raw
+    // weight through the tile kernels below: the mixed variants dequantize the
+    // weight bits to fp32 in registers. The skinny and cooperative kernels read
+    // both operands in one dtype and are skipped for it.
+    const bool mixed = shape.mixed_pair && device->support_16bit_storage &&
+        is_dtype_supported(device, shape.other.scalar_type());
+    if (shape.self.scalar_type() != shape.other.scalar_type() && !mixed) {
+        TORCHVULKAN_FALLBACK("A mixed-dtype matmul can only run when the device has 16-bit storage. Falling back to CPU.");
+        return cpu_fallback();
+    }
 
     uint32_t max_shared_memory = device->properties.limits.maxComputeSharedMemorySize;
     const uint32_t vecSize = get_dtype_vec_size(result_dtype);
@@ -763,7 +841,7 @@ at::Tensor dispatch_matmul_simd_shader(
     // K = 1024 and N <= 3072 the tile's staged tiles keep more weight loads in
     // flight per wave and win (N=3072 M=16: 106 vs 84 GB/s). Everything the
     // skinny can't serve stays on the tile path below, unchanged.
-    if (skinny_enabled && shape.B == 1 && shape.M >= 2 && shape.M <= 16 &&
+    if (skinny_enabled && !mixed && shape.B == 1 && shape.M >= 2 && shape.M <= 16 &&
         (shape.M <= 8 || K >= 2048 || N >= 8192) &&
         N >= vecSize && K >= 1 &&
         c10::elementSize(result_dtype) <= 4 && at::isFloatingType(result_dtype) &&
@@ -818,6 +896,17 @@ at::Tensor dispatch_matmul_simd_shader(
         : tile_m == 64 ? torchvulkan::Kernel::MATMUL_SIMD_64
         : tile_m == 32 ? torchvulkan::Kernel::MATMUL_SIMD_32
         : torchvulkan::Kernel::MATMUL_SIMD_16;
+    // the mixed variants are separate kernel names (the plain variants' own
+    // storage dtypes would collide with the mixed key), and their ShaderKey
+    // names the weight dtype first, the fp32 activation in dtype2 — the same
+    // convention the mixed GEMV uses
+    if (mixed)
+    {
+        kernel = tile_m == 128 ? torchvulkan::Kernel::MATMUL_SIMD_MIXED_128
+            : tile_m == 64 ? torchvulkan::Kernel::MATMUL_SIMD_MIXED_64
+            : tile_m == 32 ? torchvulkan::Kernel::MATMUL_SIMD_MIXED_32
+            : torchvulkan::Kernel::MATMUL_SIMD_MIXED_16;
+    }
 
     // B's memory layout decides how the tile loader reads it. A row-major B (the
     // contiguous [K, N] of torch.mm) reads straight along its row. An nn.Linear
@@ -1000,7 +1089,7 @@ at::Tensor dispatch_matmul_simd_shader(
             pcs.push((uint64_t)0); // no dual-output epilogue in the split path
 
             device->shader_manager->dispatchShader(
-                ShaderKey{kernel, result_dtype},
+                ShaderKey{kernel, mixed ? shape.other.scalar_type() : result_dtype, mixed ? result_dtype : c10::ScalarType::Undefined},
                 device->default_subgroup_size,
                 specialization,
                 pcs.build(),
@@ -1014,7 +1103,10 @@ at::Tensor dispatch_matmul_simd_shader(
         }
     }
 
-    MatmulOperands ops = prepare_matmul_operands(shape.self, shape.other, bias_, has_bias, result_dtype, M, K, N, B, shape.batch_shape);
+    // mixed keeps the weight's own dtype in the operands (to_promoted would
+    // copy the 16-bit weight into a wasted fp32 buffer)
+    MatmulOperands ops = prepare_matmul_operands(shape.self, shape.other, bias_, has_bias, result_dtype, M, K, N, B, shape.batch_shape,
+        mixed ? shape.other.scalar_type() : c10::ScalarType::Undefined);
     at::Tensor out = at::empty({B, M, N}, ops.self_b.options());
 
     // dual-output gelu epilogue (Б1): `pre` receives the raw GEMM (+bias)
@@ -1111,7 +1203,7 @@ at::Tensor dispatch_matmul_simd_shader(
         pcs.push(save_pre ? get_output_address(pre) : (uint64_t)0);
 
         device->shader_manager->dispatchShader(
-            ShaderKey{kernel, result_dtype},
+            ShaderKey{kernel, mixed ? shape.other.scalar_type() : result_dtype, mixed ? result_dtype : c10::ScalarType::Undefined},
             device->default_subgroup_size,
             specialization,
             pcs.build(),
@@ -1363,6 +1455,26 @@ at::Tensor dispatch_matmul_shader(
             (long long)shape.M, (long long)shape.K, (long long)shape.N, (long long)shape.B,
             c10::toString(shape.self.scalar_type()), (int)device->support_coopmat);
     }
+
+    // complex matmuls have no kernel of their own: decompose into four real
+    // ones (re = a.re b.re - a.im b.im, im = a.re b.im + a.im b.re) instead of
+    // falling back to the CPU. corrcoef/cov on complex64 were the only
+    // fallbacks the PyTorch suites still hit.
+    if (self.is_complex() || other.is_complex()) {
+        TORCH_CHECK(activation == MatmulActivation::NONE, "torchvulkan [ERROR]: fused activation is only supported for real matmuls, not ",
+            c10::toString(shape.self.scalar_type()));
+        const torchvulkan::ComplexParts a = torchvulkan::complex_parts(self);
+        const torchvulkan::ComplexParts b = torchvulkan::complex_parts(other);
+        auto real_mm = [&](const at::Tensor& p, const at::Tensor& q) {
+            return dispatch_matmul_shader(p, q, {}, 1, 0, MatmulActivation::NONE, cpu_fallback);
+        };
+        at::Tensor re = at::sub(real_mm(a.re, b.re), real_mm(a.im, b.im));
+        at::Tensor im = at::add(real_mm(a.re, b.im), real_mm(a.im, b.re));
+        at::Tensor out = at::complex(re, im);
+        if (alpha.toComplexDouble() != 1.0) out = at::mul(out, alpha);
+        if (bias.defined() && beta.toComplexDouble() != 0.0) out = at::add(out, at::mul(bias, beta));
+        return out;
+    }
     if (routes_to_gemv(shape, device)) {
         return dispatch_matmul_gemv_shader(self, other, bias, alpha, beta, activation, cpu_fallback);
     }
@@ -1373,7 +1485,7 @@ at::Tensor dispatch_matmul_shader(
     // takes the coalesced aligned GEMV path. The tile kernels only ever see a
     // single output column and walk the weight column-wise, which measured
     // 6.7-10.3 GB/s on the RX 580 against a 224 GB/s peak.
-    if (shape.N == 1 && shape.M > 1 &&
+    if (shape.N == 1 && shape.M > 1 && !shape.mixed_pair &&
         at::isFloatingType(matmul_result_type(shape.self, shape.other)) &&
         shape.B <= (int64_t)device->properties.limits.maxComputeWorkGroupCount[2])
     {
@@ -1404,7 +1516,9 @@ at::Tensor dispatch_matmul_shader(
         }
     }
 
-    if (device->support_coopmat) {
+    // the cooperative-matrix kernels read both operands in one dtype, so a
+    // mixed pair (fp32 activations, 16-bit-storage weight) cannot run there
+    if (device->support_coopmat && !shape.mixed_pair) {
         at::Tensor out = dispatch_matmul_coop_shader(self, other, bias, alpha, beta, cpu_fallback);
         return apply_matmul_activation(out, activation);
     }
@@ -1465,7 +1579,12 @@ at::Tensor linear_vulkan(
     TORCH_CHECK(x.dim() >= 1, "torchvulkan [ERROR]: linear input must have at least one dimension.");
     TORCH_CHECK(x.size(-1) == w.size(1), "torchvulkan [ERROR]: linear input last dimension (", x.size(-1),
         ") must match the weight's in_features (", w.size(1), ").");
-    TORCH_CHECK(x.scalar_type() == w.scalar_type(), "torchvulkan [ERROR]: linear input dtype (", x.scalar_type(),
+    // mixed inference: fp32 activations with a 16-bit-storage weight - the
+    // decode GEMV reads the raw weight bits and computes in float32, so no
+    // fp32 weight copy is ever made
+    const bool mixed = x.scalar_type() == at::kFloat &&
+        (w.scalar_type() == at::kHalf || w.scalar_type() == at::kBFloat16);
+    TORCH_CHECK(mixed || x.scalar_type() == w.scalar_type(), "torchvulkan [ERROR]: linear input dtype (", x.scalar_type(),
         ") must match the weight dtype (", w.scalar_type(), ").");
     TORCH_CHECK(x.is_privateuseone() && w.is_privateuseone(),
         "torchvulkan [ERROR]: linear operands must be vulkan tensors.");
@@ -1475,7 +1594,7 @@ at::Tensor linear_vulkan(
     if (bias.has_value() && bias->defined())
     {
         b = *bias;
-        TORCH_CHECK(b.scalar_type() == x.scalar_type(), "torchvulkan [ERROR]: linear bias dtype (", b.scalar_type(),
+        TORCH_CHECK(mixed || b.scalar_type() == x.scalar_type(), "torchvulkan [ERROR]: linear bias dtype (", b.scalar_type(),
             ") must match the input dtype (", x.scalar_type(), ").");
         TORCH_CHECK(b.numel() == out_features, "torchvulkan [ERROR]: linear bias (", b.sizes(),
             ") must broadcast to the output width (", out_features, ").");

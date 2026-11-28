@@ -19,8 +19,8 @@ constexpr int64_t DWCONV_MAX_K = 4;
 void check_dwconv_dtype(const at::Tensor& t, const char* name)
 {
     TORCH_CHECK(t.is_privateuseone(), "torchvulkan [ERROR]: ", name, " must be a vulkan tensor, got ", t.device(), ".");
-    TORCH_CHECK(t.scalar_type() == at::kHalf || t.scalar_type() == at::kFloat,
-        "torchvulkan [ERROR]: ", name, " must be fp16 or fp32, got ", t.scalar_type(), ".");
+    TORCH_CHECK(t.scalar_type() == at::kHalf || t.scalar_type() == at::kBFloat16 || t.scalar_type() == at::kFloat,
+        "torchvulkan [ERROR]: ", name, " must be fp16, bf16 or fp32, got ", t.scalar_type(), ".");
 }
 
 struct DwConvPlan

@@ -27,23 +27,50 @@ def value_args(entry, nbytes):
     return derived + [str(c) for c in entry.constants]
 
 
+def storage_dtypes(kernel, entry):
+    """
+    The entry's dtypes plus the storage-only 16-bit float dtype that serves the
+    same aten type as each native fp16/bf16 entry it lists (see STORAGE_OF in
+    config.py). Excluded kernels keep their own lists; the mixed-GEMV entries
+    list storage dtypes directly and key nothing in STORAGE_OF. A fresh list is
+    returned - the shared DTYPES list in config.py must never be mutated.
+    """
+    if kernel.name in config.STORAGE_EXCLUDED_KERNELS:
+        return entry.dtypes
+    return entry.dtypes + [config.STORAGE_OF[d] for d in entry.dtypes
+                           if d in config.STORAGE_OF and config.STORAGE_OF[d] not in entry.dtypes]
+
+
 def kernel_variants(kernel, src):
     """
     Yields (variant name, source file, entry function, specialisation args,
-    aten dtypes per type argument) for every variant of a kernel.
+    aten dtypes per type argument, storage flag) for every variant of a kernel.
     """
     module = src / kernel.module
 
     for entry in kernel.entries:
+        dtypes = storage_dtypes(kernel, entry)
         if entry.pairwise:
-            for s, d in itertools.product(entry.dtypes, repeat=2):
+            for s, d in itertools.product(dtypes, repeat=2):
                 args = [s.slang, d.slang] + value_args(entry, max(s.bytes, d.bytes))
-                yield f'{kernel.name}_{s.name}_{d.name}', module, entry.function, args, [s.aten, d.aten]
+                storage = s.storage or d.storage
+                yield f'{kernel.name}_{s.name}_{d.name}', module, entry.function, args, [s.aten, d.aten], storage
             continue
 
-        for d in entry.dtypes:
-            args = [d.slang] + value_args(entry, d.bytes)
-            yield f'{kernel.name}_{d.name}', module, entry.function, args, [d.aten]
+        for d in dtypes:
+            # two type arguments: an extra_slang entry specialises
+            # <activation, weight> with the literal activation type first (the
+            # mixed GEMV's fp32 activations, whose aten dtype rides extra_aten
+            # into the ShaderKey), a two_type_args entry repeats the dtype (the
+            # native GEMV specialises <act, weight> with the same dtype),
+            # anything else has a single type argument
+            args = [entry.extra_slang] if entry.extra_slang else []
+            args.append(d.slang)
+            if not entry.extra_slang and entry.two_type_args:
+                args.append(d.slang)
+            args += value_args(entry, d.bytes)
+            aten = [d.aten] + ([entry.extra_aten] if entry.extra_aten else [])
+            yield f'{kernel.name}_{d.name}', module, entry.function, args, aten, d.storage
 
 
 def write_if_changed(path, text):
@@ -69,9 +96,9 @@ def main(args):
     for kernel in config.KERNELS:
         kernel_names.append(kernel.name)
 
-        for name, source, function, spec_args, aten in kernel_variants(kernel, args.src):
+        for name, source, function, spec_args, aten, storage in kernel_variants(kernel, args.src):
             cmake.append('torchvulkan_add_shader(' + ' '.join([name, cmake_quote(source), function] + spec_args) + ')')
-            variants.append({'name': name, 'kernel': kernel.name, 'aten': aten})
+            variants.append({'name': name, 'kernel': kernel.name, 'aten': aten, 'storage': storage})
 
     write_if_changed(args.out / 'variants.cmake', '\n'.join(cmake) + '\n')
     write_if_changed(args.out / 'variants.json', json.dumps(variants, indent=1) + '\n')

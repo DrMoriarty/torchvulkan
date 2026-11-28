@@ -170,8 +170,7 @@ void matmul_skinny_main<TS : ITorchVulkan, let VEC : int, let SKINNY_M : int>(
                         // A's column stride is 1 and the row base is 16-byte
                         // aligned with a VEC-multiple row stride (host-checked),
                         // so a VEC group is one wide load
-                        vector<TS, VEC> raw = *((vector<TS, VEC>*)(a + row_offset + gk));
-                        [unroll] for (int j = 0; j < VEC; ++j) vals[j] = raw[j].toAccum();
+                        vals = wideLoad<TS, Acc, VEC>(a + row_offset + gk, 0);
                     }
                     else
                     {
@@ -202,16 +201,18 @@ void matmul_skinny_main<TS : ITorchVulkan, let VEC : int, let SKINNY_M : int>(
         // without buying bandwidth — 204 GB/s at N = 65536 against 180
         uint klimit = min(SKINNY_TILE_K, K - kb);
         // row 0 is always in-bounds (the host routes N >= VEC), so the pipeline
-        // seed needs no construction of the generic storage type
-        vector<TS, VEC> raw_next = *((vector<TS, VEC>*)bmat);
-        if (active) raw_next = *((vector<TS, VEC>*)(bmat + (uint64_t)kb * pcs.strides_B.row + col0));
+        // seed needs no construction of the generic storage type; the ring
+        // carries the raw Vec elements (the dtype for builtins, uint16 bits for
+        // the storage dtypes) unconverted for one k step
+        vector<TS.Vec, VEC> raw_next = *((vector<TS.Vec, VEC>*)bmat);
+        if (active) raw_next = *((vector<TS.Vec, VEC>*)(bmat + (uint64_t)kb * pcs.strides_B.row + col0));
         for (uint k = 0; k < klimit; ++k)
         {
-            vector<TS, VEC> cur = raw_next;
+            vector<TS.Vec, VEC> cur = raw_next;
             if (active && k + 1 < klimit)
-                raw_next = *((vector<TS, VEC>*)(bmat + (uint64_t)(kb + k + 1) * pcs.strides_B.row + col0));
+                raw_next = *((vector<TS.Vec, VEC>*)(bmat + (uint64_t)(kb + k + 1) * pcs.strides_B.row + col0));
             vector<Acc, VEC> w = vector<Acc, VEC>(Acc(0));
-            [unroll] for (int j = 0; j < VEC; ++j) w[j] = cur[j].toAccum();
+            [unroll] for (int j = 0; j < VEC; ++j) w[j] = TS.accumFromRaw(cur[j]);
             [ForceUnroll] for (int m = 0; m < SKINNY_M; ++m)
             {
                 Acc a_val = smemA[m * SKINNY_TILE_K + k];
@@ -285,7 +286,9 @@ void transpose_weight_main<TS : ITorchVulkan, let VEC : int>(
     // on LOADS_PER_THREAD memory round trips. The registers are only read back
     // under the same guards that filled them, so an unfilled lane's slot is
     // never stored.
-    vector<TS, VEC> stage[LOADS_PER_THREAD];
+    // pure bit copy: the stage holds the raw Vec patterns so the source
+    // needs no vector<TS> even for the storage dtypes
+    vector<TS.Vec, VEC> stage[LOADS_PER_THREAD];
     [unroll] for (int i = 0; i < LOADS_PER_THREAD; ++i)
     {
         uint v = ti + (uint)(i * TRANS_WG);
@@ -302,12 +305,12 @@ void transpose_weight_main<TS : ITorchVulkan, let VEC : int>(
                     pcs.src_col % VEC == 0 && k + VEC <= pcs.cols;
                 if (wide)
                 {
-                    stage[i] = *((vector<TS, VEC>*)((TS*)pcs.src + src_offset));
+                    stage[i] = *((vector<TS.Vec, VEC>*)((TS*)pcs.src + src_offset));
                 }
                 else
                 {
                     [unroll] for (int j = 0; j < VEC; ++j)
-                        if (k + j < pcs.cols) stage[i][j] = ((TS*)pcs.src)[src_offset + (uint64_t)j * pcs.src_col];
+                        if (k + j < pcs.cols) stage[i][j] = ((TS*)pcs.src)[src_offset + (uint64_t)j * pcs.src_col].toVec();
                 }
             }
         }
@@ -320,7 +323,7 @@ void transpose_weight_main<TS : ITorchVulkan, let VEC : int>(
             uint n = n0 + v / VECS_PER_ROW;
             uint k = k0 + (v % VECS_PER_ROW) * VEC;
             [unroll] for (int j = 0; j < VEC; ++j)
-                if (k + j < pcs.cols) tile[k - k0 + j][n - n0] = stage[i][j];
+                if (k + j < pcs.cols) tile[k - k0 + j][n - n0] = TS.fromVec(stage[i][j]);
         }
     }
     GroupMemoryBarrierWithGroupSync();

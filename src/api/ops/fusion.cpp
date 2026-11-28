@@ -218,11 +218,9 @@ std::tuple<at::Tensor, at::Tensor> add_relu_fused(const at::Tensor& a_, const at
     // uint4) and the fp32 4-float variant
     uint32_t vec = dtype == at::kHalf ? 8 : 4;
     uint32_t workgroup = 256;
-    // the binary kernel rounds the alpha of an fp16 add through the dtype before
-    // the arithmetic (wraps_scalar_with_dtype) — reproduce it exactly
+    // alpha goes into the accumulate type (float32 for half) like the plain add
+    // kernel — no dtype rounding, aten's device kernels convert scalars to opmath
     at::Scalar pushed_alpha = alpha;
-    if (dtype == at::kHalf && alpha.isFloatingPoint())
-        pushed_alpha = at::Scalar(static_cast<float>(c10::Half(static_cast<float>(alpha.toDouble()))));
 
     uint32_t has_alpha = pushed_alpha.toDouble() != 1.0 ? 1u : 0u;
 

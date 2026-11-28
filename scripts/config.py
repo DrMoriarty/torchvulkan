@@ -19,6 +19,7 @@ class DType:
     slang: str   # the Slang type the entry point is specialised with
     bytes: int   # size in bytes
     aten:  tuple # the c10::ScalarType values this variant serves
+    storage: bool = False  # a storage dtype: fp32 compute, 16-bit storage only
 
 
 U64 = DType('u64', 'uint64_t', 8, ('UInt64',))
@@ -37,12 +38,38 @@ F16 = DType('f16', 'float16_t', 2, ('Half',))
 
 BF16 = DType('bf16', 'BFloat16', 2, ('BFloat16',))
 
+# The storage-only 16-bit float dtypes (core/dtype.slang storage dtypes): raw 16-bit
+# patterns, every kernel computes in float32. They serve the same aten dtypes
+# as their native counterparts, so the shader manager picks between the two
+# variants per device: native ones need fp16/bf16 arithmetic (shaderFloat16 /
+# VK_KHR_shader_bfloat16), the storage ones need only VK_KHR_16bit_storage.
+F16S = DType('f16s', 'HalfStorage', 2, ('Half',), storage=True)
+BF16S = DType('bf16s', 'BFloat16Storage', 2, ('BFloat16',), storage=True)
+
+# Weight side of the mixed-dtype GEMV (a 16-bit weight, fp32 activations and
+# output): the aten tuple names the weight; the activation's aten rides
+# Entry.extra_aten, so the packed ShaderKey row is (weight, Float).
+F16S_MIXED = DType('f16s', 'HalfStorage', 2, ('Half',), storage=True)
+BF16S_MIXED = DType('bf16s', 'BFloat16Storage', 2, ('BFloat16',), storage=True)
+
 UNSIGNED_INTEGERS = [U64, U32, U16, U8]
 SIGNED_INTEGERS = [I64, I32, I16, I8]
 INTEGERS = UNSIGNED_INTEGERS + SIGNED_INTEGERS
 BUILTIN_FLOATS = [F64, F32, F16]
 FLOATS = BUILTIN_FLOATS + [BF16]
 DTYPES = INTEGERS + FLOATS
+
+# Kernels whose storage variants must NOT be generated: the *_wide kernels'
+# 128-bit paths unpack fp16 through the f16tof32 bit-convert intrinsic, which
+# is bound to the fp16 bit layout, and the native fp16 variants they pair with
+# still run correctly on 16-bit-storage devices through the driver's own
+# float16 lowering. The cooperative-matrix GEMMs feed the elements straight
+# into OpCooperativeMatrixMulAdd, which has no storage-only element type.
+STORAGE_EXCLUDED_KERNELS = {'binary_wide', 'unary_wide', 'where_wide',
+                            'matmul_coop_8', 'matmul_coop_16',
+                            'matmul_coop_32', 'matmul_coop_64'}
+
+STORAGE_OF = {F16: F16S, BF16: BF16S}
 
 BYTE_WIDTHS = [
     DType('16', 'uint4',    16, ('ComplexDouble',)),
@@ -77,6 +104,16 @@ class Entry:
     value_args: tuple = () # names from VALUE_ARGS, in the order the entry point declares them
     constants: tuple = ()  # literal integer arguments that follow the value args
     pairwise: bool = False # specialise over every (src, dst) pair rather than one dtype
+    # the entry point takes the dtype as its second type argument as well (a
+    # two-tensor kernel like the GEMV, specialised as <activation, weight>);
+    # set to the activation type to pin it while the weight dtype varies
+    extra_slang: str = ''
+    # the aten dtype the extra_slang type argument serves (the mixed GEMV's
+    # fp32 activation) - packed as the ShaderKey's dtype2 beside the weight's
+    extra_aten: tuple = ()
+    # the entry point takes the dtype as its second type argument too (the
+    # native GEMV specialises <activation, weight> with the same dtype)
+    two_type_args: bool = False
 
 
 @dataclass(frozen=True)
@@ -233,24 +270,54 @@ KERNELS = [
         Entry('cast_main', DTYPES, ('vec',), pairwise=True),
     ]),
     Kernel('matmul_simd_128', 'ops/matmul_simd.slang', [
-        Entry('matmul_simd_main', [d for d in DTYPES if d.bytes < 8], ('vec',), constants=(128,)),
+        Entry('matmul_simd_main', [d for d in DTYPES if d.bytes < 8], ('vec',), constants=(128,), two_type_args=True),
     ]),
     Kernel('matmul_simd_64', 'ops/matmul_simd.slang', [
-        Entry('matmul_simd_main', DTYPES, ('vec',), constants=(64,)),
+        Entry('matmul_simd_main', DTYPES, ('vec',), constants=(64,), two_type_args=True),
     ]),
     # short-M variant: a 32-row tile keeps the row waste down when M is far below
     # the 128-row tile (a 1-row prefill or a short prompt), where the arithmetic
     # of the taller tile is 4-8x the useful work
     Kernel('matmul_simd_32', 'ops/matmul_simd.slang', [
-        Entry('matmul_simd_main', [d for d in DTYPES if d.bytes < 8], ('vec',), constants=(32,)),
+        Entry('matmul_simd_main', [d for d in DTYPES if d.bytes < 8], ('vec',), constants=(32,), two_type_args=True),
     ]),
     # shortest-M variant: a 16-row tile, for the M = 1..16 rows of a short prompt
     # (the 128-row tile computes 8x the useful work there)
     Kernel('matmul_simd_16', 'ops/matmul_simd.slang', [
-        Entry('matmul_simd_main', [d for d in DTYPES if d.bytes < 8], ('vec',), constants=(16,)),
+        Entry('matmul_simd_main', [d for d in DTYPES if d.bytes < 8], ('vec',), constants=(16,), two_type_args=True),
+    ]),
+    # mixed-dtype prefill GEMM: a 16-bit-storage weight (raw bits, dequantized
+    # to fp32 in registers) beside fp32 activations, bias and output — the tile
+    # counterpart of matmul_gemv_mixed. Separate kernel names because the variant
+    # id (kernel + dtype pair) would collide with the plain variants' own storage
+    # dtypes; the weight side is the key dtype, fp32 activations ride dtype2.
+    Kernel('matmul_simd_mixed_128', 'ops/matmul_simd.slang', [
+        Entry('matmul_simd_main', [F16S_MIXED], ('vec',), extra_slang='float32_t', extra_aten=('Float',), constants=(128,)),
+        Entry('matmul_simd_main', [BF16S_MIXED], ('vec',), extra_slang='float32_t', extra_aten=('Float',), constants=(128,)),
+    ]),
+    Kernel('matmul_simd_mixed_64', 'ops/matmul_simd.slang', [
+        Entry('matmul_simd_main', [F16S_MIXED], ('vec',), extra_slang='float32_t', extra_aten=('Float',), constants=(64,)),
+        Entry('matmul_simd_main', [BF16S_MIXED], ('vec',), extra_slang='float32_t', extra_aten=('Float',), constants=(64,)),
+    ]),
+    Kernel('matmul_simd_mixed_32', 'ops/matmul_simd.slang', [
+        Entry('matmul_simd_main', [F16S_MIXED], ('vec',), extra_slang='float32_t', extra_aten=('Float',), constants=(32,)),
+        Entry('matmul_simd_main', [BF16S_MIXED], ('vec',), extra_slang='float32_t', extra_aten=('Float',), constants=(32,)),
+    ]),
+    Kernel('matmul_simd_mixed_16', 'ops/matmul_simd.slang', [
+        Entry('matmul_simd_main', [F16S_MIXED], ('vec',), extra_slang='float32_t', extra_aten=('Float',), constants=(16,)),
+        Entry('matmul_simd_main', [BF16S_MIXED], ('vec',), extra_slang='float32_t', extra_aten=('Float',), constants=(16,)),
     ]),
     Kernel('matmul_gemv', 'ops/matmul_gemv.slang', [
-        Entry('matmul_gemv_main', FLOATS, ('wide_vec',)),
+        Entry('matmul_gemv_main', FLOATS, ('wide_vec',), two_type_args=True),
+    ]),
+    # mixed-dtype decode GEMV: a 16-bit-storage weight (raw bits, dequantized
+    # to fp32 in registers), fp32 activations, bias and output. Halves the
+    # decode weight traffic with no fp32 weight copy and no fp16 arithmetic.
+    # WV is the activation vector width (4 x fp32); the weight side walks the
+    # same bytes through vector<uint16_t, WV> loads.
+    Kernel('matmul_gemv_mixed', 'ops/matmul_gemv.slang', [
+        Entry('matmul_gemv_main', [F16S_MIXED], (), extra_slang='float32_t', extra_aten=('Float',), constants=(4,)),
+        Entry('matmul_gemv_main', [BF16S_MIXED], (), extra_slang='float32_t', extra_aten=('Float',), constants=(4,)),
     ]),
     # streaming kernels for the small-M shapes the tile grid cannot fill (see
     # the module comment in ops/matmul_skinny.slang): one wave covers
@@ -302,26 +369,26 @@ KERNELS = [
         Entry('arg_reduce_tree_main', [F16, F32]),
     ]),
     Kernel('rms_norm', 'ops/rms_norm.slang', [
-        Entry('rms_norm_main', [F16, F32]),
+        Entry('rms_norm_main', [F16, BF16, F32]),
     ]),
     # fused residual-add + RMSNorm with two outputs (sum + normed row) for the
     # decode hotpath: one kernel instead of aten add + rms_norm
     Kernel('rms_norm_add', 'ops/rms_norm.slang', [
-        Entry('rms_norm_add_main', [F16, F32]),
+        Entry('rms_norm_add_main', [F16, BF16, F32]),
     ]),
     Kernel('rope_half', 'ops/rope_half.slang', [
-        Entry('rope_half_main', [F16, F32]),
+        Entry('rope_half_main', [F16, BF16, F32]),
     ]),
     # fused per-row RMSNorm + rotate-half RoPE (decode QK stage): one workgroup
     # of 128 threads per row, rrms in fp32 через groupshared-редукцию
     Kernel('rms_rope', 'ops/rms_rope.slang', [
-        Entry('rms_rope_main', [F16, F32]),
+        Entry('rms_rope_main', [F16, BF16, F32]),
     ]),
     # fused decode attention (T == 1, GQA): QK^T + softmax + P·V in one kernel,
     # one workgroup of 128 threads per output row, scores in groupshared memory
     # (cap 4096); WG is a compile-time constant (phase-B reductions walk it)
     Kernel('attn_decode', 'ops/attn_decode.slang', [
-        Entry('attn_decode_main', [F16, F32], (), constants=(128,)),
+        Entry('attn_decode_main', [F16, BF16, F32], (), constants=(128,)),
     ]),
     # fused causal SDPA (training path, A5): fwd = QK^T + softmax + P·V одним
     # кернелом (один WG на R q-строк, двухпроходный streaming-softmax) + P в
@@ -331,7 +398,7 @@ KERNELS = [
     Kernel('sdpa_fwd', 'ops/sdpa.slang', [
         # R = 8 строк на workgroup (row-tiling); должно совпадать с
         # SDPA_ROWS_R в src/api/ops/sdpa.cpp
-        Entry('sdpa_fwd_main', [F16, F32], (), constants=(128, 8)),
+        Entry('sdpa_fwd_main', [F16, BF16, F32], (), constants=(128, 8)),
     ]),
     # inference SDPA: то же row-tiling, но ОДИН проход — сырые скоры диапазона
     # ключей сплита кэшируются в groupshared, поэтому K читается один раз
@@ -340,18 +407,18 @@ KERNELS = [
     # хост режет диапазон ключей на куски <= SCAP и сводит их sdpa_combine.
     # Константы (WG, R, SCAP) должны совпадать с SDPA_FLASH_* в sdpa.cpp.
     Kernel('sdpa_flash', 'ops/sdpa_flash.slang', [
-        Entry('sdpa_flash_main', [F16, F32], (), constants=(128, 8, 512)),
+        Entry('sdpa_flash_main', [F16, BF16, F32], (), constants=(128, 8, 512)),
     ]),
     Kernel('sdpa_rowdot', 'ops/sdpa.slang', [
-        Entry('sdpa_rowdot_main', [F16, F32]),
+        Entry('sdpa_rowdot_main', [F16, BF16, F32]),
     ]),
     # split-KV combine для sdpa_fwd (decode / короткие L): сводит частичные
     # выходы сплитов по online-softmax правилу
     Kernel('sdpa_combine', 'ops/sdpa.slang', [
-        Entry('sdpa_combine_main', [F16, F32]),
+        Entry('sdpa_combine_main', [F16, BF16, F32]),
     ]),
     Kernel('sdpa_ds', 'ops/sdpa.slang', [
-        Entry('sdpa_ds_main', [F16, F32]),
+        Entry('sdpa_ds_main', [F16, BF16, F32]),
     ]),
     Kernel('conv_128', 'ops/conv.slang', [
         Entry('conv_main', [d for d in FLOATS if d.bytes < 8], ('vec',), constants=(128,)),
@@ -419,7 +486,7 @@ KERNELS = [
     # 2 диспетча на fwd+bwd вместо ~14-17. Автоград-пара и патчер
     # apply_rotary_pos_emb — torchvulkan/fused_train.py
     Kernel('rope_train_fwd', 'ops/rope_train.slang', [
-        Entry('rope_train_fwd_main', [F16, F32]),
+        Entry('rope_train_fwd_main', [F16, BF16, F32]),
     ]),
     Kernel('rope_train_bwd', 'ops/rope_train.slang', [
         Entry('rope_train_bwd_main', [F16, F32]),
@@ -430,7 +497,7 @@ KERNELS = [
     # backward — кернел grad по трём чанкам proj + кернел wgrad-партиалов
     # (свёртка по batch — aten sum). WG — compile-time константа (256)
     Kernel('dwconv_train_fwd', 'ops/dwconv_train.slang', [
-        Entry('dwconv_fwd_main', [F16, F32], (), constants=(256,)),
+        Entry('dwconv_fwd_main', [F16, BF16, F32], (), constants=(256,)),
     ]),
     Kernel('dwconv_train_bwd', 'ops/dwconv_train.slang', [
         Entry('dwconv_bwd_main', [F16, F32], (), constants=(256,)),
@@ -446,7 +513,7 @@ KERNELS = [
     # mul, ~8 aten dispatches over ~4 KB per layer). WG — compile-time
     # константа (256), как у dwconv_train_*
     Kernel('dwconv_decode', 'ops/dwconv_decode.slang', [
-        Entry('dwconv_decode_main', [F16, F32], (), constants=(256,)),
+        Entry('dwconv_decode_main', [F16, BF16, F32], (), constants=(256,)),
     ]),
     # fused AdamW/Adam optimizer step (experiments/lfm2_train_profile.md
     # приоритет 5): один flat-кернел обновляет param/m/v in place — 1 диспетч

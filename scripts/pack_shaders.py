@@ -59,7 +59,8 @@ def index_rows(variant: dict, binary: int) -> list[str]:
     for combo in itertools.product(*variant['aten']):
         dtype = f'c10::ScalarType::{combo[0]}'
         dtype2 = f'c10::ScalarType::{combo[1]}' if len(combo) > 1 else 'c10::ScalarType::Undefined'
-        rows.append(f'    {{ {kernel}, {dtype}, {dtype2}, {binary} }}, // {variant["name"]}')
+        storage = 'true' if variant.get('storage') else 'false'
+        rows.append(f'    {{ {kernel}, {dtype}, {dtype2}, {binary}, {storage} }}, // {variant["name"]}')
 
     return rows
 
@@ -94,6 +95,10 @@ struct ShaderIndexEntry {
     c10::ScalarType dtype;
     c10::ScalarType dtype2;
     uint32_t binary;
+    // a storage-dtype variant: needs 16-bit storage but no fp16/bf16
+    // arithmetic; the shader manager picks between this and the native variant
+    // of the same (kernel, dtype) by the device's capabilities
+    bool storage;
 };
 
 extern const ShaderBinary SHADER_BINARIES[];

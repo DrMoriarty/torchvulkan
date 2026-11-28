@@ -231,6 +231,8 @@ at::Tensor& set_source_tensor_vulkan(at::Tensor& self, const at::Tensor& source)
 
 at::Tensor& set_empty_vulkan(at::Tensor& self)
 {
+    // the fresh storage takes the CURRENT device's allocator, so make self's device current first
+    c10::OptionalDeviceGuard guard(self.device());
     c10::Storage storage(c10::Storage::use_byte_size_t(), 0, c10::GetAllocator(c10::DeviceType::PrivateUse1), /* resizable = */ true);
     return set_source_storage_offset_vulkan(self, std::move(storage), 0, {0}, {});
 }

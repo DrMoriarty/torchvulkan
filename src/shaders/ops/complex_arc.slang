@@ -178,10 +178,9 @@ float2 cacos(float x, float y)
 
 float2 cacosh(float x, float y)
 {
+    // numpy's table: (abs(w.y), sign(w.x) from y) — msun's own cacosh
+    // nan-shuffles would give (nan, nan) where numpy has (nan, pi/2)
     float2 w = cacos(x, y);
-    if (isNan(w.x) && isNan(w.y)) return float2(w.y, w.x);
-    if (isNan(w.x)) return float2(abs(w.y), w.x);
-    if (isNan(w.y)) return float2(w.y, w.y);
     return float2(abs(w.y), copySign(w.x, y));
 }
 

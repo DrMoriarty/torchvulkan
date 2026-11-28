@@ -21,8 +21,8 @@ constexpr uint32_t ATTN_L_CAP = 4096; // groupshared score scratch (see attn_dec
 void check_fused_dtype(const at::Tensor& t, const char* name)
 {
     TORCH_CHECK(t.is_privateuseone(), "torchvulkan [ERROR]: ", name, " must be a vulkan tensor, got ", t.device(), ".");
-    TORCH_CHECK(t.scalar_type() == at::kHalf || t.scalar_type() == at::kFloat,
-        "torchvulkan [ERROR]: ", name, " must be fp16 or fp32, got ", t.scalar_type(), ".");
+    TORCH_CHECK(t.scalar_type() == at::kHalf || t.scalar_type() == at::kBFloat16 || t.scalar_type() == at::kFloat,
+        "torchvulkan [ERROR]: ", name, " must be fp16, bf16 or fp32, got ", t.scalar_type(), ".");
 }
 
 } // namespace

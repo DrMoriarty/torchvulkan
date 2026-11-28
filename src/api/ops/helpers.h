@@ -1,6 +1,7 @@
 #pragma once
 #include <ATen/TensorIterator.h>
 #include <ATen/native/Resize.h>
+#include <ATen/native/IndexingUtils.h>
 #include "vulkan/vulkan_context.h"
 #include "vulkan/builders.h"
 #include "vulkan/shader.h"
@@ -40,6 +41,26 @@ inline uint64_t get_output_address(const at::Tensor& t)
     return get_tensor_address(t);
 }
 
+// broadcast the advanced-indexing tensors against each other. expand_outplace raises a plain
+// RuntimeError; the CPU's _index_put_impl_ turns a failed index broadcast into this IndexError
+// (TensorAdvancedIndexingUtils.h), with the defined tensors' shapes (None entries dropped)
+inline std::vector<at::Tensor> broadcast_index_tensors(std::vector<at::Tensor> idx)
+{
+    try {
+        return at::expand_outplace(idx);
+    } catch (const std::exception&) {
+        std::string shapes;
+        for (const at::Tensor& t : idx) {
+            if (!t.defined()) continue;
+            shapes += shapes.empty() ? "" : ", ";
+            shapes += '[';
+            for (int64_t d = 0; d < t.dim(); d++) shapes += (d ? ", " : "") + std::to_string(t.size(d));
+            shapes += ']';
+        }
+        TORCH_CHECK_INDEX(false, "shape mismatch: indexing tensors could not be broadcast together with shapes ", shapes);
+    }
+}
+
 // the device a vulkan tensor lives on: ops dispatch there, whatever the current device is
 inline DeviceContext* get_device_context(const at::Tensor& t)
 {
@@ -59,8 +80,11 @@ inline bool is_dtype_supported(const DeviceContext* device, at::ScalarType dtype
         case at::kInt: return device->support_int32;
         case at::kUInt32: return device->support_int32;
         
-        case at::kHalf: return device->support_float16;
-        case at::kBFloat16: return device->support_bfloat16;
+        // fp16/bf16 tensors run either the native kernels (16-bit arithmetic:
+        // shaderFloat16 / VK_KHR_shader_bfloat16) or the storage-dtype ones
+        // (raw 16-bit patterns, float32 compute: VK_KHR_16bit_storage)
+        case at::kHalf: return device->support_float16 || device->support_16bit_storage;
+        case at::kBFloat16: return device->support_bfloat16 || device->support_16bit_storage;
         case at::kShort: return device->support_int16;
         case at::kUInt16: return device->support_int16;
         

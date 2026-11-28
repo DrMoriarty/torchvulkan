@@ -275,23 +275,49 @@ VulkanBuffer* VulkanAllocator::allocateBuffer(DeviceContext* device, size_t size
     size_t budget = device->memoryBudget();
     size_t used = device->memoryUsage();
 
-    if (usage != MemoryUsage::DEVICE_ONLY || used + size <= budget)
+    // the budget check counts committed-but-free block space as used (VMA sub-allocates and
+    // does not return blocks to the driver), but a request that fits the largest free range
+    // inside committed blocks needs no new driver memory: worth one create attempt past it
+    bool carvable = usage == MemoryUsage::DEVICE_ONLY && device->committedFreeRange() >= size;
+    if (usage != MemoryUsage::DEVICE_ONLY || used + size <= budget || carvable)
     {
-        if (VulkanBuffer* buffer = createBuffer(device, size, usage)) return buffer;
+        if (VulkanBuffer* buffer = createBuffer(device, size, usage))
+        {
+            if (usage != MemoryUsage::DEVICE_ONLY || buffer->deviceLocal()) return buffer;
+            // VMA preferred device memory but had to serve the host-visible heap
+            // because our cache holds the VRAM: free the cache and retry before
+            // accepting the PCIe-slow fallback (long recorded chains — the
+            // bitonic sort's ping-pong — slow down enough there to trip the
+            // driver's compute-queue timeout and lose the device)
+            delete buffer;
+        }
     }
 
     if (device->releaseCachedBuffers(size, usage))
     {
-        if (VulkanBuffer* buffer = createBuffer(device, size, usage)) return buffer;
-    }
-
-    if (!VulkanContext::Instance().strictAllocationEnabled() && hostFallbackAllowed(device, size))
-    {
         if (VulkanBuffer* buffer = createBuffer(device, size, usage))
         {
-            recordHostFallback(size, device->properties.deviceName);
-            return buffer;
+            if (usage != MemoryUsage::DEVICE_ONLY || buffer->deviceLocal()) return buffer;
+            delete buffer;
         }
+    }
+
+    if (usage == MemoryUsage::DEVICE_ONLY)
+    {
+        // the host-memory fallback is only reached with an empty cache now; the
+        // budget/cap checks below apply to it as they did before
+        if (!VulkanContext::Instance().strictAllocationEnabled() && hostFallbackAllowed(device, size))
+        {
+            if (VulkanBuffer* buffer = createBuffer(device, size, usage))
+            {
+                recordHostFallback(size, device->properties.deviceName);
+                return buffer;
+            }
+        }
+    }
+    else if (VulkanBuffer* buffer = createBuffer(device, size, usage))
+    {
+        return buffer;
     }
 
     // diagnostics for the OutOfMemoryError: the failing request itself is

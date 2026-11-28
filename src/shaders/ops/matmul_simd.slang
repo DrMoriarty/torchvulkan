@@ -174,6 +174,37 @@ public struct AccumMatrix<T : ITorchVulkan> : IMatmulLoader<T.Accum>, IMatmulSto
     }
 }
 
+// a matmul B operand in the buffer dtype W, read as the accumulator type of the
+// matmul's own dtype T: a 16-bit-storage weight (W.Accum = float32, the raw
+// patterns dequantize in registers) beside fp32 activations — the mixed GEMM —
+// and the plain variants where W == T (accumFromRaw of the element is then
+// exactly toAccum())
+public struct WeightMatrix<T : ITorchVulkan, W : ITorchVulkan> : IMatmulLoader<T.Accum>
+{
+    public uint64_t address;
+    public TensorStrides strides;
+
+    public __init(uint64_t address, TensorStrides strides)
+    {
+        this.address = address;
+        this.strides = strides;
+    }
+
+    public T.Accum load(uint batch, uint row, uint col)
+    {
+        uint col_offset = (IS_ALIGNED == 1) ? col : col * strides.col;
+        W.Vec* tensor = (W.Vec*)address;
+        return castValue<W.Accum, T.Accum>(W.accumFromRaw(tensor[batch * strides.batch + row * strides.row + col_offset]));
+    }
+
+    public override uint64_t addressOf(uint batch, uint row, uint col)
+    {
+        // full strides, like StridedMatrix: the k-contiguous B path needs B's
+        // real column stride even when IS_ALIGNED lets the element loader skip it
+        return (uint64_t)(((W.Vec*)address) + batch * strides.batch + row * strides.row + col * strides.col);
+    }
+}
+
 public struct LinearEpilogue<T : ITorchVulkan, Act : IUnaryOp<T>, Bias : IMatmulLoader<T>, Pre : IPreStore<T>> : IMatmulEpilogue<T>
 {
     public T alpha;
@@ -244,7 +275,8 @@ public static const int STAGE_THREADS = WG_X_LIT * WG_Y_LIT;
 // previous block's arithmetic is done. Out-of-range elements are zero, exactly
 // like the element-wise loader's guard.
 public void stageMatmulTile<
-    TS : ITorchVulkan,
+    TSA : ITorchVulkan,
+    TSB : ITorchVulkan,
     T : __BuiltinArithmeticType & ITorchVulkan,
     let VEC : int,
     let TILE_M : int,
@@ -291,7 +323,13 @@ public void stageMatmulTile<
                     // transaction instead of VEC scalar gathers
                     if (global_col < K)
                     {
-                        loaded = *((vector<T, VEC>*)a.addressOf(batch, global_row, global_col));
+                        // the raw Vec patterns of the buffer dtype (uint16 bits
+                        // for the storage dtypes, the element itself otherwise):
+                        // a 16-bit buffer must not be read as vector<Acc> or the
+                        // wide load would reinterpret pairs of elements as one
+                        // float
+                        vector<TSA.Vec, VEC> raw = *((vector<TSA.Vec, VEC>*)a.addressOf(batch, global_row, global_col));
+                        [unroll] for (int v = 0; v < VEC; ++v) loaded[v] = castValue<TSA.Accum, T>(TSA.accumFromRaw(raw[v]));
                     }
                 }
                 else
@@ -331,10 +369,10 @@ public void stageMatmulTile<
                 uint global_col = wg_x * TILE_N + col_B;
                 if (global_row < K && global_col < N)
                 {
-                    vector<TS, VEC> raw = *((vector<TS, VEC>*)b.addressOf(batch, global_row, global_col));
+                    vector<TSB.Vec, VEC> raw = *((vector<TSB.Vec, VEC>*)b.addressOf(batch, global_row, global_col));
                     [unroll] for (int v = 0; v < VEC; ++v)
                     {
-                        loaded[v] = castValue<TS.Accum, T>(raw[v].toAccum());
+                        loaded[v] = castValue<TSB.Accum, T>(TSB.accumFromRaw(raw[v]));
                     }
                 }
             }
@@ -349,7 +387,8 @@ public void stageMatmulTile<
                     // row-major B: one wide load per thread instead of VEC gathers
                     if (global_row < K && global_col < N)
                     {
-                        loaded = *((vector<T, VEC>*)b.addressOf(batch, global_row, global_col));
+                        vector<TSB.Vec, VEC> raw = *((vector<TSB.Vec, VEC>*)b.addressOf(batch, global_row, global_col));
+                        [unroll] for (int v = 0; v < VEC; ++v) loaded[v] = castValue<TSB.Accum, T>(TSB.accumFromRaw(raw[v]));
                     }
                 }
                 else
@@ -372,7 +411,6 @@ public void stageMatmulTile<
 // stageMatmulTile. The shared-memory index arithmetic is identical to the
 // original in-loop loader, so the tile layout is unchanged.
 public void publishMatmulTile<
-    TS : ITorchVulkan,
     T : __BuiltinArithmeticType & ITorchVulkan,
     let VEC : int,
     let TILE_M : int>(
@@ -426,7 +464,8 @@ public void publishMatmulTile<
 }
 
 public void matmulTile<
-    TS : ITorchVulkan,
+    TSA : ITorchVulkan,
+    TSB : ITorchVulkan,
     T : __BuiltinArithmeticType & ITorchVulkan,
     let VEC : int,
     let TILE_M : int,
@@ -473,18 +512,18 @@ public void matmulTile<
 
     // prologue: the first k block's loads are in flight while the loop publishes
     // them, so the loop body can stage the next block before computing this one
-    stageMatmulTile<TS, T, VEC, TILE_M, A, B>(
+    stageMatmulTile<TSA, TSB, T, VEC, TILE_M, A, B>(
         thread_idx, threads, wg.y, wg.x, 0, batch, a, b, M, N, K, stageA, stageB);
 
     for (uint k_block = 0; k_block < K; k_block += TILE_K)
     {
         // publish the block staged by the previous iteration (or the prologue)
-        publishMatmulTile<TS, T, VEC, TILE_M>(thread_idx, threads, smemA, smemB, stageA, stageB);
+        publishMatmulTile<T, VEC, TILE_M>(thread_idx, threads, smemA, smemB, stageA, stageB);
         GroupMemoryBarrierWithGroupSync();
 
         // issue the next block's global loads before the arithmetic: their DRAM
         // latency overlaps this tile's multiply-accumulate instead of stalling it
-        stageMatmulTile<TS, T, VEC, TILE_M, A, B>(
+        stageMatmulTile<TSA, TSB, T, VEC, TILE_M, A, B>(
             thread_idx, threads, wg.y, wg.x, k_block + TILE_K, batch, a, b, M, N, K, stageA, stageB);
 
         // compute the matmul for this tile
@@ -554,7 +593,7 @@ public void matmulTile<
 
 [shader("compute")]
 [numthreads(WG_x, WG_y, 1)]
-void matmul_simd_main<T : ITorchVulkan, let VEC : int, let TILE_M : int>(
+void matmul_simd_main<T : ITorchVulkan, W : ITorchVulkan, let VEC : int, let TILE_M : int>(
     uint3 li : SV_GroupThreadID,
     uint3 wg : SV_GroupID,
     uniform MatmulPushConstants<T.Accum> pcs)
@@ -566,12 +605,14 @@ void matmul_simd_main<T : ITorchVulkan, let VEC : int, let TILE_M : int>(
     static groupshared vector<Acc, VEC> smemB[TILE_K * (TILE_N / VEC + 1)];
 
     AccumMatrix<T> a = AccumMatrix<T>(pcs.tensor_a, pcs.strides_A);
-    AccumMatrix<T> b = AccumMatrix<T>(pcs.tensor_b, pcs.strides_B);
+    // the B operand keeps its own buffer dtype: the plain variants pass W == T,
+    // the mixed GEMM a 16-bit-storage weight beside fp32 activations
+    WeightMatrix<T, W> b = WeightMatrix<T, W>(pcs.tensor_b, pcs.strides_B);
     AccumMatrix<T> bias = AccumMatrix<T>(pcs.tensor_bias, pcs.strides_bias);
     AccumMatrix<T> out = AccumMatrix<T>(pcs.tensor_out, pcs.strides_C);
     AccumMatrix<T> pre = AccumMatrix<T>(pcs.tensor_pre, pcs.strides_C);
     Epilogue epilogue = Epilogue(pcs.alpha, pcs.beta, bias, pre);
 
-    matmulTile<T, Acc, VEC, TILE_M, AccumMatrix<T>, AccumMatrix<T>, Epilogue, AccumMatrix<T>>(
+    matmulTile<T, W, Acc, VEC, TILE_M, AccumMatrix<T>, WeightMatrix<T, W>, Epilogue, AccumMatrix<T>>(
         li, wg, wg.z, smemA, smemB, a, b, epilogue, out, pcs.M, pcs.N, pcs.K);
 }

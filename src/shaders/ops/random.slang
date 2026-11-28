@@ -127,8 +127,21 @@ public struct RandomIntOp<T : IRandomDtype> : IRandomOp<T>
         uint64_t from = pcs.param0;
         uint64_t range = pcs.param1;
         if (range == 0) return castValue<int64_t, T>(int64_t(stream.nextUint64()));
-        if (range >= (uint64_t(1) << 32)) return castValue<int64_t, T>(int64_t(from + stream.nextUint64() % range));
-        return castValue<int64_t, T>(int64_t(from + uint64_t(stream.nextUint() % uint(range))));
+        // a plain % leaves the first (2^width mod range) residues one extra hit;
+        // for a range like 0.75 * 2^32 that doubles whole histogram bins, so
+        // draw with rejection: it costs an extra draw only with probability
+        // (2^width mod range) / 2^width, effectively never
+        if (range >= (uint64_t(1) << 32))
+        {
+            uint64_t threshold = (uint64_t(0) - range) % range;
+            uint64_t r = stream.nextUint64();
+            while (r < threshold) r = stream.nextUint64();
+            return castValue<int64_t, T>(int64_t(from + r % range));
+        }
+        uint threshold32 = (uint(0) - uint(range)) % uint(range);
+        uint r32 = stream.nextUint();
+        while (r32 < threshold32) r32 = stream.nextUint();
+        return castValue<int64_t, T>(int64_t(from + uint64_t(r32 % uint(range))));
     }
 }
 

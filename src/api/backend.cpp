@@ -7,6 +7,7 @@
 #include "vulkan/generator.h"
 #include "vulkan/shader.h"
 #include "api/ops/fusion.h"
+#include "api/ops/helpers.h"
 
 PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {
     m.doc() = "torchvulkan backend";
@@ -67,8 +68,11 @@ PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {
     m.def("_amp_supported_dtypes", [](int64_t device_index) {
         DeviceContext* device = VulkanContext::Instance().GetDeviceContext(static_cast<c10::DeviceIndex>(device_index));
         std::vector<py::object> dtypes;
-        if (device->support_float16) dtypes.push_back(py::reinterpret_borrow<py::object>(reinterpret_cast<PyObject*>(torch::getTHPDtype(at::kHalf))));
-        if (device->support_bfloat16) dtypes.push_back(py::reinterpret_borrow<py::object>(reinterpret_cast<PyObject*>(torch::getTHPDtype(at::kBFloat16))));
+        // the 16-bit float dtypes run either the native fp16/bf16 kernels or
+        // the storage ones (16-bit storage, float32 compute) — autocast may
+        // emit them when either path exists
+        if (is_dtype_supported(device, at::kHalf)) dtypes.push_back(py::reinterpret_borrow<py::object>(reinterpret_cast<PyObject*>(torch::getTHPDtype(at::kHalf))));
+        if (is_dtype_supported(device, at::kBFloat16)) dtypes.push_back(py::reinterpret_borrow<py::object>(reinterpret_cast<PyObject*>(torch::getTHPDtype(at::kBFloat16))));
         return dtypes;
     });
 
@@ -155,6 +159,9 @@ PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {
         info["has_int64"] = device->support_int64;
         info["has_fp16"] = device->support_float16;
         info["has_bf16"] = device->support_bfloat16;
+        // VK_KHR_16bit_storage: fp16/bf16 tensors run as raw patterns with
+        // float32 compute even when the 16-bit arithmetic above is missing
+        info["has_16bit_storage"] = device->support_16bit_storage;
         info["has_int16"] = device->support_int16;
         info["has_int8"] = device->support_int8;
         return info;

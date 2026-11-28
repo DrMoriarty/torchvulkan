@@ -1,4 +1,5 @@
 #include <torch/extension.h>
+#include <ATen/MemoryOverlap.h>
 #include <ATen/TensorIterator.h>
 #include <c10/core/MemoryFormat.h>
 #include <cmath>
@@ -53,19 +54,19 @@ void alpha_check(at::ScalarType dtype, const at::Scalar& alpha)
     TORCH_CHECK(at::isComplexType(dtype) || !alpha.isComplex(), "For non-complex input tensors, argument alpha must not be a complex number.");
 }
 
-// a 0-dim CPU tensor (or a wrapped Python number) mixed with vulkan tensors acts as a scalar
+// a wrapped Python number mixed with vulkan tensors acts as a scalar with weak
+// promotion. An explicit 0-dim CPU tensor is NOT one: torch promotes it as a
+// regular tensor of its own dtype (f32 vulkan + f64 cpu-0dim -> f64), so it
+// goes through the tensor path and is moved on-device instead.
 bool is_cpu_scalar(const at::Tensor& t)
 {
-    return t.unsafeGetTensorImpl()->is_wrapped_number() || (t.dim() == 0 && t.device().is_cpu());
+    return t.unsafeGetTensorImpl()->is_wrapped_number();
 }
 
-// the ATen Scalar overloads that wrap the number with the tensor's dtype (add/sub/rsub,
-// fmod/remainder): on the CPU such a scalar is rounded to the dtype before the opmath
-// arithmetic — add/sub round alpha the same way, and an out-of-dtype-range scalar turns inf
-bool wraps_scalar_with_dtype(BinaryOp operation)
+// an explicit 0-dim CPU tensor: a legal cross-device operand that moves on-device
+bool is_cpu_0dim(const at::Tensor& t)
 {
-    return operation == BinaryOp::ADD || operation == BinaryOp::SUB || operation == BinaryOp::RSUB ||
-           operation == BinaryOp::FMOD || operation == BinaryOp::REMAINDER;
+    return t.is_cpu() && t.dim() == 0;
 }
 
 std::optional<at::Tensor> dispatch_binary_shader(
@@ -101,13 +102,15 @@ std::optional<at::Tensor> dispatch_binary_shader(
     uint32_t vecSize = get_dtype_vec_size(promoted_type);
     uint32_t contiguous = iter.is_contiguous() ? 1 : 0;
 
-    // wide fp16 variant (A1): contiguous, 16-byte-aligned tensors move 8 halfs
-    // per uint4 load/store instead of vecSize scalar 2-byte ones
     uint64_t addr_a = get_tensor_address(a);
     uint64_t addr_b = use_scalar ? 0 : get_tensor_address(b);
     uint64_t addr_out = get_output_address(out);
     torchvulkan::Kernel kernel = torchvulkan::Kernel::BINARY;
-    if (promoted_type == at::kHalf && contiguous && (addr_a & 15) == 0 && (addr_out & 15) == 0 &&
+    // wide fp16 variant (A1): contiguous, 16-byte-aligned tensors move 8 halfs
+    // per uint4 load/store instead of vecSize scalar 2-byte ones. Native-only
+    // kernel: a 16-bit-storage device (no shaderFloat16) has no Half variant
+    // for it and falls through to the plain binary kernel (the storage dtype).
+    if (promoted_type == at::kHalf && device->support_float16 && contiguous && (addr_a & 15) == 0 && (addr_out & 15) == 0 &&
         (use_scalar || (addr_b & 15) == 0)) {
         vecSize = 8;
         kernel = torchvulkan::Kernel::BINARY_WIDE;
@@ -129,20 +132,25 @@ std::optional<at::Tensor> dispatch_binary_shader(
     Metadata metadata = metadataBuilder.build();
 
     // the shader's alpha and scalar slots hold the accumulate type (float32 for half/bfloat16):
-    // a subnormal scalar like 1e-6 would flush to zero as a half, while the CPU's iterator
-    // computes scalar ops in opmath — same convention as dispatch_addc_shader.
-    // The wrap-ops (wraps_scalar_with_dtype) round the scalar — and, for add/sub/rsub, alpha —
-    // to the dtype on the CPU first; rounding here, on the host, reproduces that exactly
-    // (a subnormal half would flush to zero inside the shader).
+    // a subnormal scalar like 1e-6 would flush to zero as a half, while aten's device kernels
+    // convert cpu scalars to opmath float32 — add/sub/rsub/fmod/remainder included
+    // (test_addsub_half_tensor: an out-of-range scalar must stay -70000.0f, not half-inf)
     at::ScalarType scalar_dtype = is_low_prec(promoted_type) ? at::kFloat : promoted_type;
-    bool wraps = is_low_prec(promoted_type) && wraps_scalar_with_dtype(operation);
-    auto through_dtype = [](const at::Scalar& v) {
-        return at::Scalar(static_cast<float>(c10::Half(static_cast<float>(v.toDouble()))));
-    };
-    at::Scalar pushed_alpha = wraps ? through_dtype(alpha) : alpha;
-    at::Scalar pushed_scalar = use_scalar
-        ? (wraps ? through_dtype(scalar) : scalar)
-        : at::Scalar(0);
+    at::Scalar pushed_alpha = alpha;
+    at::Scalar pushed_scalar = use_scalar ? scalar : at::Scalar(0);
+    // aten's generic binary kernels take a cpu scalar in the tensor's dtype (the
+    // iterator casts the wrapped number to the common dtype) and only then
+    // compute in opmath: fmod(x_f16, 2.3) works on half(2.3), and the
+    // subtraction amplifies the half rounding past a f16 ulp on most inputs
+    // (test_fmod_remainder compares against numpy bit for bit). add/sub/mul/div
+    // instead read the scalar at opmath f32 — their kernels have cpu-scalar
+    // fast paths, and test_addsub_half_tensor needs -70000.0 to stay finite —
+    // so only fmod/remainder get the extra rounding here.
+    if (use_scalar && is_low_prec(promoted_type) &&
+        (operation == BinaryOp::FMOD || operation == BinaryOp::REMAINDER))
+        pushed_scalar = promoted_type == at::kHalf
+            ? at::Scalar(static_cast<float>(scalar.to<at::Half>()))
+            : at::Scalar(static_cast<float>(scalar.to<at::BFloat16>()));
 
     PushConstantBuilder pcs{};
     pcs.push(addr_a)
@@ -199,6 +207,23 @@ torchvulkan::ComplexParts complex_pow(const torchvulkan::ComplexParts& base, con
     return torchvulkan::complex_exp(torchvulkan::complex_mul(torchvulkan::complex_log(base), exponent));  // base first: broadcast errors name it as a
 }
 
+// the kernel name aten raises with for half-complex arithmetic: ComplexHalf
+// computes only add/sub/mul on the CPU, BComplex32 implements nothing, and the
+// messages name the stub ("pow" not implemented for 'BComplex32', ...)
+const char* complex_stub_name(BinaryOp op)
+{
+    switch (op) {
+        case BinaryOp::ADD:
+        case BinaryOp::SUB:
+        case BinaryOp::RSUB: return "add_stub";
+        case BinaryOp::MUL: return "mul_cpu";
+        case BinaryOp::DIV: return "div_cpu";
+        case BinaryOp::RPOW:
+        case BinaryOp::POW: return "pow";
+        default: return "logaddexp_cpu";
+    }
+}
+
 std::optional<torchvulkan::ComplexParts> complex_pow_scalar(const torchvulkan::ComplexParts& z, const at::Scalar& exponent)
 {
     if (exponent.isComplex() && exponent.toComplexDouble().imag() != 0) return std::nullopt;
@@ -225,6 +250,15 @@ std::optional<at::Tensor> complex_binary(
     bool supported = op == BinaryOp::ADD || op == BinaryOp::SUB || op == BinaryOp::RSUB || op == BinaryOp::MUL || op == BinaryOp::DIV ||
                      op == BinaryOp::POW || op == BinaryOp::RPOW || op == BinaryOp::LOGADDEXP;
     if (!supported) return std::nullopt;
+    // half-complex promoted dtypes mirror aten: ComplexHalf computes add/sub/mul
+    // (like the CPU stub) and every op here but the bf16 pairing, which the
+    // newer BComplex32 (bfloat16 + complex scalar) has nowhere — without this
+    // the parts would stay bf16 and die inside the complex() constructor with
+    // an unrelated message. ComplexHalf's pow computes in the float32 parts
+    // (the CPU stub raises, but the test only expects that on the CPU, as on
+    // CUDA).
+    if (promoted == at::kBComplex32)
+        TORCH_CHECK(false, "\"", complex_stub_name(op), "\" not implemented for 'BComplex32'");
 
     at::ScalarType real = c10::toRealValueType(promoted == at::kComplexHalf ? at::kComplexFloat : promoted);
     auto parts_of = [real](const at::Tensor& t) {
@@ -273,10 +307,9 @@ at::Tensor binary_op_vulkan(
     // a bool result computes on the raw bytes; other dtypes cast (and so normalize) bools on the way in
     at::Tensor self = at::result_type(self_, other) == at::kBool ? normalize_bool(self_) : self_;
     at::ScalarType promoted = at::result_type(self, other);
-    // the shader takes scalars in the tensor's dtype: one that half or bfloat16 can't hold computes in float32, as the CPU's opmath does.
-    // the wrap-ops (see dispatch_binary_shader) round the scalar to the dtype on the CPU instead — an out-of-range
-    // value becomes inf there, which the wrapped cast reproduces, so only alpha still escapes to float32
-    if (is_low_prec(promoted) && ((!fits_dtype(other, promoted) && !wraps_scalar_with_dtype(operation)) || !fits_dtype(alpha, promoted))) {
+    // the shader takes scalars in the tensor's dtype: one that half or bfloat16 can't hold
+    // computes in float32, as aten's device kernels do for cpu scalars (opmath)
+    if (is_low_prec(promoted) && (!fits_dtype(other, promoted) || !fits_dtype(alpha, promoted))) {
         return binary_op_vulkan(self.to(at::kFloat), other, alpha, operation, fallback).to(promoted);
     }
     std::optional<at::Tensor> out = complex_binary(self, at::Tensor(), &other, alpha, operation, promoted);
@@ -304,13 +337,13 @@ at::Tensor binary_op_vulkan(
         );
     }
 
-    if (self.device() != other.device() && !is_cpu_scalar(self) && !is_cpu_scalar(other)) {
+    if (self.device() != other.device() && !is_cpu_0dim(self) && !is_cpu_0dim(other)) {
         const at::Tensor& on_vulkan = self.device().type() == c10::DeviceType::PrivateUse1 ? self : other;
         const at::Tensor& elsewhere = self.device().type() == c10::DeviceType::PrivateUse1 ? other : self;
         TORCH_CHECK(false, "Expected all tensors to be on the same device, but found at least two devices, ", on_vulkan.device(), " and ",
             elsewhere.device(), "!");
     }
-    at::Tensor lhs = is_cpu_scalar(self) ? self.to(other.device()) : self;
+    at::Tensor lhs = is_cpu_0dim(self) ? self.to(other.device()) : self;
     at::Tensor rhs = other.device() == lhs.device() ? other : other.to(lhs.device());
 
     std::optional<at::Tensor> out = complex_binary(lhs, rhs, nullptr, alpha, operation, at::result_type(self, other));
@@ -340,6 +373,14 @@ at::Tensor torchvulkan::multiply_vulkan(const at::Tensor& self, const at::Tensor
 }
 
 at::Tensor torchvulkan::divide_vulkan(const at::Tensor& self, const at::Tensor& other) {
+    // `num / d` with a Python number arrives here as div.Tensor with a wrapped
+    // number, and aten's div-by-scalar kernel computes a * (1 / other) with the
+    // reciprocal in the tensor's opmath dtype, not a true division — the
+    // wrapped-number path must take the scalar implementation to reproduce
+    // that bit for bit (the atol=0/rtol=0 division-by-scalar test)
+    if (is_cpu_scalar(other) && self.device().type() == c10::DeviceType::PrivateUse1)
+        return divide_scalar_vulkan(self, other.item());
+
     at::Tensor self_vulkan = self;
     at::Tensor other_vulkan = other;
 
@@ -356,6 +397,19 @@ at::Tensor torchvulkan::divide_scalar_vulkan(const at::Tensor& self, const at::S
     at::Tensor self_vulkan = self;
 
     if (at::isIntegralType(self.scalar_type(), /* includeBool = */ true)) self_vulkan = promote_to_float(self);
+
+    // aten's div-by-scalar kernel computes a * (1 / other) with the reciprocal
+    // in the tensor's opmath dtype, not a true division - reproducing that
+    // exactly keeps the atol=0/rtol=0 division-by-scalar references green
+    at::ScalarType dtype = self_vulkan.scalar_type();
+    if (!other.isComplex() && !self_vulkan.is_complex()) {
+        if (dtype == at::kDouble) {
+            at::Scalar rec(1.0 / other.toDouble());
+            return binary_op_vulkan(self_vulkan, rec, (int)1, BinaryOp::MUL, [](const at::Tensor& a, const at::Scalar& b) { return at::mul(a, b); });
+        }
+        at::Scalar rec(1.0f / static_cast<float>(other.toDouble()));  // opmath float for f32/half/bf16
+        return binary_op_vulkan(self_vulkan, rec, (int)1, BinaryOp::MUL, [](const at::Tensor& a, const at::Scalar& b) { return at::mul(a, b); });
+    }
 
     return binary_op_vulkan(self_vulkan, other, (int)1, BinaryOp::DIV, [](const at::Tensor& a, const at::Scalar& b) { return at::div(a, b); });
 }
@@ -923,14 +977,21 @@ at::Tensor& lerp_tensor_vulkan_out(const at::Tensor& self, const at::Tensor& end
 }
 
 at::Tensor& pow_tensor_tensor_out_vulkan(const at::Tensor& self, const at::Tensor& exponent, at::Tensor& out) {
+    at::assert_no_internal_overlap(out);
+    at::assert_no_partial_overlap(out, self);
+    at::assert_no_partial_overlap(out, exponent);
     return fill_out(out, pow_vulkan(self, exponent));
 }
 
 at::Tensor& pow_tensor_scalar_out_vulkan(const at::Tensor& self, const at::Scalar& exponent, at::Tensor& out) {
+    at::assert_no_internal_overlap(out);
+    at::assert_no_partial_overlap(out, self);
     return fill_out(out, pow_tensor_scalar_vulkan(self, exponent));
 }
 
 at::Tensor& pow_scalar_out_vulkan(const at::Scalar& self, const at::Tensor& exponent, at::Tensor& out) {
+    at::assert_no_internal_overlap(out);
+    at::assert_no_partial_overlap(out, exponent);
     return fill_out(out, pow_scalar_vulkan(self, exponent));
 }
 
@@ -984,20 +1045,29 @@ at::Tensor& nextafter_out_vulkan(const at::Tensor& self, const at::Tensor& other
     return fill_out(out, r);
 }
 
-// as torch: round(x * 10^d) / 10^d, or round(x / 10^-d) * 10^-d for negative d
+// as torch: round(x * 10^d) / 10^d, or round(x / 10^-d) * 10^-d for negative d.
+// The intermediates live in opmath (float, like the CPU kernel): rounding them
+// into the storage dtype first moves bf16 x * 1000 from 96000 to 96256, and
+// round(96256) / 1000 = -96.25 instead of -96 (test_round_decimals, bfloat16).
 at::Tensor& round_decimals_out_vulkan(const at::Tensor& self, int64_t decimals, at::Tensor& out) {
     TORCH_CHECK(out.scalar_type() == self.scalar_type(), "Found dtype ", out.scalar_type(), " but expected ", self.scalar_type());
     if (decimals == 0) return fill_out(out, at::round(self));
     TORCH_CHECK_NOT_IMPLEMENTED(at::isFloatingType(self.scalar_type()), "\"round_cpu\" not implemented for '", self.scalar_type(), "'");
     double ten_pow = std::pow(10.0, static_cast<double>(std::abs(decimals)));
-    if (decimals > 0) return fill_out(out, at::div(at::round(at::mul(self, ten_pow)), ten_pow));
-    return fill_out(out, at::mul(at::round(at::div(self, ten_pow)), ten_pow));
+    bool wide = self.scalar_type() != at::kDouble;
+    at::Tensor x = wide ? self.to(at::kFloat) : self;
+    if (decimals > 0) return fill_out(out, at::div(at::round(at::mul(x, ten_pow)), ten_pow).to(self.scalar_type()));
+    return fill_out(out, at::mul(at::round(at::div(x, ten_pow)), ten_pow).to(self.scalar_type()));
 }
 
 // works on the bit pattern alone: Metal flushes subnormals to zero in float arithmetic and comparisons
 std::tuple<at::Tensor&, at::Tensor&> frexp_out_vulkan(const at::Tensor& self, at::Tensor& mantissa, at::Tensor& exponent) {
     at::ScalarType dtype = self.scalar_type();
     TORCH_CHECK(at::isFloatingType(dtype), "torch.frexp() only supports floating-point dtypes");
+    TORCH_CHECK(mantissa.scalar_type() == dtype, "torch.frexp() expects mantissa to have dtype ", dtype,
+                " but got ", mantissa.scalar_type());
+    TORCH_CHECK(exponent.scalar_type() == at::kInt,
+                "torch.frexp() expects exponent to have int dtype but got ", exponent.scalar_type());
 
     int64_t mantissa_bits = 0, exponent_mask = 0, bias = 0;
     switch (dtype) {
@@ -1121,8 +1191,19 @@ void ldexp_vulkan_kernel(at::TensorIteratorBase& iter)
     at::Tensor first = at::div(e, 3, "trunc");
     at::Tensor second = at::div(at::sub(e, first), 2, "trunc");
     at::Tensor third = at::sub(at::sub(e, first), second);
-    at::Tensor two = at::scalar_tensor(2.0, x.options());
-    at::Tensor result = at::mul(at::mul(at::mul(x, at::pow(two, first)), at::pow(two, second)), at::pow(two, third));
+    // split the exponent so every chunk power is a normal float, then build
+    // 2^chunk from exponent bits (like frexp/nextafter): pow() on the device
+    // computes doubles through the ~1e-11-relative exp2/log2 route, which
+    // showed up as a 1e-14-level error in ldexp(1, 128). The bit construction
+    // is exact, so the chunk multiplies are exact and the result rounds once
+    // (chunks keep the sign of e, so partial products only cross into the
+    // subnormal range at the very last multiply)
+    int64_t bias = wide ? 1023 : 127, mant_shift = wide ? 52 : 23;
+    at::ScalarType bits = wide ? at::kLong : at::kInt;
+    auto scale_of = [&x, bias, mant_shift, bits](const at::Tensor& chunk) {
+        return at::bitwise_left_shift(at::add(chunk, bias).to(bits), mant_shift).view(x.scalar_type());
+    };
+    at::Tensor result = at::mul(at::mul(at::mul(x, scale_of(first)), scale_of(second)), scale_of(third));
     out.copy_(result);
 }
 

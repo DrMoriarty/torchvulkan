@@ -96,6 +96,9 @@ public extension double : IRandomDtype { public typealias Real = double; }
 public extension float : IRandomDtype { public typealias Real = float; }
 public extension half : IRandomDtype { public typealias Real = float; }
 public extension BFloat16 : IRandomDtype { public typealias Real = float; }
+// the storage dtypes sample through float32 like their builtin counterparts
+public extension HalfStorage : IRandomDtype { public typealias Real = float; }
+public extension BFloat16Storage : IRandomDtype { public typealias Real = float; }
 
 public struct RandomStream<R : __BuiltinFloatingPointType & IRandomReal>
 {

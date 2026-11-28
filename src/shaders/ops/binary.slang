@@ -229,8 +229,10 @@ public void baseBinaryKernel<T : ITorchVulkan, Op : IBinaryOp<T>, let VEC_SIZE :
 {
     uint idx = flat_thread(gi, WG_x);
 
-    // the tensor-tensor arithmetic stays in T: alpha converts back to the exact
-    // value a T-typed push constant would have carried
+    // the tensor-tensor arithmetic stays in T for the alpha-free ops (exact for
+    // add/sub/mul on half — a fp16 op rounds the same exact value as the f32
+    // opmath round trip); alpha-carrying and scalar ops route through
+    // scalarEval above, at the accumulate type
     T alpha_t = T.fromAccum(alpha);
 
     if (IS_CONTIG != 0)
@@ -276,8 +278,11 @@ public void baseBinaryKernel<T : ITorchVulkan, Op : IBinaryOp<T>, let VEC_SIZE :
                 for (int k = 0; k < VEC_SIZE; k++)
                 {
                     // threshold_backward's alpha (the threshold) must keep its float32 bits
-                    // even in the tensor-tensor path, so it computes at the accumulate type
-                    T r = (USE_SCALAR != 0 || OP_TYPE == 10)
+                    // even in the tensor-tensor path, so it computes at the accumulate type;
+                    // an alpha add/sub must too: aten computes a + alpha*b in opmath
+                    // float32 and rounds once (a T-typed alpha*b overflows at the
+                    // multiply — test_addsub_half_tensor: 60000 - 60000*2 stays -60000)
+                    T r = (USE_SCALAR != 0 || OP_TYPE == 10 || HAS_ALPHA != 0)
                         ? T.fromAccum(scalarEval<T>(OP_TYPE, va[k].toAccum(), USE_SCALAR != 0 ? scalar_value : vb[k].toAccum(), alpha))
                         : Op.eval(va[k], vb[k], alpha_t);
                     uint bits = f32tof16(castValue<T, float>(r));
@@ -293,7 +298,7 @@ public void baseBinaryKernel<T : ITorchVulkan, Op : IBinaryOp<T>, let VEC_SIZE :
                 T* tensor_out = (T*)address_out;
                 for (uint i = 0; i < remainder; i++)
                 {
-                    if (USE_SCALAR != 0 || OP_TYPE == 10)
+                    if (USE_SCALAR != 0 || OP_TYPE == 10 || HAS_ALPHA != 0)
                         tensor_out[base + i] = T.fromAccum(scalarEval<T>(OP_TYPE, tensor_a[base + i].toAccum(), USE_SCALAR != 0 ? scalar_value : ((T*)address_b)[base + i].toAccum(), alpha));
                     else
                         tensor_out[base + i] = Op.eval(tensor_a[base + i], ((T*)address_b)[base + i], alpha_t);
@@ -309,7 +314,7 @@ public void baseBinaryKernel<T : ITorchVulkan, Op : IBinaryOp<T>, let VEC_SIZE :
         [ForceUnroll] for (int k = 0; k < VEC_SIZE; k++) va[k] = tensor_a[idx * VEC_SIZE + k];
 
         T res[VEC_SIZE];
-        if (USE_SCALAR != 0 || OP_TYPE == 10)
+        if (USE_SCALAR != 0 || OP_TYPE == 10 || HAS_ALPHA != 0)
         {
             T vb[VEC_SIZE] = {};
             if (USE_SCALAR == 0)
@@ -360,7 +365,7 @@ public void baseBinaryKernel<T : ITorchVulkan, Op : IBinaryOp<T>, let VEC_SIZE :
     }
 
     T v1 = tensor_a[idx_a];
-    if (USE_SCALAR != 0 || OP_TYPE == 10)
+    if (USE_SCALAR != 0 || OP_TYPE == 10 || HAS_ALPHA != 0)
     {
         T.Accum v2 = scalar_value;
         if (USE_SCALAR == 0)

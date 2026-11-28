@@ -64,7 +64,11 @@ T gcd<T : __BuiltinIntegerType>(T a_in, T b_in)
 T lcm<T : __BuiltinIntegerType>(T a, T b)
 {
     T g = gcd(a, b);
-    return (g == T(0)) ? T(0) : absInteger(a / g * b);
+    if (g == T(0)) return T(0);
+    // abs the operands, not the product: the true lcm is non-negative, but the
+    // narrow product may overflow and wrap to a negative bit pattern — numpy
+    // and aten keep that wrapped sign (cpu torch lcm on int16 agrees)
+    return absInteger(a) / g * absInteger(b);
 }
 
 // must match IntegerBinaryOp in bitwise.cpp

@@ -153,7 +153,7 @@ bool sdpa_shape_ok(const at::Tensor& q, const at::Tensor& k, const at::Tensor& v
     // непрерывных входов
     if (q.numel() == 0 || k.numel() == 0 || v.numel() == 0) return false;
     DeviceContext* device = get_device_context(q);
-    if (q.scalar_type() == at::kHalf && !device->support_float16) return false;
+    if (!is_dtype_supported(device, q.scalar_type())) return false;
     // everything the kernels index must fit 31-bit element counts (probs is the
     // largest buffer)
     const int64_t b = q.size(0);

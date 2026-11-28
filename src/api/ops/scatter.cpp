@@ -92,6 +92,20 @@ bool is_copy(ScatterMode mode)
     return mode == ScatterMode::DIRECT || mode == ScatterMode::LAST;
 }
 
+// view a tensor as a same-total-size dtype for the scatter kernels: torch's
+// view(ScalarType) needs stride(-1) == 1 when the element size changes, and a
+// single-element tensor keeps whatever stride an expand gave it (a scalar
+// value broadcast to one index keeps stride 0 through .contiguous())
+at::Tensor flattened_kernel_view(const at::Tensor& t, at::ScalarType dst)
+{
+    at::Tensor flat = t.reshape({-1});
+    if (c10::elementSize(flat.scalar_type()) != c10::elementSize(dst) && flat.numel() > 0 && flat.stride(0) != 1)
+        // at::empty, not empty_like: a single-element tensor counts as dense, so
+        // empty_like preserves the stride-0 an expand left behind
+        flat = at::empty(flat.sizes(), flat.options()).copy_(flat);
+    return flat.view(dst);
+}
+
 // bfloat16 reductions run in float32: MoltenVK can't build its constants
 at::ScalarType scatter_kernel_dtype(const at::Tensor& self, ScatterMode mode)
 {
@@ -114,9 +128,11 @@ at::Tensor as_kernel_dtype(const at::Tensor& t, at::ScalarType kernel, ScatterMo
     return is_copy(mode) ? t.view(kernel) : t.to(kernel);
 }
 
-// in_place writes into a contiguous self of the kernel's dtype: the kernel touches only the keyed elements
+// in_place writes into a contiguous self of the kernel's dtype: the kernel touches only the keyed elements.
+// force_round_bf16: a caller whose accumulator is already the kernel dtype of a bf16 self (the chunked
+// scatters) re-asserts the per-add bf16 rounding the non-chunked path would derive from self's dtype
 at::Tensor scatter_into(const at::Tensor& self, const at::Tensor& keys, const at::Tensor& src, ScatterMode mode, bool include_self,
-                        bool in_place = false)
+                        bool in_place = false, bool force_round_bf16 = false)
 {
     at::ScalarType dtype = self.scalar_type();
     // complex sums and means are linear: each of the real and imaginary planes on its own
@@ -153,10 +169,10 @@ at::Tensor scatter_into(const at::Tensor& self, const at::Tensor& keys, const at
     }
     // a 16-byte element (complex128) copies as its two 8-byte halves: keys 2k and 2k + 1
     if (is_copy(mode) && c10::elementSize(dtype) == 16) {
-        at::Tensor halves = self.contiguous().reshape({-1}).view(at::kLong);
+        at::Tensor halves = flattened_kernel_view(self.contiguous(), at::kLong);
         at::Tensor k = keys.reshape({-1}).to(at::kLong);
         at::Tensor pair_keys = at::stack({at::mul(k, 2), at::add(at::mul(k, 2), 1)}, 1).reshape({-1});
-        at::Tensor pair_values = src.to(dtype).contiguous().reshape({-1}).view(at::kLong);
+        at::Tensor pair_values = flattened_kernel_view(src.to(dtype), at::kLong);
         at::Tensor result = scatter_into(halves, pair_keys, pair_values, mode, include_self, in_place && self.is_contiguous());
         if (in_place && self.is_contiguous()) return self;
         return result.view(dtype).view(self.sizes());
@@ -168,7 +184,7 @@ at::Tensor scatter_into(const at::Tensor& self, const at::Tensor& keys, const at
     at::Tensor flat_keys = keys.reshape({-1}).to(at::kLong).contiguous();
     at::Tensor values = as_kernel_dtype(src.to(dtype).reshape({-1}).contiguous(), kernel, mode);
     if (flat_keys.numel() > 0) {
-        bool round_bf16 = dtype == at::kBFloat16 && kernel == at::kFloat;
+        bool round_bf16 = force_round_bf16 || (dtype == at::kBFloat16 && kernel == at::kFloat);
         if (mode == ScatterMode::DIRECT) {
             dispatch_scatter_shader(result, base, values, flat_keys, at::Tensor(), mode, include_self);
         } else {
@@ -211,6 +227,50 @@ at::Tensor wrap_negative(const at::Tensor& index, int64_t size)
     return at::where(at::lt(index, 0), at::add(index, size), index);
 }
 
+// a large scatter in slices along another dim: an int64 key per element and its sort would take ~24 bytes each.
+// The slices hit disjoint outputs (an output's key holds that dim's coordinate), so every mode composes exactly.
+// `index` and `values` are views of the same shape, `dim` is the scattered dimension.
+at::Tensor chunked_scatter_into(const at::Tensor& self, int64_t dim, const at::Tensor& index, const at::Tensor& values,
+                                ScatterMode mode, bool include_self, bool write_self)
+{
+    constexpr int64_t chunk = int64_t(1) << 25;
+    // bound a slice by the free VRAM too: the sort's two key and two position buffers plus the key list and the
+    // value slice take ~96 bytes per key
+    int64_t keys_per_slice = chunk;
+    size_t free = get_device_context(self)->memoryFree();
+    if (free / 96 < static_cast<size_t>(chunk)) keys_per_slice = static_cast<int64_t>(free / 96);
+
+    int64_t split = -1;
+    for (int64_t d = 0; d < index.dim(); d++) {
+        if (d != dim && index.size(d) > 1 && (split < 0 || index.size(d) > index.size(split))) split = d;
+    }
+    if (index.numel() <= keys_per_slice || split < 0) {
+        return scatter_into(self, scatter_keys(index, dim, self.sizes()), values.contiguous(), mode, include_self, write_self);
+    }
+
+    at::ScalarType dtype = self.scalar_type();
+    at::ScalarType kernel = scatter_kernel_dtype(self, mode);
+    // sums in a dtype the kernels don't accumulate in (bf16) go through one kernel-dtype copy: the slices
+    // accumulate into it in place, so a single conversion each way replaces a re-conversion per slice
+    bool accumulate_kernel = !is_copy(mode) && kernel != dtype && !self.is_complex();
+    at::Tensor acc = accumulate_kernel ? as_kernel_dtype(self.contiguous(), kernel, mode)
+                                       : write_self ? self.contiguous() : self.contiguous().clone();
+    int64_t per = std::max<int64_t>(1, keys_per_slice / (index.numel() / index.size(split)));
+    int64_t split_stride = c10::contiguous_strides(self.sizes())[split];
+    for (int64_t start = 0; start < index.size(split); start += per) {
+        int64_t length = std::min(per, index.size(split) - start);
+        at::Tensor keys = at::add(scatter_keys(index.narrow(split, start, length), dim, self.sizes()), start * split_stride);
+        acc = scatter_into(acc, keys, values.narrow(split, start, length).contiguous(), mode, include_self, /*in_place=*/true);
+        // submitted per slice: one command buffer holding every slice's keys and sort exceeds Metal's working set
+        get_device_context(acc)->flush();
+    }
+    if (accumulate_kernel) {
+        at::Tensor typed = acc.to(dtype);
+        return write_self ? const_cast<at::Tensor&>(self).copy_(typed).view(self.sizes()) : typed.view(self.sizes());
+    }
+    return acc.view(self.sizes());
+}
+
 // write_self scatters into a contiguous self in place (the in-place ops), instead of into a copy
 at::Tensor scatter_along_dim(const at::Tensor& self, int64_t dim, const at::Tensor& index, const at::Tensor& src, ScatterMode mode, bool include_self,
                              bool write_self = false)
@@ -247,30 +307,7 @@ at::Tensor scatter_along_dim(const at::Tensor& self, int64_t dim, const at::Tens
         return cpu.to(self.device()).view(self.sizes());
     }
 
-    // a large scatter in slices along another dim: an int64 key per element and its sort would take ~24 bytes each.
-    // The slices hit disjoint outputs (an output's key holds that dim's coordinate), so every mode composes exactly
-    constexpr int64_t chunk = int64_t(1) << 25;
-    int64_t split = -1;
-    for (int64_t d = 0; d < ndim; d++) {
-        if (d != dim && idx.size(d) > 1 && (split < 0 || idx.size(d) > idx.size(split))) split = d;
-    }
-    if (idx.numel() > chunk && split >= 0) {
-        int64_t per = std::max<int64_t>(1, chunk / (idx.numel() / idx.size(split)));
-        int64_t split_stride = c10::contiguous_strides(s.sizes())[split];
-        at::Tensor result = write_self ? s : s.contiguous().clone();
-        for (int64_t start = 0; start < idx.size(split); start += per) {
-            int64_t length = std::min(per, idx.size(split) - start);
-            at::Tensor part = idx.narrow(split, start, length);
-            at::Tensor keys = at::add(scatter_keys(part, dim, s.sizes()), start * split_stride);
-            result = scatter_into(result, keys, values.narrow(split, start, length).contiguous(), mode, include_self, /*in_place=*/true);
-            // submitted per slice: one command buffer holding every slice's keys and sort exceeds Metal's working set
-            get_device_context(result)->flush();
-        }
-        return result.view(self.sizes());
-    }
-
-    at::Tensor result = scatter_into(s, scatter_keys(idx, dim, s.sizes()), values.contiguous(), mode, include_self, write_self);
-    return result.view(self.sizes());
+    return chunked_scatter_into(s, dim, idx, values, mode, include_self, write_self).view(self.sizes());
 }
 
 // out= that is self: scattered in place when the kernel can write it directly
@@ -357,8 +394,7 @@ at::Tensor index_along_dim(const at::Tensor& self, int64_t dim, const at::Tensor
     at::Tensor expanded = idx.view(index_view).expand(slice_shape);
 
     at::Tensor values = source.dim() == 0 && source.numel() == 1 ? source.expand(slice_shape) : source.reshape(slice_shape);
-    at::Tensor result = scatter_into(s, scatter_keys(expanded, dim, s.sizes()), values.contiguous(), mode, include_self);
-    return result.view(self.sizes());
+    return chunked_scatter_into(s, dim, expanded, values, mode, include_self, false).view(self.sizes());
 }
 
 at::Tensor& index_add_out_vulkan(const at::Tensor& self, int64_t dim, const at::Tensor& index, const at::Tensor& source, const at::Scalar& alpha, at::Tensor& out)
@@ -418,7 +454,7 @@ at::Tensor indexed_offsets(const at::Tensor& self, const c10::List<std::optional
         masks.push_back(byte ? std::optional<at::Tensor>(index->to(at::kBool)) : index);
     }
     std::vector<at::Tensor> idx = at::native::expandTensors(self, masks, /*ensure_same_device=*/true);
-    idx = at::expand_outplace(idx);
+    idx = broadcast_index_tensors(std::move(idx));
     while (idx.size() < static_cast<size_t>(self.dim())) idx.emplace_back();
     at::Tensor src = self;
     if (!at::native::hasContiguousSubspace(idx)) std::tie(src, idx) = at::native::transposeToFront(self, idx);
@@ -450,6 +486,104 @@ at::Tensor indexed_offsets(const at::Tensor& self, const c10::List<std::optional
         add(at::mul(at::arange(size, options), stride).view(shape));
     }
     return keys;
+}
+
+// The advanced-indexing key grid of a contiguous self whose indices lead the
+// layout decomposes as row_keys x arange(inner): key(r, j) = row_keys[r] + j,
+// and every row_keys[r] is a multiple of inner (the strides of a contiguous
+// self). A slice of the inner dim then touches outputs no other slice touches,
+// so a large scatter can be chunked along the inner dim without materializing
+// the [rows x inner] int64 key grid and sorting it: 8 bytes of keys per
+// scattered element plus a sort workspace, against 2-4 bytes of values.
+struct RowKeys
+{
+    at::Tensor keys;              // [rows]
+    int64_t inner;                // the trailing arange length
+    std::vector<int64_t> grid;    // the advanced-indexing result shape [repl..., after...]
+};
+
+std::optional<RowKeys> row_indexed_keys(const at::Tensor& self, const c10::List<std::optional<at::Tensor>>& indices)
+{
+    if (!self.is_contiguous() || self.is_complex() || at::has_internal_overlap(self) != at::MemOverlap::No) return std::nullopt;
+    c10::List<std::optional<at::Tensor>> plain;
+    for (const std::optional<at::Tensor>& index : indices) {
+        // bool/byte masks reshape the selection; the generic keys path handles them
+        if (index.has_value() && index->defined() && (index->scalar_type() == at::kBool || index->scalar_type() == at::kByte)) return std::nullopt;
+        plain.push_back(index);
+    }
+    std::vector<at::Tensor> idx = at::native::expandTensors(self, plain, /*ensure_same_device=*/true);
+    idx = broadcast_index_tensors(std::move(idx));
+    while (idx.size() < static_cast<size_t>(self.dim())) idx.emplace_back();
+    if (!at::native::hasContiguousSubspace(idx)) return std::nullopt;
+
+    int64_t before = 0, indexed = 0;
+    std::vector<int64_t> replacement, after_sizes;
+    for (size_t d = 0; d < idx.size(); d++) {
+        if (idx[d].defined()) { indexed++; replacement = idx[d].sizes().vec(); }
+        else if (indexed == 0) before++;
+        else after_sizes.push_back(self.size(static_cast<int64_t>(d)));
+    }
+    // the un-indexed dims must trail the indexed ones: the trailing block of a
+    // contiguous self is a flat arange, so the grid is exactly rows x inner
+    if (before > 0 || replacement.empty()) return std::nullopt;
+
+    int64_t inner = 1;
+    for (int64_t size : after_sizes) inner *= size;
+
+    // each indexed dim contributes index * stride, broadcast over the replacement block
+    std::vector<int64_t> term = replacement;
+    term.resize(idx.size(), 1);
+    at::Tensor rows;
+    auto add = [&rows](const at::Tensor& t) { rows = rows.defined() ? at::add(rows, t) : t; };
+    for (size_t d = 0; d < idx.size(); d++) {
+        if (!idx[d].defined()) continue;
+        int64_t size = self.size(static_cast<int64_t>(d)), stride = self.stride(static_cast<int64_t>(d));
+        at::Tensor i = idx[d].to(at::kLong);
+        add(at::mul(at::where(at::lt(i, 0), at::add(i, size), i), stride).reshape(term));
+    }
+
+    std::vector<int64_t> grid = replacement;
+    grid.insert(grid.end(), after_sizes.begin(), after_sizes.end());
+    return RowKeys{rows.reshape({-1}), inner, grid};
+}
+
+// chunked_scatter_into for a row_indexed_keys grid: slices along the inner dim,
+// each into the one accumulator, so sums compose exactly across slices
+at::Tensor chunked_scatter_rows(const at::Tensor& self, const RowKeys& row, const at::Tensor& values,
+                                ScatterMode mode, bool include_self, bool write_self)
+{
+    constexpr int64_t chunk = int64_t(1) << 25;
+    int64_t rows = std::max<int64_t>(row.keys.numel(), 1);
+    size_t free = get_device_context(self)->memoryFree();
+    // a slice's keys, their sort (16 bytes of sorted keys and positions, a
+    // padded-to-a-power-of-two workspace of four buffers) and its value slice
+    // take ~96 bytes per scattered element
+    int64_t per_slice = std::min<int64_t>(chunk, static_cast<int64_t>(free / 96));
+    int64_t length = std::min(row.inner, std::max<int64_t>(1, per_slice / rows));
+
+    at::ScalarType dtype = self.scalar_type();
+    at::ScalarType kernel = scatter_kernel_dtype(self, mode);
+    // sums in a dtype the kernels don't accumulate in (bf16) go through one kernel-dtype copy: the slices
+    // accumulate into it in place, so a single conversion each way replaces a re-conversion per slice
+    bool accumulate_kernel = !is_copy(mode) && kernel != dtype && !self.is_complex();
+    at::Tensor acc = accumulate_kernel ? as_kernel_dtype(self.contiguous(), kernel, mode)
+                                       : write_self ? self.contiguous() : self.contiguous().clone();
+    at::Tensor grid = values.contiguous().view({rows, row.inner});
+    for (int64_t start = 0; start < row.inner; start += length) {
+        int64_t len = std::min(length, row.inner - start);
+        at::Tensor keys = at::add(row.keys.unsqueeze(1), at::arange(start, start + len, row.keys.options())).view({-1});
+        // the accumulator is the kernel dtype of a bf16 self: keep the per-add bf16 rounding the
+        // CPU's index_put_ accumulate does (its non-chunked path derives it from self's dtype)
+        acc = scatter_into(acc, keys, grid.narrow(1, start, len).contiguous(), mode, include_self, /*in_place=*/true,
+                           accumulate_kernel && dtype == at::kBFloat16);
+        // submitted per slice: one command buffer holding every slice's keys and sort exceeds Metal's working set
+        get_device_context(acc)->flush();
+    }
+    if (accumulate_kernel) {
+        at::Tensor typed = acc.to(dtype);
+        return write_self ? const_cast<at::Tensor&>(self).copy_(typed).view(self.sizes()) : typed.view(self.sizes());
+    }
+    return acc.view(self.sizes());
 }
 
 // an expanded self (as the CPU's kernel writes it): the last of each set of aliased elements is what remains
@@ -493,19 +627,42 @@ at::Tensor& index_put_impl_vulkan_(at::Tensor& self, const c10::List<std::option
         TORCH_CHECK_INDEX(!out_of_range, "index out of bounds for dimension ", i, " with size ", size);
     }
 
-    at::Tensor keys = indexed_offsets(self, indices);
-    if (keys.numel() == 0) return self;
-    TORCH_CHECK(at::is_expandable_to(values.sizes(), keys.sizes()), "shape mismatch: value tensor of shape ", values.sizes(),
-        " cannot be broadcast to indexing result of shape ", keys.sizes()
-    );
     if (accumulate && self.scalar_type() == at::kBool) {
         // bool accumulation is an or: sum as int32 and test for nonzero
         at::Tensor sums = normalize_bool(self).to(at::kInt);
         index_put_impl_vulkan_(sums, indices, normalize_bool(values.to(self.device())).to(at::kInt), true, false);
         return self.copy_(at::ne(sums, 0));
     }
-    at::Tensor expanded = values.to(self.device(), self.scalar_type()).expand(keys.sizes()).contiguous();
     ScatterMode mode = accumulate ? ScatterMode::SUM : ScatterMode::LAST;
+    // a large row_indexed_keys grid is scattered in slices along its inner dim
+    if (std::optional<RowKeys> row = row_indexed_keys(self, indices); row && row->keys.numel() * row->inner >= (int64_t(1) << 21)) {
+        if (row->keys.numel() == 0) return self;
+    // the value-shape errors surface from the expand below, CUDA-style
+    // ("must match"), not from a CPU-style pre-check: upstream pins the
+    // device message on this exact divergence (test_indexing
+    // test_index_put_deterministic_with_optional_tensors)
+    at::Tensor expanded = values.to(self.device(), self.scalar_type()).expand(row->grid).contiguous();
+        bool in_place = self.is_contiguous() && at::has_internal_overlap(self) == at::MemOverlap::No;
+        at::Tensor result = chunked_scatter_rows(in_place ? self : self.contiguous(), *row, expanded, mode, true, in_place);
+        if (in_place) return self;
+        return at::has_internal_overlap(self) == at::MemOverlap::Yes ? write_through_aliases(self, result) : self.copy_(result);
+    }
+    at::Tensor keys = indexed_offsets(self, indices);
+    if (keys.numel() == 0) return self;
+    // bool/byte-mask puts keep the CPU's "shape mismatch" wording (CUDA's does
+    // too); the plain advanced-index put below reports through the expand,
+    // which is what CUDA's kernel surfaces ("must match")
+    for (const std::optional<at::Tensor>& index : indices) {
+        if (index.has_value() && index->defined() &&
+            (index->scalar_type() == at::kBool || index->scalar_type() == at::kByte))
+        {
+            TORCH_CHECK(at::is_expandable_to(values.sizes(), keys.sizes()), "shape mismatch: value tensor of shape ", values.sizes(),
+                " cannot be broadcast to indexing result of shape ", keys.sizes());
+            break;
+        }
+    }
+    // the expand below raises CUDA-style ("must match") for a bad value shape
+    at::Tensor expanded = values.to(self.device(), self.scalar_type()).expand(keys.sizes()).contiguous();
     if (self.is_contiguous() && at::has_internal_overlap(self) == at::MemOverlap::No) {
         scatter_into(self, keys, expanded, mode, true, /*in_place=*/true);
         return self;

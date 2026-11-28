@@ -105,12 +105,8 @@ EXPECTED = [
      "the test's subprocess script hard-codes device=\"cuda\""),
     (r"test_ops\.py::.*::test_fake_crossref_backward_.*normal_number_mean_", r"flat_diff_results",
      "normal with only Python-number inputs has nothing to differentiate (PyTorch xfails it for MPS)"),
-    (r"test_indexing\.py::.*::test_trivial_fancy_out_of_bounds_", r"IndexError not raised",
-     "no synchronous index bounds check on the GPU (the test skips CUDA and XPU for the same reason)"),
     (r"test_indexing\.py::.*::test_index_add_smem_stage_alignment_regression_", r"Unsupported device type",
      "the test reads CUDA/XPU-only device properties and raises for any other device"),
-    (r"test_indexing\.py::.*::test_index_put_deterministic_with_optional_tensors_", r'"must match" does not match "shape mismatch',
-     "the test expects CUDA's deterministic-path wording; the error is raised, with the CPU's message"),
     (r"test_linalg\.py::.*::test_svd_vulkan_", r"KeyError: 'vulkan",
      "the test looks up SVD drivers in a dict with only cpu, cuda and xpu keys"),
     (r"test_ops\.py::.*::test_compare_cpu_nn_functional_(alpha|feature_alpha)_dropout_", r"Tensor-likes are not close",
@@ -191,6 +187,9 @@ EXPECTED = [
     (r"test_sparse\.py::.*::test_reductions_sum_SparseCOO_.*_float16$", r"not close",
      "torch's sum_sparse_coo adds duplicates in float16 steps and the dense sum in a float accumulator: a few float16 ulps "
      "apart on the CPU too (0.016 there with seed 0, past this tolerance), so passing depends on the samples"),
+    (r"test_scatter_gather_ops\.py::.*::test_(gather|scatter_add)_large_vulkan_(float16|bfloat16|int8)$", r"OutOfMemoryError",
+     "the >2 GiB shapes the test sizes for 22 GB GPUs (its own comment: 'avoid OOM on CI (22GB GPUs)') can't fit 4 GB of "
+     "VRAM; CUDA OOMs the same way on this card"),
     (r"test_sparse\.py::.*::test_coalesce_accepts_large_tensor_", r"VkResult -4|OutOfMemoryError",
      "272.5M nonzeros, which the test sizes at 30 GB for CUDA (it skips MPS)"),
     (r"test_sparse_csr\.py::.*::test_sparse_mm_reduce", r"_sparse_mm_reduce_impl",

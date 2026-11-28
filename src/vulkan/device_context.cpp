@@ -80,6 +80,9 @@ bool DeviceContext::releaseCachedBuffers(size_t size, MemoryUsage usage)
     while (size > budget || memoryUsage() > budget - size) {
         if (!cache.releaseOldestBuffer(usage) && !cache.releaseOldestBuffer(other)) break; // cache empty
         freed = true;
+        // sub-allocated blocks do not shrink the committed usage, but the freed ranges inside
+        // them do serve new requests: stop once the released space can hold the request
+        if (size <= budget && committedFreeRange() >= size) break;
     }
 
     if (freed) {
@@ -87,7 +90,7 @@ bool DeviceContext::releaseCachedBuffers(size_t size, MemoryUsage usage)
         vmaSetCurrentFrameIndex(allocator, 0);
     }
 
-    return size <= budget && memoryUsage() <= budget - size;
+    return size <= budget && (memoryUsage() <= budget - size || committedFreeRange() >= size);
 }
 
 size_t DeviceContext::memoryUsage()
@@ -110,6 +113,13 @@ size_t DeviceContext::memoryFree()
     size_t budget = memoryBudget();
     size_t used = memoryUsage();
     return budget > used ? budget - used : 0;
+}
+
+size_t DeviceContext::committedFreeRange()
+{
+    VmaTotalStatistics stats;
+    vmaCalculateStatistics(allocator, &stats);
+    return stats.memoryHeap[vram_heap_index].unusedRangeSizeMax;
 }
 
 void DeviceContext::recordAllocation(size_t bytes)

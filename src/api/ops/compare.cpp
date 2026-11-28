@@ -163,7 +163,12 @@ at::Tensor where_vulkan(
     {
         at::ScalarType real = c10::toRealValueType(promoted);
         at::ScalarType bits = real == at::kHalf ? at::kShort : real == at::kFloat ? at::kInt : at::kLong;
-        auto as_bits = [&](const at::Tensor& t) { return at::view_as_real(t.to(device, promoted).resolve_conj().resolve_neg()).view(bits); };
+        // contiguous() before the bit views: scalars and expanded tensors carry stride-0
+        // dims that view(dtype)/view_as_real reject, and where only needs the values
+        auto as_bits = [&](const at::Tensor& t) {
+            at::Tensor plain = t.to(device, promoted).resolve_conj().resolve_neg().contiguous();
+            return at::view_as_real(plain).view(bits);
+        };
         at::Tensor picked = at::where(condition.to(device, at::kBool).unsqueeze(-1), as_bits(self), as_bits(other));
         return unview(at::view_as_complex(picked.view(real)));
     }
@@ -203,7 +208,9 @@ at::Tensor where_vulkan(
     uint64_t addr_out = get_output_address(out);
     torchvulkan::Kernel kernel = torchvulkan::Kernel::WHERE;
     uint32_t vecSize = 1;
-    if (promoted == at::kHalf && contiguous && (addr_c & 7) == 0 &&
+    // native-only kernel (see the matching note in binary.cpp): 16-bit-storage
+    // devices have no Half variant for it
+    if (promoted == at::kHalf && context->support_float16 && contiguous && (addr_c & 7) == 0 &&
         (addr_a & 15) == 0 && (addr_b & 15) == 0 && (addr_out & 15) == 0) {
         vecSize = 8;
         kernel = torchvulkan::Kernel::WHERE_WIDE;
@@ -263,9 +270,11 @@ at::Tensor& compare_scalar_out_vulkan(const at::Tensor& self, const at::Scalar& 
     return out;
 }
 
+// a wrapped Python number acts as a scalar with weak promotion; an explicit
+// 0-dim CPU tensor is a strong participant and promotes as its own dtype
 bool is_cpu_scalar(const at::Tensor& t)
 {
-    return t.unsafeGetTensorImpl()->is_wrapped_number() || (t.dim() == 0 && t.device().is_cpu());
+    return t.unsafeGetTensorImpl()->is_wrapped_number();
 }
 
 at::Tensor& compare_out_vulkan(const at::Tensor& self, const at::Tensor& other, at::Tensor& out, CompareOp op) 
@@ -290,26 +299,112 @@ at::Tensor& compare_out_vulkan(const at::Tensor& self, const at::Tensor& other, 
     return out;
 }
 
-at::Tensor& isinf_out_vulkan(const at::Tensor& self, at::Tensor& out) 
+// the fp8 formats have no arithmetic on this device, but their classification is a byte
+// pattern (the predicates c10's wrappers use on the raw byte): e5m2 is the only format
+// with infinities (exponent 0x7C, sign 0x80); the rest are finite-only with one NaN
+// pattern, so isinf is trivially false there
+at::Tensor fp8_isinf_pattern(const at::Tensor& self, int sign)
 {
+    if (self.scalar_type() != at::kFloat8_e5m2)
+        return at::zeros(self.sizes(), self.options().dtype(at::kBool));
+    at::Tensor bits = self.view(at::kByte);
+    at::Tensor pos = at::eq(bits, 0x7C), neg = at::eq(bits, 0xFC);
+    if (sign > 0) return pos;
+    if (sign < 0) return neg;
+    return at::logical_or(pos, neg);
+}
+
+// isfinite by byte pattern, checked against torch's own classification for
+// every one of the 256 values of each format: e5m2 loses inf and NaN with
+// exponent 0x7C, e4m3fn its 0x7F NaN, fnuz its 0x80 NaN, e8m0 its 0xFF NaN
+at::Tensor fp8_finite_pattern(const at::Tensor& self)
+{
+    at::Tensor bits = self.view(at::kByte);
+    switch (self.scalar_type()) {
+        case at::kFloat8_e5m2:     return at::ne(at::bitwise_and(bits, 0x7C), 0x7C);
+        case at::kFloat8_e4m3fn:   return at::ne(at::bitwise_and(bits, 0x7F), 0x7F);
+        case at::kFloat8_e4m3fnuz: return at::ne(bits, 0x80);
+        case at::kFloat8_e5m2fnuz: return at::ne(bits, 0x80);
+        case at::kFloat8_e8m0fnu:  return at::ne(bits, 0xFF);
+        default: TORCH_CHECK(false, "unexpected float8 dtype ", self.scalar_type());
+    }
+}
+
+at::Tensor& isinf_out_vulkan(const at::Tensor& self, at::Tensor& out)
+{
+    if (c10::isFloat8Type(self.scalar_type())) {
+        at::native::resize_output(out, self.sizes());
+        out.copy_(fp8_isinf_pattern(self, 0));
+        return out;
+    }
+    if (self.is_complex()) {
+        // the CPU tests either component's magnitude: a finite pair whose hypot
+        // overflows to inf must not alias infinity
+        torchvulkan::ComplexParts z = torchvulkan::complex_parts(self);
+        at::Tensor re_inf = at::empty(self.sizes(), out.options());
+        at::Tensor im_inf = at::empty(self.sizes(), out.options());
+        compare_scalar_out_vulkan(at::abs(z.re), std::numeric_limits<double>::infinity(), re_inf, CompareOp::EQ);
+        compare_scalar_out_vulkan(at::abs(z.im), std::numeric_limits<double>::infinity(), im_inf, CompareOp::EQ);
+        at::native::resize_output(out, self.sizes());
+        out.copy_(at::logical_or(re_inf, im_inf));
+        return out;
+    }
     if (!self.is_floating_point()) { at::native::resize_output(out, self.sizes()); out.fill_(false); return out; }
     return compare_scalar_out_vulkan(at::abs(self), std::numeric_limits<double>::infinity(), out, CompareOp::EQ);
 }
 
-at::Tensor& isposinf_out_vulkan(const at::Tensor& self, at::Tensor& out) 
+at::Tensor& isposinf_out_vulkan(const at::Tensor& self, at::Tensor& out)
 {
     TORCH_CHECK(!self.is_complex(), "isposinf does not support complex inputs.");
     TORCH_CHECK(out.scalar_type() == at::kBool, "isposinf does not support non-boolean outputs.");
+    if (c10::isFloat8Type(self.scalar_type())) {
+        at::native::resize_output(out, self.sizes());
+        out.copy_(fp8_isinf_pattern(self, 1));
+        return out;
+    }
     if (!self.is_floating_point()) { at::native::resize_output(out, self.sizes()); out.fill_(false); return out; }
     return compare_scalar_out_vulkan(self, std::numeric_limits<double>::infinity(), out, CompareOp::EQ);
 }
 
-at::Tensor& isneginf_out_vulkan(const at::Tensor& self, at::Tensor& out) 
+at::Tensor& isneginf_out_vulkan(const at::Tensor& self, at::Tensor& out)
 {
     TORCH_CHECK(!self.is_complex(), "isneginf does not support complex inputs.");
     TORCH_CHECK(out.scalar_type() == at::kBool, "isneginf does not support non-boolean outputs.");
+    if (c10::isFloat8Type(self.scalar_type())) {
+        at::native::resize_output(out, self.sizes());
+        out.copy_(fp8_isinf_pattern(self, -1));
+        return out;
+    }
     if (!self.is_floating_point()) { at::native::resize_output(out, self.sizes()); out.fill_(false); return out; }
     return compare_scalar_out_vulkan(self, -std::numeric_limits<double>::infinity(), out, CompareOp::EQ);
+}
+
+// the plain overloads: torch's composite default routes them through abs(),
+// which has no fp8 kernel here; the classification ops delegate to the out=
+// impls, isfinite uses the byte predicate for the fp8 formats
+at::Tensor isinf_vulkan(const at::Tensor& self)
+{
+    at::Tensor out = at::empty(self.sizes(), self.options().dtype(at::kBool));
+    return isinf_out_vulkan(self, out);
+}
+
+at::Tensor isposinf_vulkan(const at::Tensor& self)
+{
+    at::Tensor out = at::empty(self.sizes(), self.options().dtype(at::kBool));
+    return isposinf_out_vulkan(self, out);
+}
+
+at::Tensor isneginf_vulkan(const at::Tensor& self)
+{
+    at::Tensor out = at::empty(self.sizes(), self.options().dtype(at::kBool));
+    return isneginf_out_vulkan(self, out);
+}
+
+at::Tensor isfinite_vulkan(const at::Tensor& self)
+{
+    if (c10::isFloat8Type(self.scalar_type())) return fp8_finite_pattern(self);
+    // both component-wise for complex, as the CPU computes them
+    return at::logical_and(at::logical_not(at::isnan(self)), at::logical_not(at::isinf(self)));
 }
 
 at::Tensor& eq_tensor_out_vulkan(const at::Tensor& self, const at::Tensor& other, at::Tensor& out) { return compare_out_vulkan(self, other, out, CompareOp::EQ); }
@@ -371,6 +466,10 @@ TORCH_LIBRARY_IMPL(aten, PrivateUse1, m) {
     m.impl("isinf.out", &isinf_out_vulkan);
     m.impl("isposinf.out", &isposinf_out_vulkan);
     m.impl("isneginf.out", &isneginf_out_vulkan);
+    m.impl("isinf", &isinf_vulkan);
+    m.impl("isposinf", &isposinf_vulkan);
+    m.impl("isneginf", &isneginf_vulkan);
+    m.impl("isfinite", &isfinite_vulkan);
     m.impl("where.self", &where_vulkan);
     m.impl("where.self_out", &where_out_vulkan);
 }

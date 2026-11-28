@@ -204,11 +204,7 @@ AdvancedIndexPlan plan_advanced_index(const at::Tensor& self_in, const c10::List
         masks.push_back(byte ? std::optional<at::Tensor>(index->to(at::kBool)) : index);
     }
     std::vector<at::Tensor> indices = at::native::expandTensors(self, masks, /*ensure_same_device=*/true);
-    try {
-        indices = at::expand_outplace(indices);
-    } catch (std::exception&) {
-        TORCH_CHECK_INDEX(false, "shape mismatch: indexing tensors could not be broadcast together");
-    }
+    indices = broadcast_index_tensors(std::move(indices));
     while (indices.size() < static_cast<size_t>(self.dim())) indices.emplace_back();
     if (!at::native::hasContiguousSubspace(indices)) std::tie(self, indices) = at::native::transposeToFront(self, indices);
 
@@ -226,6 +222,16 @@ AdvancedIndexPlan plan_advanced_index(const at::Tensor& self_in, const c10::List
         replacement_shape = indices[d].sizes();
         plan.index_sizes.push_back(self.size(d));
         plan.index_strides.push_back(self.stride(d));
+        // tensor indices out of range: CPU/MPS raise IndexError here, CUDA device-asserts
+        // (test_trivial_fancy_out_of_bounds skips it there). Silently wrapping the values
+        // into range, as the gather kernel would, is worse than either. Bool/byte masks
+        // are values 0/1, not indices — their bounds are the mask's own shape.
+        if (indices[d].scalar_type() != at::kBool && indices[d].scalar_type() != at::kByte) {
+            int64_t size = self.size(d);
+            at::Tensor bad = at::logical_or(at::lt(indices[d], -size), at::ge(indices[d], size));
+            TORCH_CHECK_INDEX(!bad.any().item<bool>(), "index out of bounds for dimension ", d,
+                " with size ", size);
+        }
     }
 
     bool indexes_empty_dim = std::find(plan.index_sizes.begin(), plan.index_sizes.end(), 0) != plan.index_sizes.end();

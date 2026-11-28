@@ -98,6 +98,85 @@
 // Sparse tensors: torch's sparse kernels that CPU and CUDA share are device-generic (they work on the indices and values
 // through other ops), so they serve the vulkan sparse keys as they are. The ones CPU and CUDA each implement themselves
 // are composed from vulkan ops in sparse_ops.cpp.
+
+// torch's device-generic sparse conversions build their indices and values with
+// bare at:: ops, which allocate on the CURRENT device (on CUDA the generated
+// registration wraps each kernel in a device guard): make self's device current
+// first, so the pieces don't land on another vulkan device
+static at::Tensor guarded_coo_to_sparse(const at::Tensor& self, int64_t sparse_dim)
+{
+    c10::OptionalDeviceGuard guard(self.device());
+    return at::native::sparse_coo_to_sparse(self, sparse_dim);
+}
+
+static at::Tensor guarded_coo_to_sparse(const at::Tensor& self, ::std::optional<at::Layout> layout,
+                                        at::OptionalIntArrayRef blocksize, ::std::optional<int64_t> dense_dim)
+{
+    c10::OptionalDeviceGuard guard(self.device());
+    return at::native::sparse_coo_to_sparse(self, layout, blocksize, dense_dim);
+}
+
+static at::Tensor guarded_to_csr(const at::Tensor& self, ::std::optional<int64_t> dense_dim)
+{
+    c10::OptionalDeviceGuard guard(self.device());
+    return at::native::coo_to_sparse_csr(self, dense_dim);
+}
+
+static at::Tensor guarded_to_csc(const at::Tensor& self, ::std::optional<int64_t> dense_dim)
+{
+    c10::OptionalDeviceGuard guard(self.device());
+    return at::native::coo_to_sparse_csc(self, dense_dim);
+}
+
+static at::Tensor guarded_to_bsr(const at::Tensor& self, at::IntArrayRef blocksize, ::std::optional<int64_t> dense_dim)
+{
+    c10::OptionalDeviceGuard guard(self.device());
+    return at::native::coo_to_sparse_bsr(self, blocksize, dense_dim);
+}
+
+static at::Tensor guarded_to_bsc(const at::Tensor& self, at::IntArrayRef blocksize, ::std::optional<int64_t> dense_dim)
+{
+    c10::OptionalDeviceGuard guard(self.device());
+    return at::native::coo_to_sparse_bsc(self, blocksize, dense_dim);
+}
+
+static at::Tensor guarded_compressed_to_sparse(const at::Tensor& self, int64_t sparse_dim)
+{
+    c10::OptionalDeviceGuard guard(self.device());
+    return at::native::sparse_compressed_to_sparse(self, sparse_dim);
+}
+
+static at::Tensor guarded_compressed_to_sparse_l(const at::Tensor& self, ::std::optional<at::Layout> layout,
+                                                 at::OptionalIntArrayRef blocksize, ::std::optional<int64_t> dense_dim)
+{
+    c10::OptionalDeviceGuard guard(self.device());
+    return at::native::sparse_compressed_to_sparse(self, layout, blocksize, dense_dim);
+}
+
+static at::Tensor guarded_compressed_to_csr(const at::Tensor& self, ::std::optional<int64_t> dense_dim)
+{
+    c10::OptionalDeviceGuard guard(self.device());
+    return at::native::sparse_compressed_to_sparse_csr(self, dense_dim);
+}
+
+static at::Tensor guarded_compressed_to_csc(const at::Tensor& self, ::std::optional<int64_t> dense_dim)
+{
+    c10::OptionalDeviceGuard guard(self.device());
+    return at::native::sparse_compressed_to_sparse_csc(self, dense_dim);
+}
+
+static at::Tensor guarded_compressed_to_bsr(const at::Tensor& self, at::IntArrayRef blocksize, ::std::optional<int64_t> dense_dim)
+{
+    c10::OptionalDeviceGuard guard(self.device());
+    return at::native::sparse_compressed_to_sparse_bsr(self, blocksize, dense_dim);
+}
+
+static at::Tensor guarded_compressed_to_bsc(const at::Tensor& self, at::IntArrayRef blocksize, ::std::optional<int64_t> dense_dim)
+{
+    c10::OptionalDeviceGuard guard(self.device());
+    return at::native::sparse_compressed_to_sparse_bsc(self, blocksize, dense_dim);
+}
+
 TORCH_LIBRARY_IMPL(aten, SparsePrivateUse1, m) {
     m.impl("abs", TORCH_FN(at::native::abs_sparse));
     m.impl("abs_", TORCH_FN(at::native::abs_sparse_));
@@ -230,12 +309,12 @@ TORCH_LIBRARY_IMPL(aten, SparsePrivateUse1, m) {
     m.impl("indices", TORCH_FN(at::native::indices_sparse));
     m.impl("values", TORCH_FN(at::native::values_sparse));
     m.impl("copy_sparse_to_sparse_", TORCH_FN(at::native::copy_sparse_));
-    m.impl("_to_sparse.sparse_dim", static_cast<at::Tensor (*)(const at::Tensor &, int64_t)>(&at::native::sparse_coo_to_sparse));
-    m.impl("_to_sparse", static_cast<at::Tensor (*)(const at::Tensor &, ::std::optional<at::Layout>, at::OptionalIntArrayRef, ::std::optional<int64_t>)>(&at::native::sparse_coo_to_sparse));
-    m.impl("_to_sparse_csr", TORCH_FN(at::native::coo_to_sparse_csr));
-    m.impl("_to_sparse_csc", TORCH_FN(at::native::coo_to_sparse_csc));
-    m.impl("_to_sparse_bsr", TORCH_FN(at::native::coo_to_sparse_bsr));
-    m.impl("_to_sparse_bsc", TORCH_FN(at::native::coo_to_sparse_bsc));
+    m.impl("_to_sparse.sparse_dim", static_cast<at::Tensor (*)(const at::Tensor &, int64_t)>(&guarded_coo_to_sparse));
+    m.impl("_to_sparse", static_cast<at::Tensor (*)(const at::Tensor &, ::std::optional<at::Layout>, at::OptionalIntArrayRef, ::std::optional<int64_t>)>(&guarded_coo_to_sparse));
+    m.impl("_to_sparse_csr", &guarded_to_csr);
+    m.impl("_to_sparse_csc", &guarded_to_csc);
+    m.impl("_to_sparse_bsr", &guarded_to_bsr);
+    m.impl("_to_sparse_bsc", &guarded_to_bsc);
     m.impl("erfinv", TORCH_FN(at::native::erfinv_sparse));
     m.impl("erfinv_", TORCH_FN(at::native::erfinv_sparse_));
     m.impl("erfinv.out", TORCH_FN(at::native::erfinv_sparse_out));
@@ -362,12 +441,12 @@ TORCH_LIBRARY_IMPL(aten, SparseCsrPrivateUse1, m) {
     m.impl("col_indices", TORCH_FN(at::native::col_indices_sparse_csr));
     m.impl("ccol_indices", TORCH_FN(at::native::ccol_indices_sparse_csr));
     m.impl("row_indices", TORCH_FN(at::native::row_indices_sparse_csr));
-    m.impl("_to_sparse.sparse_dim", static_cast<at::Tensor (*)(const at::Tensor &, int64_t)>(&at::native::sparse_compressed_to_sparse));
-    m.impl("_to_sparse", static_cast<at::Tensor (*)(const at::Tensor &, ::std::optional<at::Layout>, at::OptionalIntArrayRef, ::std::optional<int64_t>)>(&at::native::sparse_compressed_to_sparse));
-    m.impl("_to_sparse_csr", TORCH_FN(at::native::sparse_compressed_to_sparse_csr));
-    m.impl("_to_sparse_csc", TORCH_FN(at::native::sparse_compressed_to_sparse_csc));
-    m.impl("_to_sparse_bsr", TORCH_FN(at::native::sparse_compressed_to_sparse_bsr));
-    m.impl("_to_sparse_bsc", TORCH_FN(at::native::sparse_compressed_to_sparse_bsc));
+    m.impl("_to_sparse.sparse_dim", &guarded_compressed_to_sparse);
+    m.impl("_to_sparse", &guarded_compressed_to_sparse_l);
+    m.impl("_to_sparse_csr", &guarded_compressed_to_csr);
+    m.impl("_to_sparse_csc", &guarded_compressed_to_csc);
+    m.impl("_to_sparse_bsr", &guarded_compressed_to_bsr);
+    m.impl("_to_sparse_bsc", &guarded_compressed_to_bsc);
     m.impl("erfinv", TORCH_FN(at::native::erfinv_sparse_csr));
     m.impl("erfinv_", TORCH_FN(at::native::erfinv_sparse_csr_));
     m.impl("erfinv.out", TORCH_FN(at::native::erfinv_sparse_csr_out));

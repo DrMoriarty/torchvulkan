@@ -525,12 +525,26 @@ at::Tensor convolution_vulkan(
     std::vector<int64_t> kernel = spatial_kernel(weight);
     int64_t dims = static_cast<int64_t>(kernel.size());
     ConvGeometry g = make_geometry(kernel, to_ints(stride_), to_ints(padding_), to_ints(dilation_));
-    at::Tensor x = input.to(weight.scalar_type());
+    // the composite at::convolution has no dtype check of its own — the CPU/CUDA
+    // kernels raise on mixed types instead of converting, mirror that here
+    // (this covers convolution_overrideable and every slow_conv_* entry point)
+    TORCH_CHECK(input.scalar_type() == weight.scalar_type(), "Input type (",
+        c10::toString(input.scalar_type()), ") and weight type (", c10::toString(weight.scalar_type()),
+        ") should be the same");
+    if (bias.has_value() && bias->defined()) {
+        TORCH_CHECK(bias->scalar_type() == input.scalar_type(), "Input type (",
+            c10::toString(input.scalar_type()), ") and bias type (", c10::toString(bias->scalar_type()),
+            ") should be the same");
+    }
+    // every shape below assumes the batch dimension
+    TORCH_CHECK(input.dim() == dims + 2, "Expected ", dims + 2, "-dimensional input, but got ",
+        input.dim(), "-dimensional input of sizes ", input.sizes());
+    at::Tensor x = input;
     std::vector<int64_t> output_size = transposed ? transposed_output_size(x, g, expand_param(to_ints(output_padding_), dims)) : std::vector<int64_t>();
 
     at::Tensor xc = x.contiguous();
     at::Tensor w = weight.contiguous();
-    at::Tensor b = bias.has_value() && bias->defined() ? bias->to(x.scalar_type()).contiguous() : at::Tensor();
+    at::Tensor b = bias.has_value() && bias->defined() ? bias->contiguous() : at::Tensor();
     ConvProblem p = transposed ? transposed_problem(xc, w, g, groups, output_size) : forward_problem(xc, w, g, groups);
     at::MemoryFormat format = conv_memory_format(input, weight);
     if (implicit_gemm_supported(p, {xc, w, b})) {
@@ -596,6 +610,49 @@ std::tuple<at::Tensor, at::Tensor, at::Tensor> convolution_backward_vulkan(
     return std::make_tuple(grad_input, grad_weight, grad_bias);
 }
 
+// the composite at::convolution_backward raises check_shape_forward on unbatched
+// input for every backend but the CPU (before it ever reaches
+// convolution_backward_overrideable), which is why MPS/XPU xfFail the unbatched
+// slow_conv_* gradcheck tests; batchify here instead so the slow_conv_* derivatives
+// behave like the CPU's
+std::tuple<at::Tensor, at::Tensor, at::Tensor> convolution_backward_dispatch(
+    const at::Tensor& grad_output,
+    const at::Tensor& input,
+    const at::Tensor& weight,
+    c10::OptionalArrayRef<c10::SymInt> bias_sizes,
+    c10::SymIntArrayRef stride_,
+    c10::SymIntArrayRef padding_,
+    c10::SymIntArrayRef dilation_,
+    bool transposed,
+    c10::SymIntArrayRef output_padding_,
+    c10::SymInt groups_,
+    std::array<bool, 3> output_mask)
+{
+    (void)bias_sizes;
+    // the composite at::convolution_backward early-exits with zero gradients when
+    // any operand is empty (the empty-input conv tests rely on it, and the kernels
+    // below would reshape 0 elements into an ambiguous -1 shape); mirror it
+    if (grad_output.numel() == 0 || input.numel() == 0 || weight.numel() == 0) {
+        at::Tensor grad_input = output_mask[0] ? at::zeros(input.sizes(), input.options()) : at::Tensor();
+        at::Tensor grad_weight = output_mask[1] ? at::zeros(weight.sizes(), weight.options()) : at::Tensor();
+        at::Tensor grad_bias = output_mask[2] && bias_sizes.has_value()
+            ? at::zeros_symint(*bias_sizes, grad_output.options()) : at::Tensor();
+        return std::make_tuple(grad_input, grad_weight, grad_bias);
+    }
+    int64_t dims = static_cast<int64_t>(weight.dim()) - 2;
+    if (input.dim() != dims + 1 || grad_output.dim() != dims + 1) {
+        return convolution_backward_vulkan(grad_output, input, weight, stride_, padding_, dilation_,
+                                           transposed, output_padding_, groups_, output_mask);
+    }
+    auto unbatchify = [&](const at::Tensor& t) {
+        return t.defined() && t.dim() == dims + 2 ? t.squeeze(0) : t;
+    };
+    auto [grad_input, grad_weight, grad_bias] = convolution_backward_vulkan(
+        grad_output.unsqueeze(0), input.unsqueeze(0), weight, stride_, padding_, dilation_,
+        transposed, output_padding_, groups_, output_mask);
+    return std::make_tuple(unbatchify(grad_input), grad_weight, grad_bias);
+}
+
 // the direct slow/depthwise convolution ops, with the CPU's kernel_size check
 at::Tensor direct_convolution(
     const at::Tensor& self,
@@ -612,10 +669,18 @@ at::Tensor direct_convolution(
     std::vector<int64_t> kernel = spatial_kernel(weight);
     std::vector<int64_t> requested = to_ints(kernel_size);
     TORCH_CHECK(requested == kernel, "kernel_size ", c10::IntArrayRef(requested), " must match weight spatial dimensions ", c10::IntArrayRef(kernel));
+    // the reference slow_conv_* kernels accept unbatched (kernel.ndim + 1)-d input
+    // and batchify internally; convolution_vulkan only understands the batched shape
+    const bool batched = self.dim() == static_cast<int64_t>(kernel.size()) + 2;
+    TORCH_CHECK(batched || self.dim() == static_cast<int64_t>(kernel.size()) + 1, "Expected ",
+        kernel.size() + 2, "-dimensional or ", kernel.size() + 1, "-dimensional input, but got ",
+        self.dim(), "-dimensional input of sizes ", self.sizes());
+    at::Tensor input = batched ? self : self.unsqueeze(0);
     std::vector<c10::SymInt> ones(kernel.size(), 1);
     std::vector<c10::SymInt> zeros(kernel.size(), 0);
-    return convolution_vulkan(self, weight, bias, stride, padding, dilation.empty() ? c10::SymIntArrayRef(ones) : dilation,
+    at::Tensor out = convolution_vulkan(input, weight, bias, stride, padding, dilation.empty() ? c10::SymIntArrayRef(ones) : dilation,
                               transposed, output_padding.empty() ? c10::SymIntArrayRef(zeros) : output_padding, groups);
+    return batched ? out : out.squeeze(0);
 }
 
 at::Tensor slow_conv_transpose_vulkan(
@@ -727,6 +792,7 @@ TORCH_LIBRARY_IMPL(aten, PrivateUse1, m) {
     m.impl("col2im.out", &col2im_out_vulkan);
     m.impl("convolution_overrideable", &convolution_vulkan);
     m.impl("convolution_backward_overrideable", &convolution_backward_vulkan);
+    m.impl("convolution_backward", &convolution_backward_dispatch);
     m.impl("slow_conv_transpose2d", &slow_conv_transpose_vulkan);
     m.impl("slow_conv_transpose2d.out", &slow_conv_transpose_out_vulkan);
     m.impl("slow_conv_transpose3d", &slow_conv_transpose_vulkan);

@@ -25,9 +25,32 @@ VulkanShaderManager::VulkanShaderManager(DeviceContext* device)
     : device(device), dispatcher(device)
 {
     binaryIndex.assign(static_cast<size_t>(torchvulkan::Kernel::COUNT) * NUM_SCALAR_TYPES * NUM_SCALAR_TYPES, -1);
+    // per slot: 0 unset, 1 native variant, 2 storage variant — used to
+    // resolve the two variants a (kernel, Half)/(kernel, BFloat16) dtype can
+    // have: the native one needs 16-bit arithmetic, the storage one only
+    // VK_KHR_16bit_storage, so which one serves the device is known here
+    std::vector<uint8_t> slotKind(binaryIndex.size(), 0);
+    auto dtypeCapable = [&](c10::ScalarType dtype, bool storage) {
+        if (dtype == c10::ScalarType::Half)
+            return storage ? device->support_16bit_storage : device->support_float16;
+        if (dtype == c10::ScalarType::BFloat16)
+            return storage ? device->support_16bit_storage : device->support_bfloat16;
+        return true; // native variants of the other dtypes have no capability split
+    };
     for (size_t i = 0; i < torchvulkan::NUM_SHADER_INDEX; i++) {
         const torchvulkan::ShaderIndexEntry& entry = torchvulkan::SHADER_INDEX[i];
-        binaryIndex[keySlot(entry.kernel, entry.dtype, entry.dtype2)] = static_cast<int32_t>(entry.binary);
+        size_t slot = keySlot(entry.kernel, entry.dtype, entry.dtype2);
+        if (!dtypeCapable(entry.dtype, entry.storage)) continue;
+        if (!dtypeCapable(entry.dtype2, entry.storage)) continue;
+        uint8_t kind = entry.storage ? 2 : 1;
+        // native and storage variants serve the same key: the device keeps the
+        // native one when it has the arithmetic (identical behaviour to before),
+        // otherwise only the storage one is selectable
+        if (slotKind[slot] == 0 || (slotKind[slot] == 2 && kind == 1))
+        {
+            binaryIndex[slot] = static_cast<int32_t>(entry.binary);
+            slotKind[slot] = kind;
+        }
     }
 
     shaderCache.resize(torchvulkan::NUM_SHADER_BINARIES);
@@ -196,6 +219,7 @@ void VulkanShaderManager::submit()
     destroy_after_flush.clear();
     pending_buffers.clear();
     pending_bytes = 0;
+    pending_traffic = 0;
 
     // if this throws the GPU may still be using the staging buffers, so they are leaked rather than reused
     flight.work = dispatcher.dispatch(batch);
@@ -278,6 +302,10 @@ void VulkanShaderManager::dispatchShader(
 
     for (const MemoryRange& range : info->inputs) trackPending(range);
     for (const MemoryRange& range : info->outputs) trackPending(range);
+    // every read and write counts: a pass that re-reads the same buffers
+    // (the bitonic sort's ping-pong) adds traffic each dispatch
+    for (const MemoryRange& range : info->inputs) pending_traffic += range.byte_size;
+    for (const MemoryRange& range : info->outputs) pending_traffic += range.byte_size;
     operations.emplace_back(info);
     flushIfPending();
 }
@@ -438,7 +466,7 @@ void VulkanShaderManager::flushIfPending()
 {
     // assume active mutex
     bool too_many_bytes = pending_bytes > MIN_PENDING_BYTES_FLUSH_THRESHOLD && pending_bytes > device->memoryBudget() / 4;
-    if (too_many_bytes || operations.size() >= maxPendingOps()) submit();
+    if (too_many_bytes || pending_traffic > trafficFlushLimit() || operations.size() >= maxPendingOps()) submit();
 }
 
 void VulkanShaderManager::dispatchCopy(
@@ -460,6 +488,7 @@ void VulkanShaderManager::dispatchCopy(
     std::lock_guard<std::mutex> lock(record_mutex_);
     for (const MemoryRange& range : info->inputs) trackPending(range);
     for (const MemoryRange& range : info->outputs) trackPending(range);
+    pending_traffic += 2 * count;
     operations.push_back(std::move(info));
     if (release_after != nullptr) release_after_flush.push_back(release_after);
     flushIfPending();

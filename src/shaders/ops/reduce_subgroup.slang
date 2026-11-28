@@ -53,7 +53,7 @@ public struct AminWaveOp<T : __BuiltinFloatingPointType> : IWaveReduceOp<T>
     public static T wave_reduce(T a) { return WaveActiveAnyTrue(isnan(a)) ? WaveActiveSum(a) : WaveActiveMin(a); }
 }
 
-public void baseSubgroupReduceKernel<T : __BuiltinFloatingPointType, Op : IWaveReduceOp<T>>(
+public void baseSubgroupReduceKernel<T : ITorchVulkan, A : __BuiltinFloatingPointType & ITorchVulkan, Op : IWaveReduceOp<A>>(
     uint group,
     uint lane,
     uint64_t address_in,
@@ -82,28 +82,31 @@ public void baseSubgroupReduceKernel<T : __BuiltinFloatingPointType, Op : IWaveR
     var walker = IndexWalker(md.sizes, NDIM, out_idx);
     for (uint i = 0; i < NDIM; i++) idx_in += walker.next(i) * strides_in[i];
 
-    T acc = Op.identity();
-    for (uint r = r_begin + lane; r < r_end; r += WG_x) acc = Op.combine(acc, tensor_in[idx_in + r * reduce_stride]);
+    // the wave intrinsics need a builtin numeric type, so the reduce runs in
+    // the accumulate type the caller pins (float32 for the storage dtypes)
+    // and converts once on the way in and out
+    A acc = Op.identity();
+    for (uint r = r_begin + lane; r < r_end; r += WG_x) acc = Op.combine(acc, castValue<T.Accum, A>(tensor_in[idx_in + r * reduce_stride].toAccum()));
     acc = Op.wave_reduce(acc);
 
-    if (lane == 0) tensor_out[group] = acc;
+    if (lane == 0) tensor_out[group] = T.fromAccum(castValue<A, T.Accum>(acc));
 }
 
-public void dispatchSubgroupReduce<T : __BuiltinFloatingPointType>(
+public void dispatchSubgroupReduce<T : ITorchVulkan>(
     uint group, uint lane, SubgroupReducePushConstants pcs)
 {
     switch (OP_TYPE)
     {
-    case 0: baseSubgroupReduceKernel<T, SumWaveOp<T>>(group, lane, pcs.tensor_in, pcs.tensor_out, pcs.metadata, pcs.numel_out, pcs.reduce_stride, pcs.reduce_size, pcs.split, pcs.chunk); break;
-    case 1: baseSubgroupReduceKernel<T, AmaxWaveOp<T>>(group, lane, pcs.tensor_in, pcs.tensor_out, pcs.metadata, pcs.numel_out, pcs.reduce_stride, pcs.reduce_size, pcs.split, pcs.chunk); break;
-    case 2: baseSubgroupReduceKernel<T, AminWaveOp<T>>(group, lane, pcs.tensor_in, pcs.tensor_out, pcs.metadata, pcs.numel_out, pcs.reduce_stride, pcs.reduce_size, pcs.split, pcs.chunk); break;
+    case 0: baseSubgroupReduceKernel<T, float32_t, SumWaveOp<float32_t>>(group, lane, pcs.tensor_in, pcs.tensor_out, pcs.metadata, pcs.numel_out, pcs.reduce_stride, pcs.reduce_size, pcs.split, pcs.chunk); break;
+    case 1: baseSubgroupReduceKernel<T, float32_t, AmaxWaveOp<float32_t>>(group, lane, pcs.tensor_in, pcs.tensor_out, pcs.metadata, pcs.numel_out, pcs.reduce_stride, pcs.reduce_size, pcs.split, pcs.chunk); break;
+    case 2: baseSubgroupReduceKernel<T, float32_t, AminWaveOp<float32_t>>(group, lane, pcs.tensor_in, pcs.tensor_out, pcs.metadata, pcs.numel_out, pcs.reduce_stride, pcs.reduce_size, pcs.split, pcs.chunk); break;
     default: break;
     }
 }
 
 [shader("compute")]
 [numthreads(WG_x, 1, 1)]
-void reduce_subgroup_main<T : __BuiltinFloatingPointType>(
+void reduce_subgroup_main<T : ITorchVulkan>(
     uint3 group_id : SV_GroupID,
     uint3 group_thread_id : SV_GroupThreadID,
     uniform SubgroupReducePushConstants pcs)

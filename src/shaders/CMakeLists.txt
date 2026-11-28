@@ -37,7 +37,12 @@ function(torchvulkan_add_shader NAME SOURCE ENTRY)
 
     add_custom_command(
         OUTPUT ${SPV_OUT}
-        COMMAND ${SLANGC_EXE} ${SOURCE} -entry ${ENTRY} ${SPECIALIZE_ARGS} -target spirv -capability SPV_KHR_cooperative_matrix+SPV_EXT_physical_storage_buffer -I ${CMAKE_SOURCE_DIR}/src/shaders -g0 -Wno-39001 -o ${SPV_OUT}
+        # No -denorm-mode flags: RADV/ACO on this test GPU miscompiles kernels whose
+        # module declares DenormPreserve (native sqrt/log2 come out scaled by 2^±12 on
+        # scattered lanes). Subnormal preservation is handled in the shader itself
+        # (ext_div routes risky divisions through fp64), so the declarations are not needed.
+        COMMAND ${SLANGC_EXE} ${SOURCE} -entry ${ENTRY} ${SPECIALIZE_ARGS}
+            -target spirv -capability SPV_KHR_cooperative_matrix+SPV_EXT_physical_storage_buffer -I ${CMAKE_SOURCE_DIR}/src/shaders -g0 -Wno-39001 -o ${SPV_OUT}
         DEPENDS ${SOURCE} ${SHADER_MODULES}
         COMMENT "Compiling shader ${NAME}"
     )

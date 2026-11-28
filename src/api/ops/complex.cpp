@@ -90,26 +90,57 @@ ComplexParts complex_exp(const ComplexParts& z)
 
 ComplexParts complex_log(const ComplexParts& z)
 {
-    return {at::log(complex_abs(z)), at::atan2(z.im, z.re)};
+    at::Tensor abs_z = complex_abs(z);
+    at::Tensor real = at::log(abs_z);
+    // hypot is inf-exact, so an infinite |z| with both parts finite means the
+    // magnitude overflowed: clog stays finite there through the scaled ratio
+    // (log(max(|re|, |im|)) + log1p(r^2) / 2), while log(inf) manufactures an
+    // infinity the CPU never sees (c64 (max, max) logs to 89.0694, not inf).
+    // Everything else keeps the hypot result bit for bit.
+    at::Tensor overflow = at::logical_and(at::isinf(abs_z),
+        at::logical_and(at::isfinite(z.re), at::isfinite(z.im)));
+    if (overflow.any().item<bool>())
+    {
+        at::Tensor ax = at::abs(z.re), ay = at::abs(z.im);
+        at::Tensor m = at::maximum(ax, ay);
+        at::Tensor r = at::div(at::minimum(ax, ay), m);
+        real = at::where(overflow, at::add(at::log(m), at::mul(at::log1p(at::mul(r, r)), 0.5)), real);
+    }
+    return {real, at::atan2(z.im, z.re)};
 }
 
 ComplexParts complex_sqrt(const ComplexParts& z)
 {
-    // libc++: polar(sqrt(|z|), arg(z) / 2), with its infinities
-    at::Tensor r = at::sqrt(complex_abs(z));
-    at::Tensor t = at::div(at::atan2(z.im, z.re), 2);
-    at::Tensor re = at::mul(r, at::cos(t)), im = at::mul(r, at::sin(t));
-    at::Tensor zero = at::zeros_like(re);
+    // libc++: polar(sqrt(|z|), arg(z) / 2), with its infinities. The float
+    // (complex64) form is computed in double and rounded once, as libstdc++
+    // computes it: hypot(re, im) overflows float once the parts reach
+    // FLT_MAX, and the polar factors must stay finite there
+    at::Tensor re = z.re, im = z.im;
+    const bool narrow = z.re.scalar_type() == at::kFloat;
+    if (narrow)
+    {
+        re = re.to(at::kDouble);
+        im = im.to(at::kDouble);
+    }
+    at::Tensor r = at::sqrt(at::hypot(re, im));
+    at::Tensor t = at::div(at::atan2(im, re), 2);
+    at::Tensor re_out = at::mul(r, at::cos(t)), im_out = at::mul(r, at::sin(t));
+    if (narrow)
+    {
+        re_out = re_out.to(at::kFloat);
+        im_out = im_out.to(at::kFloat);
+    }
+    at::Tensor zero = at::zeros_like(re_out);
     at::Tensor inf_re_pos = at::isposinf(z.re), inf_re_neg = at::isneginf(z.re);
     at::Tensor im_nan = at::isnan(z.im);
-    re = at::where(inf_re_pos, z.re, re);
-    im = at::where(inf_re_pos, at::where(im_nan, z.im, copysign_of(zero, z.im)), im);
-    re = at::where(inf_re_neg, at::where(im_nan, z.im, zero), re);
-    im = at::where(inf_re_neg, copysign_of(z.re, z.im), im);
+    re_out = at::where(inf_re_pos, z.re, re_out);
+    im_out = at::where(inf_re_pos, at::where(im_nan, z.im, copysign_of(zero, z.im)), im_out);
+    re_out = at::where(inf_re_neg, at::where(im_nan, z.im, zero), re_out);
+    im_out = at::where(inf_re_neg, copysign_of(z.re, z.im), im_out);
     at::Tensor inf_im = at::isinf(z.im);
-    re = at::where(inf_im, full_like_of(re, std::numeric_limits<double>::infinity()), re);
-    im = at::where(inf_im, z.im, im);
-    return {re, im};
+    re_out = at::where(inf_im, full_like_of(re_out, std::numeric_limits<double>::infinity()), re_out);
+    im_out = at::where(inf_im, z.im, im_out);
+    return {re_out, im_out};
 }
 
 ComplexParts complex_sinh(const ComplexParts& z)
@@ -196,51 +227,204 @@ ComplexParts complex_square(const ComplexParts& z)
     return {at::mul(at::sub(z.re, z.im), at::add(z.re, z.im)), at::mul(at::mul(z.re, z.im), 2)};
 }
 
-ComplexParts complex_asinh(const ComplexParts& z)
+namespace {
+
+// FreeBSD msun's complex arc algorithm — the same branch structure the
+// complex64 shader (ops/complex_arc.slang) already runs — for the f64
+// composites. The naive log(z + sqrt(z*z + 1)) cancels catastrophically for
+// Re(z) < 0 with large |z|: asinh(-1e20 - 501j) computes log(0 +- 5e-14j) =
+// -30.5 - 1.57j where the reference is -46.74 - 5e-18j (numpy is msun too).
+// Constants scale with the part dtype (f32 composites serve ComplexHalf).
+struct ArcConsts
 {
-    ComplexParts sq = complex_square(z);
-    ComplexParts inner = complex_sqrt({at::add(sq.re, 1), sq.im});
-    ComplexParts l = complex_log({at::add(z.re, inner.re), at::add(z.im, inner.im)});
-    at::Tensor re = copysign_of(l.re, z.re), im = copysign_of(l.im, z.im);
-    // libc++'s non-finite cases
-    at::Tensor zero = at::zeros_like(re);
-    at::Tensor inf_re = at::isinf(z.re), nan_re = at::isnan(z.re), inf_im = at::isinf(z.im), nan_im = at::isnan(z.im);
-    re = at::where(inf_im, copysign_of(z.im, z.re), re);
-    im = at::where(inf_im, copysign_of(full_like_of(im, M_PI / 2), z.im), im);
-    at::Tensor nan_re_inf_im = at::logical_and(nan_re, inf_im), nan_re_zero_im = at::logical_and(nan_re, at::eq(z.im, 0));
-    re = at::where(nan_re, at::where(nan_re_inf_im, z.im, z.re), re);
-    im = at::where(nan_re, at::where(nan_re_inf_im, z.re, at::where(nan_re_zero_im, z.im, z.re)), im);
-    re = at::where(inf_re, z.re, re);
-    im = at::where(inf_re, at::where(nan_im, z.im, at::where(inf_im, copysign_of(full_like_of(im, M_PI / 4), z.im), copysign_of(zero, z.im))), im);
-    return {re, im};
+    double eps;              // FLT_EPSILON / DBL_EPSILON
+    double recip;            // 1 / eps
+    double four_sqrt_min;    // 2^-61
+    double quarter_sqrt_max; // 2^61
+    double sqrt_min;         // 2^-63
+    double sqrt_3_eps;
+    double sqrt_6_eps;
+    double ln2;
+    double pio2_hi;
+    double pio2_lo;
+    double fmax_over_2;
+};
+
+ArcConsts arc_consts(at::ScalarType t)
+{
+    if (t == at::kDouble) {
+        const double eps = 2.2204460492503131e-16;
+        return {eps, 1.0 / eps, 4.3368086899420177e-19, 2.3058430092136939519e18, 1.0842021724855044e-19,
+            std::sqrt(3.0) * std::sqrt(eps), std::sqrt(6.0) * std::sqrt(eps),
+            0.6931471805599453, 1.5707963267948966, 6.123233995736766e-17, 8.988465674311579e307};
+    }
+    const double eps = 1.1920928955078125e-7;
+    return {eps, 1.0 / eps, 4.336808689942018e-19, 2.305843009213694e18, 1.0842021724855044e-19,
+        5.9801995673e-4, 8.4572793338e-4,
+        6.9314718056e-1, 1.5707962513, 7.5497899549e-8, 1.7014117331926443e38};
 }
 
-// log(z + sqrt(z^2 - 1)), the core of libc++'s acos and acosh
-ComplexParts acosh_core(const ComplexParts& z)
+// log|w| and arg(w) without spurious overflow/underflow (msun's
+// clog_for_large_values)
+ComplexParts arc_clog_large(const at::Tensor& x, const at::Tensor& y, const ArcConsts& C)
 {
-    ComplexParts sq = complex_square(z);
-    ComplexParts root = complex_sqrt({at::sub(sq.re, 1), sq.im});
-    return complex_log({at::add(z.re, root.re), at::add(z.im, root.im)});
+    at::Tensor ax = at::abs(x), ay = at::abs(y);
+    at::Tensor hi = at::maximum(ax, ay), lo = at::minimum(ax, ay);
+    at::Tensor angle = at::atan2(y, x);
+    at::Tensor re = at::where(
+        at::gt(hi, C.fmax_over_2),
+        at::add(at::log(at::hypot(at::div(x, M_E), at::div(y, M_E))), 1.0),
+        at::where(
+            at::logical_or(at::gt(hi, C.quarter_sqrt_max), at::lt(lo, C.sqrt_min)),
+            at::log(at::hypot(x, y)),
+            at::div(at::log(at::add(at::mul(ax, ax), at::mul(ay, ay))), 2.0)));
+    return {re, angle};
+}
+
+at::Tensor arc_half_term(const at::Tensor& a, const at::Tensor& b, const at::Tensor& hab)
+{
+    at::Tensor pos = at::div(at::div(at::mul(a, a), at::add(hab, b)), 2.0);
+    return at::where(at::eq(b, 0.0), at::div(a, 2.0),
+        at::where(at::lt(b, 0.0), at::div(at::sub(hab, b), 2.0), pos));
+}
+
+struct ArcHard
+{
+    at::Tensor rx;
+    at::Tensor usable;
+    at::Tensor B;
+    at::Tensor sqrt_A2my2;
+    at::Tensor new_y;
+};
+
+// msun's casinh hard-work branch on magnitudes (|x|, |y| in [0, 1/eps))
+ArcHard arc_hard_work(const at::Tensor& x, const at::Tensor& y, const ArcConsts& C)
+{
+    at::Tensor R = at::hypot(x, at::add(y, 1.0));
+    at::Tensor S = at::hypot(x, at::sub(y, 1.0));
+    at::Tensor A = at::clamp_min(at::div(at::add(R, S), 2.0), 1.0);
+    at::Tensor small = at::lt(x, C.eps * C.eps / 128.0);
+    at::Tensor y_is_1 = at::eq(y, 1.0);
+    at::Tensor x_ge = at::ge(x, at::mul(at::abs(at::sub(y, 1.0)), C.eps));
+    // A-1 without cancellation: b = 1-y (not y-1) makes the second term
+    // (S-(1-y))/2, so the two terms sum to (R-1)/2 + (S-1)/2 = A-1; with b=y-1
+    // they would sum to A-y and log1p(Am1 + sqrt(Am1*(A+1))) would return the
+    // wrong branch value for every |y|<1 (asinh(1+0j) = 1.4497 instead of
+    // 0.8814). Matches msun s_casinh.c and the slang doHardWork.
+    at::Tensor Am1 = at::add(arc_half_term(x, at::add(y, 1.0), R), arc_half_term(x, at::rsub(y, 1.0), S));
+    at::Tensor rx_small = at::where(
+        at::logical_and(y_is_1, small),
+        at::sqrt(x),
+        at::where(x_ge,
+            at::log1p(at::add(Am1, at::sqrt(at::mul(Am1, at::add(A, 1.0))))),
+            at::where(at::lt(y, 1.0),
+                at::div(x, at::sqrt(at::mul(at::rsub(y, 1.0), at::add(y, 1.0)))),
+                at::log1p(at::add(at::sub(y, 1.0), at::sqrt(at::mul(at::sub(y, 1.0), at::add(y, 1.0))))))));
+    at::Tensor rx = at::where(at::lt(A, 10.0), rx_small,
+        at::log(at::add(A, at::sqrt(at::sub(at::mul(A, A), 1.0)))));
+
+    at::Tensor tiny = at::lt(y, C.four_sqrt_min);
+    at::Tensor Bn = at::div(y, A);
+    at::Tensor usable = at::logical_and(at::logical_not(tiny), at::le(Bn, 0.6417));
+    at::Tensor scale = full_like_of(y, 4.0 / C.eps / C.eps);
+    at::Tensor s1 = at::mul(at::sqrt(x), at::sqrt(at::div(at::add(A, y), 2.0)));
+    at::Tensor Amy = at::add(arc_half_term(x, at::add(y, 1.0), R), arc_half_term(x, at::sub(y, 1.0), S));
+    at::Tensor s2 = at::sqrt(at::mul(Amy, at::add(A, y)));
+    at::Tensor s3 = at::div(at::mul(at::mul(x, scale), y), at::sqrt(at::mul(at::add(y, 1.0), at::sub(y, 1.0))));
+    at::Tensor s4 = at::sqrt(at::mul(at::rsub(y, 1.0), at::add(y, 1.0)));
+    at::Tensor two_over_eps = full_like_of(y, 2.0 / C.eps);
+    at::Tensor sqrt_A2my2 = at::where(tiny, at::mul(A, two_over_eps),
+        at::where(usable, at::zeros_like(y),
+        at::where(at::logical_and(y_is_1, small), s1,
+        at::where(x_ge, s2, at::where(at::gt(y, 1.0), s3, s4)))));
+    at::Tensor new_y = at::where(tiny, at::mul(y, two_over_eps),
+        at::where(usable, y,
+        at::where(at::logical_and(at::logical_and(at::gt(Bn, 0.6417), at::gt(y, 1.0)),
+                                  at::logical_not(x_ge)), at::mul(y, scale), y)));
+    at::Tensor B = at::where(usable, Bn, at::zeros_like(y));
+    return {rx, usable, B, sqrt_A2my2, new_y};
+}
+
+} // namespace
+
+// asinh(z) = log(z + sqrt(z*z + 1)), computed the msun way: for |z| > 1/eps it
+// is log(z) + ln 2 with the left half plane mirrored onto the right one, the
+// moderate range goes through the hard-work branch. The non-finite cases are
+// msun's own table, which is what numpy (the test reference) produces.
+ComplexParts complex_asinh(const ComplexParts& z)
+{
+    const at::Tensor& x = z.re;
+    const at::Tensor& y = z.im;
+    ArcConsts C = arc_consts(x.scalar_type());
+    at::Tensor ax = at::abs(x), ay = at::abs(y);
+    at::Tensor nan = at::logical_or(at::isnan(x), at::isnan(y));
+    at::Tensor inf_x = at::isinf(x), inf_y = at::isinf(y);
+    at::Tensor n_re = at::where(inf_x, x, at::where(inf_y, y,
+        at::where(at::eq(y, 0.0), at::add(x, x), at::add(at::add(x, 0.0), at::add(y, 0.0)))));
+    at::Tensor n_im = at::where(inf_x, at::add(y, y), at::where(inf_y, at::add(x, x),
+        at::where(at::eq(y, 0.0), y, at::add(at::add(x, x), at::add(y, 0.0)))));
+    // large |z|: log(z) + ln 2; the left half plane is mirrored onto the right
+    // one first so the argument keeps the sign of y through atan2(+-0, x)
+    at::Tensor flip = at::signbit(x);
+    ComplexParts w = arc_clog_large(at::where(flip, at::neg(x), x), at::where(flip, at::neg(y), y), C);
+    at::Tensor l_re = copysign_of(at::add(w.re, C.ln2), x);
+    at::Tensor l_im = copysign_of(w.im, y);
+    ArcHard h = arc_hard_work(ax, ay, C);
+    at::Tensor ry = at::where(h.usable, at::asin(h.B), at::atan2(h.new_y, h.sqrt_A2my2));
+    at::Tensor s_re = copysign_of(h.rx, x), s_im = copysign_of(ry, y);
+    at::Tensor zero_zero = at::logical_and(at::eq(x, 0.0), at::eq(y, 0.0));
+    s_re = at::where(zero_zero, x, s_re);
+    s_im = at::where(zero_zero, y, s_im);
+    at::Tensor smallv = at::logical_and(at::lt(ax, C.sqrt_6_eps / 4.0), at::lt(ay, C.sqrt_6_eps / 4.0));
+    s_re = at::where(smallv, x, s_re);
+    s_im = at::where(smallv, y, s_im);
+    at::Tensor big = at::logical_or(at::gt(ax, C.recip), at::gt(ay, C.recip));
+    return {at::where(nan, n_re, at::where(big, l_re, s_re)),
+            at::where(nan, n_im, at::where(big, l_im, s_im))};
+}
+
+// acos(z) via msun's cacos; acosh(z) is acos with the parts swapped and the
+// real part made non-negative, matching numpy on the non-finite table too
+// (msun's own cacosh nan-shuffles produce (nan, nan) where numpy has
+// (nan, pi/2), so the swap is done directly).
+ComplexParts complex_acos(const ComplexParts& z)
+{
+    const at::Tensor& x = z.re;
+    const at::Tensor& y = z.im;
+    ArcConsts C = arc_consts(x.scalar_type());
+    at::Tensor sx = at::signbit(x), sy = at::signbit(y);
+    at::Tensor ax = at::abs(x), ay = at::abs(y);
+    at::Tensor nan = at::logical_or(at::isnan(x), at::isnan(y));
+    at::Tensor inf_x = at::isinf(x), inf_y = at::isinf(y);
+    at::Tensor n_re = at::where(inf_x, full_like_of(x, std::numeric_limits<double>::quiet_NaN()),
+        at::where(inf_y, full_like_of(x, std::numeric_limits<double>::quiet_NaN()),
+        at::where(at::eq(x, 0.0), full_like_of(x, C.pio2_hi + C.pio2_lo),
+                  full_like_of(x, std::numeric_limits<double>::quiet_NaN()))));
+    at::Tensor n_im = at::where(inf_x, full_like_of(y, -std::numeric_limits<double>::infinity()),
+        at::where(inf_y, at::neg(y), full_like_of(y, std::numeric_limits<double>::quiet_NaN())));
+    ComplexParts w = arc_clog_large(x, y, C);
+    at::Tensor ln2 = full_like_of(w.re, C.ln2);
+    at::Tensor l_re = at::abs(w.im);
+    at::Tensor l_im = at::where(sy, at::add(w.re, ln2), at::neg(at::add(w.re, ln2)));
+    ArcHard h = arc_hard_work(ay, ax, C);
+    at::Tensor rx = at::where(h.usable, at::acos(at::where(sx, at::neg(h.B), h.B)),
+        at::atan2(h.sqrt_A2my2, at::where(sx, at::neg(h.new_y), h.new_y)));
+    at::Tensor s_re = rx, s_im = at::where(sy, h.rx, at::neg(h.rx));
+    at::Tensor one_zero = at::logical_and(at::eq(x, 1.0), at::eq(y, 0.0));
+    s_re = at::where(one_zero, at::zeros_like(x), s_re);
+    s_im = at::where(one_zero, at::neg(y), s_im);
+    at::Tensor smallv = at::logical_and(at::lt(ax, C.sqrt_6_eps / 4.0), at::lt(ay, C.sqrt_6_eps / 4.0));
+    s_re = at::where(smallv, at::sub(full_like_of(x, C.pio2_hi), at::sub(x, full_like_of(x, C.pio2_lo))), s_re);
+    s_im = at::where(smallv, at::neg(y), s_im);
+    at::Tensor big = at::logical_or(at::gt(ax, C.recip), at::gt(ay, C.recip));
+    return {at::where(nan, n_re, at::where(big, l_re, s_re)),
+            at::where(nan, n_im, at::where(big, l_im, s_im))};
 }
 
 ComplexParts complex_acosh(const ComplexParts& z)
 {
-    ComplexParts l = acosh_core(z);
-    at::Tensor re = at::abs(l.re), im = copysign_of(l.im, z.im);
-    // libc++'s non-finite cases, innermost first
-    at::Tensor pi = full_like_of(re, M_PI);
-    at::Tensor inf_re = at::isinf(z.re), nan_re = at::isnan(z.re), inf_im = at::isinf(z.im), nan_im = at::isnan(z.im);
-    re = at::where(inf_im, at::abs(z.im), re);
-    im = at::where(inf_im, copysign_of(at::div(pi, 2), z.im), im);
-    re = at::where(nan_re, at::where(inf_im, at::abs(z.im), z.re), re);
-    im = at::where(nan_re, z.re, im);
-    at::Tensor positive = at::gt(z.re, 0);
-    at::Tensor inf_re_re = at::where(nan_im, at::abs(z.re), at::where(inf_im, at::abs(z.re), at::abs(z.re)));
-    at::Tensor inf_re_im = at::where(nan_im, z.im, at::where(inf_im, copysign_of(at::where(positive, at::mul(pi, 0.25), at::mul(pi, 0.75)), z.im),
-                                                             at::where(positive, copysign_of(at::zeros_like(im), z.im), copysign_of(pi, z.im))));
-    re = at::where(inf_re, inf_re_re, re);
-    im = at::where(inf_re, inf_re_im, im);
-    return {re, im};
+    ComplexParts w = complex_acos(z);
+    return {at::abs(w.im), copysign_of(w.re, z.im)};
 }
 
 ComplexParts complex_atanh(const ComplexParts& z)
@@ -265,32 +449,6 @@ ComplexParts complex_atanh(const ComplexParts& z)
 
 ComplexParts complex_asin(const ComplexParts& z) { return times_minus_i(complex_asinh(times_i(z))); }
 ComplexParts complex_atan(const ComplexParts& z) { return times_minus_i(complex_atanh(times_i(z))); }
-
-ComplexParts complex_acos(const ComplexParts& z)
-{
-    ComplexParts l = acosh_core(z);
-    at::Tensor negative_im = at::signbit(z.im);
-    at::Tensor re = at::abs(l.im), im = at::where(negative_im, at::abs(l.re), at::neg(at::abs(l.re)));
-    // libc++'s non-finite and imaginary-axis cases, innermost first
-    at::Tensor pi = full_like_of(re, M_PI);
-    at::Tensor inf_re = at::isinf(z.re), nan_re = at::isnan(z.re), inf_im = at::isinf(z.im), nan_im = at::isnan(z.im);
-    at::Tensor axis = at::logical_and(at::eq(z.re, 0), at::logical_or(at::eq(z.im, 0), nan_im));
-    re = at::where(axis, at::div(pi, 2), re);
-    im = at::where(axis, at::neg(z.im), im);
-    re = at::where(inf_im, at::div(pi, 2), re);
-    im = at::where(inf_im, at::neg(z.im), im);
-    re = at::where(nan_re, z.re, re);
-    im = at::where(nan_re, at::where(inf_im, at::neg(z.im), z.re), im);
-    at::Tensor negative_re = at::lt(z.re, 0);
-    at::Tensor inf_re_re = at::where(nan_im, z.im, at::where(inf_im, at::where(negative_re, at::mul(pi, 0.75), at::mul(pi, 0.25)),
-                                                             at::where(negative_re, pi, at::zeros_like(re))));
-    at::Tensor inf_re_im = at::where(nan_im, z.re, at::where(inf_im, at::neg(z.im),
-                                                             at::where(negative_re, at::where(negative_im, at::neg(z.re), z.re),
-                                                                       at::where(negative_im, z.re, at::neg(z.re)))));
-    re = at::where(inf_re, inf_re_re, re);
-    im = at::where(inf_re, inf_re_im, im);
-    return {re, im};
-}
 
 // c10's logaddexp: log1p(exp(min - max)) + max, min and max by real part, with its NaN and infinity cases
 ComplexParts complex_logaddexp(const ComplexParts& x, const ComplexParts& y)

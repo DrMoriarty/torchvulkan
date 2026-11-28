@@ -1307,8 +1307,17 @@ std::tuple<at::Tensor&, at::Tensor&> log_sigmoid_forward_out_vulkan(const at::Te
     return {output, buffer};
 }
 
+// logit/mish/silu/softplus compute into a fresh tensor and fill_out copies it: the structured
+// CPU kernels assert out='s overlap with the input up front, so do the same here
+static void assert_no_out_input_overlap(const at::Tensor& out, const at::Tensor& self)
+{
+    at::assert_no_internal_overlap(out);
+    at::assert_no_partial_overlap(out, self);
+}
+
 at::Tensor& logit_out_vulkan(const at::Tensor& self, c10::optional<double> eps, at::Tensor& out)
 {
+    assert_no_out_input_overlap(out, self);
     return fill_out(out, logit_vulkan(self, eps));
 }
 
@@ -1319,16 +1328,19 @@ at::Tensor& logit_vulkan_(at::Tensor& self, c10::optional<double> eps)
 
 at::Tensor& mish_out_vulkan(const at::Tensor& self, at::Tensor& out)
 {
+    assert_no_out_input_overlap(out, self);
     return fill_out(out, mish_vulkan(self));
 }
 
 at::Tensor& silu_out_vulkan(const at::Tensor& self, at::Tensor& out)
 {
+    assert_no_out_input_overlap(out, self);
     return fill_out(out, silu_vulkan(self));
 }
 
 at::Tensor& softplus_out_vulkan(const at::Tensor& self, const at::Scalar& beta, const at::Scalar& threshold, at::Tensor& out)
 {
+    assert_no_out_input_overlap(out, self);
     return fill_out(out, softplus_vulkan(self, beta, threshold));
 }
 

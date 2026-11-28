@@ -40,9 +40,11 @@ enum class SpecialOp {
     LEGENDRE_P = 28
 };
 
+// a wrapped Python number acts as a scalar with weak promotion; an explicit
+// 0-dim CPU tensor is a strong participant and promotes as its own dtype
 bool is_cpu_scalar(const at::Tensor& t)
 {
-    return t.unsafeGetTensorImpl()->is_wrapped_number() || (t.dim() == 0 && t.device().is_cpu());
+    return t.unsafeGetTensorImpl()->is_wrapped_number();
 }
 
 // float32 whatever the floating dtype, like the other transcendentals
@@ -125,7 +127,7 @@ at::Tensor& special_out(
     TORCH_CHECK(at::canCast(dtype, out.scalar_type()), "result type ", dtype, " can't be cast to the desired output type ", out.scalar_type());
 
     bool scalar_other = other.defined() && is_cpu_scalar(other) && !is_cpu_scalar(self);
-    at::Tensor lhs = is_cpu_scalar(self) && other.defined() ? self.to(other.device()) : self;
+    at::Tensor lhs = other.defined() && self.is_cpu() && self.dim() == 0 ? self.to(other.device()) : self;
     std::vector<int64_t> shape = (!other.defined() || scalar_other) ? lhs.sizes().vec() : at::infer_size(lhs.sizes(), other.sizes());
 
     at::Tensor result = out.scalar_type() == dtype ? out : at::empty({0}, out.options().dtype(dtype));

@@ -331,6 +331,13 @@ at::Tensor torchvulkan::copy_vulkan(
 {
     if (dst.numel() == 0) return dst;
 
+    // like at::native::copy_: an internally overlapping (expanded) destination
+    // or a destination partially overlapping the source is an error; copying a
+    // tensor onto its own memory is a no-op (and vkCmdCopyBuffer forbids
+    // overlapping regions)
+    at::assert_no_internal_overlap(dst);
+    at::assert_no_partial_overlap(dst, self);
+
     // as at::native::copy_, copying a tensor onto its own memory is a no-op (and vkCmdCopyBuffer forbids overlapping regions)
     if (self.is_alias_of(dst) && self.storage_offset() == dst.storage_offset() && self.sizes().equals(dst.sizes()) &&
         self.strides().equals(dst.strides()) && self.scalar_type() == dst.scalar_type() &&

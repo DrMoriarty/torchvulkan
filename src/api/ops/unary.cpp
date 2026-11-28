@@ -1,4 +1,5 @@
 #include <torch/extension.h>
+#include <ATen/MemoryOverlap.h>
 #include <c10/core/MemoryFormat.h>
 #include <functional>
 #include <limits>
@@ -11,6 +12,17 @@
 #include "api/fallback.h"
 
 namespace {
+
+
+// the structured kernels check the out= against the input through the
+// TensorIterator; these out variants compute into a fresh tensor first, so the
+// same "unsupported operation" error is asserted up front instead
+static at::Tensor& checked_out(at::Tensor& out, const at::Tensor& self)
+{
+    at::assert_no_internal_overlap(out);
+    at::assert_no_partial_overlap(out, self);
+    return out;
+}
 
 enum class UnaryOp {
     RELU = 0,
@@ -106,7 +118,9 @@ at::Tensor unary_op_vulkan(
     uint64_t addr_in = get_tensor_address(src);
     uint64_t addr_out = get_output_address(dst);
     torchvulkan::Kernel kernel = torchvulkan::Kernel::UNARY;
-    if (dtype == at::kHalf && contiguous && (addr_in & 15) == 0 && (addr_out & 15) == 0) {
+    // native-only kernel (see the matching note in dispatch_binary_shader):
+    // 16-bit-storage devices have no Half variant for it
+    if (dtype == at::kHalf && device->support_float16 && contiguous && (addr_in & 15) == 0 && (addr_out & 15) == 0) {
         vecSize = 8;
         kernel = torchvulkan::Kernel::UNARY_WIDE;
     }
@@ -206,13 +220,24 @@ torchvulkan::ComplexParts complex_exp2(const torchvulkan::ComplexParts& z)
 torchvulkan::ComplexParts complex_log_scaled(const torchvulkan::ComplexParts& z, double scale)
 {
     torchvulkan::ComplexParts l = torchvulkan::complex_log(z);
-    return {at::div(l.re, scale), at::div(l.im, scale)};
+    // numpy and aten take the base change as a true division of the f32 parts
+    // by f32(scale). `tensor / scalar` reproduces CUDA's a * (1 / other)
+    // reciprocal kernel instead (divide_scalar_vulkan), and the extra
+    // reciprocal rounding sits one ulp away: atan2(inf, inf) / ln(10) lands
+    // on 0.34109408 instead of 0.3410941 (test_reference_numerics_extremal
+    // log10, complex64) — with an infinite real part even that imag ulp turns
+    // the close-difference into NaN. A real 0-dim divisor tensor keeps the
+    // true division (ext_div's f64 route), matching numpy bit for bit.
+    at::Tensor d = at::full({}, scale, l.re.options());
+    return {at::div(l.re, d), at::div(l.im, d)};
 }
 
 torchvulkan::ComplexParts complex_log2(const torchvulkan::ComplexParts& z)
 {
-    torchvulkan::ComplexParts l = torchvulkan::complex_log(z);
-    return torchvulkan::complex_div(l, {at::full_like(l.re, M_LN2), at::zeros_like(l.im)});
+    // the CPU's `log(z) / std::log(2)` divides a complex by a real scalar
+    // componentwise; Smith's complex_div turns inf * (0 / ln 2) into NaN, so
+    // log2(inf + 0j) came out (inf, NaN) where the CPU says (inf, 0)
+    return complex_log_scaled(z, M_LN2);
 }
 
 torchvulkan::ComplexParts complex_log10(const torchvulkan::ComplexParts& z)
@@ -539,53 +564,53 @@ at::Tensor& relu_vulkan_(at::Tensor& self)
 }
 
 // the out= variants, which torch also routes the in-place forms (exp_, sigmoid_, ...) through
-at::Tensor& exp_out_vulkan(const at::Tensor& self, at::Tensor& out) { return fill_out(out, exp_vulkan(self)); }
-at::Tensor& log_out_vulkan(const at::Tensor& self, at::Tensor& out) { return fill_out(out, log_vulkan(self)); }
-at::Tensor& sqrt_out_vulkan(const at::Tensor& self, at::Tensor& out) { return fill_out(out, sqrt_vulkan(self)); }
-at::Tensor& neg_out_vulkan(const at::Tensor& self, at::Tensor& out) { return fill_exact_out(out, neg_vulkan(self)); }
-at::Tensor& reciprocal_out_vulkan(const at::Tensor& self, at::Tensor& out) { return fill_out(out, reciprocal_vulkan(self)); }
-at::Tensor& sin_out_vulkan(const at::Tensor& self, at::Tensor& out) { return fill_out(out, sin_vulkan(self)); }
-at::Tensor& cos_out_vulkan(const at::Tensor& self, at::Tensor& out) { return fill_out(out, cos_vulkan(self)); }
-at::Tensor& tan_out_vulkan(const at::Tensor& self, at::Tensor& out) { return fill_out(out, tan_vulkan(self)); }
-at::Tensor& asin_out_vulkan(const at::Tensor& self, at::Tensor& out) { return fill_out(out, asin_vulkan(self)); }
-at::Tensor& acos_out_vulkan(const at::Tensor& self, at::Tensor& out) { return fill_out(out, acos_vulkan(self)); }
-at::Tensor& atan_out_vulkan(const at::Tensor& self, at::Tensor& out) { return fill_out(out, atan_vulkan(self)); }
-at::Tensor& sinh_out_vulkan(const at::Tensor& self, at::Tensor& out) { return fill_out(out, sinh_vulkan(self)); }
-at::Tensor& cosh_out_vulkan(const at::Tensor& self, at::Tensor& out) { return fill_out(out, cosh_vulkan(self)); }
-at::Tensor& tanh_out_vulkan(const at::Tensor& self, at::Tensor& out) { return fill_out(out, tanh_vulkan(self)); }
-at::Tensor& asinh_out_vulkan(const at::Tensor& self, at::Tensor& out) { return fill_out(out, asinh_vulkan(self)); }
-at::Tensor& acosh_out_vulkan(const at::Tensor& self, at::Tensor& out) { return fill_out(out, acosh_vulkan(self)); }
-at::Tensor& atanh_out_vulkan(const at::Tensor& self, at::Tensor& out) { return fill_out(out, atanh_vulkan(self)); }
-at::Tensor& exp2_out_vulkan(const at::Tensor& self, at::Tensor& out) { return fill_out(out, exp2_vulkan(self)); }
-at::Tensor& log2_out_vulkan(const at::Tensor& self, at::Tensor& out) { return fill_out(out, log2_vulkan(self)); }
-at::Tensor& log10_out_vulkan(const at::Tensor& self, at::Tensor& out) { return fill_out(out, log10_vulkan(self)); }
-at::Tensor& expm1_out_vulkan(const at::Tensor& self, at::Tensor& out) { return fill_out(out, expm1_vulkan(self)); }
-at::Tensor& log1p_out_vulkan(const at::Tensor& self, at::Tensor& out) { return fill_out(out, log1p_vulkan(self)); }
-at::Tensor& rsqrt_out_vulkan(const at::Tensor& self, at::Tensor& out) { return fill_out(out, rsqrt_vulkan(self)); }
-at::Tensor& sigmoid_out_vulkan(const at::Tensor& self, at::Tensor& out) { return fill_out(out, sigmoid_vulkan(self)); }
-at::Tensor& deg2rad_out_vulkan(const at::Tensor& self, at::Tensor& out) { return fill_out(out, deg2rad_vulkan(self)); }
-at::Tensor& rad2deg_out_vulkan(const at::Tensor& self, at::Tensor& out) { return fill_out(out, rad2deg_vulkan(self)); }
-at::Tensor& floor_out_vulkan(const at::Tensor& self, at::Tensor& out) { return fill_exact_out(out, floor_vulkan(self)); }
-at::Tensor& ceil_out_vulkan(const at::Tensor& self, at::Tensor& out) { return fill_exact_out(out, ceil_vulkan(self)); }
-at::Tensor& trunc_out_vulkan(const at::Tensor& self, at::Tensor& out) { return fill_exact_out(out, trunc_vulkan(self)); }
-at::Tensor& round_out_vulkan(const at::Tensor& self, at::Tensor& out) { return fill_exact_out(out, round_vulkan(self)); }
-at::Tensor& frac_out_vulkan(const at::Tensor& self, at::Tensor& out) { return fill_exact_out(out, frac_vulkan(self)); }
-at::Tensor& abs_out_vulkan(const at::Tensor& self, at::Tensor& out) { return self.is_complex() ? fill_out(out, abs_vulkan(self)) : fill_exact_out(out, abs_vulkan(self)); }
-at::Tensor& sign_out_vulkan(const at::Tensor& self, at::Tensor& out) { return fill_exact_out(out, sign_vulkan(self)); }
-at::Tensor& sgn_out_vulkan(const at::Tensor& self, at::Tensor& out) { return fill_exact_out(out, sgn_vulkan(self)); }
-at::Tensor& erf_out_vulkan(const at::Tensor& self, at::Tensor& out) { return fill_out(out, erf_vulkan(self)); }
-at::Tensor& erfc_out_vulkan(const at::Tensor& self, at::Tensor& out) { return fill_out(out, erfc_vulkan(self)); }
-at::Tensor& erfinv_out_vulkan(const at::Tensor& self, at::Tensor& out) { return fill_out(out, erfinv_vulkan(self)); }
-at::Tensor& sinc_out_vulkan(const at::Tensor& self, at::Tensor& out) { return fill_out(out, sinc_vulkan(self)); }
-at::Tensor& entr_out_vulkan(const at::Tensor& self, at::Tensor& out) { return fill_out(out, entr_vulkan(self)); }
-at::Tensor& lgamma_out_vulkan(const at::Tensor& self, at::Tensor& out) { return fill_out(out, lgamma_vulkan(self)); }
-at::Tensor& digamma_out_vulkan(const at::Tensor& self, at::Tensor& out) { return fill_out(out, digamma_vulkan(self)); }
-at::Tensor& i0_out_vulkan(const at::Tensor& self, at::Tensor& out) { return fill_out(out, i0_vulkan(self)); }
-at::Tensor& i1_out_vulkan(const at::Tensor& self, at::Tensor& out) { return fill_out(out, i1_vulkan(self)); }
-at::Tensor& erfcx_out_vulkan(const at::Tensor& self, at::Tensor& out) { return fill_out(out, erfcx_vulkan(self)); }
-at::Tensor& log_ndtr_out_vulkan(const at::Tensor& self, at::Tensor& out) { return fill_out(out, log_ndtr_vulkan(self)); }
-at::Tensor& i0e_out_vulkan(const at::Tensor& self, at::Tensor& out) { return fill_out(out, i0e_vulkan(self)); }
-at::Tensor& i1e_out_vulkan(const at::Tensor& self, at::Tensor& out) { return fill_out(out, i1e_vulkan(self)); }
+at::Tensor& exp_out_vulkan(const at::Tensor& self, at::Tensor& out) { checked_out(out, self); return fill_out(out, exp_vulkan(self)); }
+at::Tensor& log_out_vulkan(const at::Tensor& self, at::Tensor& out) { checked_out(out, self); return fill_out(out, log_vulkan(self)); }
+at::Tensor& sqrt_out_vulkan(const at::Tensor& self, at::Tensor& out) { checked_out(out, self); return fill_out(out, sqrt_vulkan(self)); }
+at::Tensor& neg_out_vulkan(const at::Tensor& self, at::Tensor& out) { checked_out(out, self); return fill_exact_out(out, neg_vulkan(self)); }
+at::Tensor& reciprocal_out_vulkan(const at::Tensor& self, at::Tensor& out) { checked_out(out, self); return fill_out(out, reciprocal_vulkan(self)); }
+at::Tensor& sin_out_vulkan(const at::Tensor& self, at::Tensor& out) { checked_out(out, self); return fill_out(out, sin_vulkan(self)); }
+at::Tensor& cos_out_vulkan(const at::Tensor& self, at::Tensor& out) { checked_out(out, self); return fill_out(out, cos_vulkan(self)); }
+at::Tensor& tan_out_vulkan(const at::Tensor& self, at::Tensor& out) { checked_out(out, self); return fill_out(out, tan_vulkan(self)); }
+at::Tensor& asin_out_vulkan(const at::Tensor& self, at::Tensor& out) { checked_out(out, self); return fill_out(out, asin_vulkan(self)); }
+at::Tensor& acos_out_vulkan(const at::Tensor& self, at::Tensor& out) { checked_out(out, self); return fill_out(out, acos_vulkan(self)); }
+at::Tensor& atan_out_vulkan(const at::Tensor& self, at::Tensor& out) { checked_out(out, self); return fill_out(out, atan_vulkan(self)); }
+at::Tensor& sinh_out_vulkan(const at::Tensor& self, at::Tensor& out) { checked_out(out, self); return fill_out(out, sinh_vulkan(self)); }
+at::Tensor& cosh_out_vulkan(const at::Tensor& self, at::Tensor& out) { checked_out(out, self); return fill_out(out, cosh_vulkan(self)); }
+at::Tensor& tanh_out_vulkan(const at::Tensor& self, at::Tensor& out) { checked_out(out, self); return fill_out(out, tanh_vulkan(self)); }
+at::Tensor& asinh_out_vulkan(const at::Tensor& self, at::Tensor& out) { checked_out(out, self); return fill_out(out, asinh_vulkan(self)); }
+at::Tensor& acosh_out_vulkan(const at::Tensor& self, at::Tensor& out) { checked_out(out, self); return fill_out(out, acosh_vulkan(self)); }
+at::Tensor& atanh_out_vulkan(const at::Tensor& self, at::Tensor& out) { checked_out(out, self); return fill_out(out, atanh_vulkan(self)); }
+at::Tensor& exp2_out_vulkan(const at::Tensor& self, at::Tensor& out) { checked_out(out, self); return fill_out(out, exp2_vulkan(self)); }
+at::Tensor& log2_out_vulkan(const at::Tensor& self, at::Tensor& out) { checked_out(out, self); return fill_out(out, log2_vulkan(self)); }
+at::Tensor& log10_out_vulkan(const at::Tensor& self, at::Tensor& out) { checked_out(out, self); return fill_out(out, log10_vulkan(self)); }
+at::Tensor& expm1_out_vulkan(const at::Tensor& self, at::Tensor& out) { checked_out(out, self); return fill_out(out, expm1_vulkan(self)); }
+at::Tensor& log1p_out_vulkan(const at::Tensor& self, at::Tensor& out) { checked_out(out, self); return fill_out(out, log1p_vulkan(self)); }
+at::Tensor& rsqrt_out_vulkan(const at::Tensor& self, at::Tensor& out) { checked_out(out, self); return fill_out(out, rsqrt_vulkan(self)); }
+at::Tensor& sigmoid_out_vulkan(const at::Tensor& self, at::Tensor& out) { checked_out(out, self); return fill_out(out, sigmoid_vulkan(self)); }
+at::Tensor& deg2rad_out_vulkan(const at::Tensor& self, at::Tensor& out) { checked_out(out, self); return fill_out(out, deg2rad_vulkan(self)); }
+at::Tensor& rad2deg_out_vulkan(const at::Tensor& self, at::Tensor& out) { checked_out(out, self); return fill_out(out, rad2deg_vulkan(self)); }
+at::Tensor& floor_out_vulkan(const at::Tensor& self, at::Tensor& out) { checked_out(out, self); return fill_exact_out(out, floor_vulkan(self)); }
+at::Tensor& ceil_out_vulkan(const at::Tensor& self, at::Tensor& out) { checked_out(out, self); return fill_exact_out(out, ceil_vulkan(self)); }
+at::Tensor& trunc_out_vulkan(const at::Tensor& self, at::Tensor& out) { checked_out(out, self); return fill_exact_out(out, trunc_vulkan(self)); }
+at::Tensor& round_out_vulkan(const at::Tensor& self, at::Tensor& out) { checked_out(out, self); return fill_exact_out(out, round_vulkan(self)); }
+at::Tensor& frac_out_vulkan(const at::Tensor& self, at::Tensor& out) { checked_out(out, self); return fill_exact_out(out, frac_vulkan(self)); }
+at::Tensor& abs_out_vulkan(const at::Tensor& self, at::Tensor& out) { checked_out(out, self); return self.is_complex() ? fill_out(out, abs_vulkan(self)) : fill_exact_out(out, abs_vulkan(self)); }
+at::Tensor& sign_out_vulkan(const at::Tensor& self, at::Tensor& out) { checked_out(out, self); return fill_exact_out(out, sign_vulkan(self)); }
+at::Tensor& sgn_out_vulkan(const at::Tensor& self, at::Tensor& out) { checked_out(out, self); return fill_exact_out(out, sgn_vulkan(self)); }
+at::Tensor& erf_out_vulkan(const at::Tensor& self, at::Tensor& out) { checked_out(out, self); return fill_out(out, erf_vulkan(self)); }
+at::Tensor& erfc_out_vulkan(const at::Tensor& self, at::Tensor& out) { checked_out(out, self); return fill_out(out, erfc_vulkan(self)); }
+at::Tensor& erfinv_out_vulkan(const at::Tensor& self, at::Tensor& out) { checked_out(out, self); return fill_out(out, erfinv_vulkan(self)); }
+at::Tensor& sinc_out_vulkan(const at::Tensor& self, at::Tensor& out) { checked_out(out, self); return fill_out(out, sinc_vulkan(self)); }
+at::Tensor& entr_out_vulkan(const at::Tensor& self, at::Tensor& out) { checked_out(out, self); return fill_out(out, entr_vulkan(self)); }
+at::Tensor& lgamma_out_vulkan(const at::Tensor& self, at::Tensor& out) { checked_out(out, self); return fill_out(out, lgamma_vulkan(self)); }
+at::Tensor& digamma_out_vulkan(const at::Tensor& self, at::Tensor& out) { checked_out(out, self); return fill_out(out, digamma_vulkan(self)); }
+at::Tensor& i0_out_vulkan(const at::Tensor& self, at::Tensor& out) { checked_out(out, self); return fill_out(out, i0_vulkan(self)); }
+at::Tensor& i1_out_vulkan(const at::Tensor& self, at::Tensor& out) { checked_out(out, self); return fill_out(out, i1_vulkan(self)); }
+at::Tensor& erfcx_out_vulkan(const at::Tensor& self, at::Tensor& out) { checked_out(out, self); return fill_out(out, erfcx_vulkan(self)); }
+at::Tensor& log_ndtr_out_vulkan(const at::Tensor& self, at::Tensor& out) { checked_out(out, self); return fill_out(out, log_ndtr_vulkan(self)); }
+at::Tensor& i0e_out_vulkan(const at::Tensor& self, at::Tensor& out) { checked_out(out, self); return fill_out(out, i0e_vulkan(self)); }
+at::Tensor& i1e_out_vulkan(const at::Tensor& self, at::Tensor& out) { checked_out(out, self); return fill_out(out, i1e_vulkan(self)); }
 
 } // namespace
 

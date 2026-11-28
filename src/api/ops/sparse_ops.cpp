@@ -796,15 +796,54 @@ TORCH_LIBRARY_IMPL(aten, SparseCsrPrivateUse1, m) {
     m.impl("sparse_sampled_addmm.out", &sparse_sampled_addmm_out_vulkan);
 }
 
-// dense to sparse conversions, shared by CPU and CUDA
+// dense to sparse conversions, shared by CPU and CUDA. The device guard: like
+// on CUDA, the conversion builds its indices and values with bare at:: ops that
+// allocate on the CURRENT device, so self's device has to be current first
+static at::Tensor guarded_dense_to_sparse(const at::Tensor& self, int64_t sparse_dim)
+{
+    c10::OptionalDeviceGuard guard(self.device());
+    return at::native::dense_to_sparse(self, sparse_dim);
+}
+
+static at::Tensor guarded_dense_to_sparse(const at::Tensor& self, ::std::optional<at::Layout> layout,
+                                          at::OptionalIntArrayRef blocksize, ::std::optional<int64_t> dense_dim)
+{
+    c10::OptionalDeviceGuard guard(self.device());
+    return at::native::dense_to_sparse(self, layout, blocksize, dense_dim);
+}
+
+static at::Tensor guarded_dense_to_csr(const at::Tensor& self, ::std::optional<int64_t> dense_dim)
+{
+    c10::OptionalDeviceGuard guard(self.device());
+    return at::native::dense_to_sparse_csr(self, dense_dim);
+}
+
+static at::Tensor guarded_dense_to_csc(const at::Tensor& self, ::std::optional<int64_t> dense_dim)
+{
+    c10::OptionalDeviceGuard guard(self.device());
+    return at::native::dense_to_sparse_csc(self, dense_dim);
+}
+
+static at::Tensor guarded_dense_to_bsr(const at::Tensor& self, at::IntArrayRef blocksize, ::std::optional<int64_t> dense_dim)
+{
+    c10::OptionalDeviceGuard guard(self.device());
+    return at::native::dense_to_sparse_bsr(self, blocksize, dense_dim);
+}
+
+static at::Tensor guarded_dense_to_bsc(const at::Tensor& self, at::IntArrayRef blocksize, ::std::optional<int64_t> dense_dim)
+{
+    c10::OptionalDeviceGuard guard(self.device());
+    return at::native::dense_to_sparse_bsc(self, blocksize, dense_dim);
+}
+
 TORCH_LIBRARY_IMPL(aten, PrivateUse1, m) {
-    m.impl("_to_sparse.sparse_dim", static_cast<at::Tensor (*)(const at::Tensor&, int64_t)>(&at::native::dense_to_sparse));
+    m.impl("_to_sparse.sparse_dim", static_cast<at::Tensor (*)(const at::Tensor&, int64_t)>(&guarded_dense_to_sparse));
     m.impl("_to_sparse", static_cast<at::Tensor (*)(const at::Tensor&, std::optional<at::Layout>, at::OptionalIntArrayRef, std::optional<int64_t>)>(
-        &at::native::dense_to_sparse));
-    m.impl("_to_sparse_csr", TORCH_FN(at::native::dense_to_sparse_csr));
-    m.impl("_to_sparse_csc", TORCH_FN(at::native::dense_to_sparse_csc));
-    m.impl("_to_sparse_bsr", TORCH_FN(at::native::dense_to_sparse_bsr));
-    m.impl("_to_sparse_bsc", TORCH_FN(at::native::dense_to_sparse_bsc));
+        &guarded_dense_to_sparse));
+    m.impl("_to_sparse_csr", &guarded_dense_to_csr);
+    m.impl("_to_sparse_csc", &guarded_dense_to_csc);
+    m.impl("_to_sparse_bsr", &guarded_dense_to_bsr);
+    m.impl("_to_sparse_bsc", &guarded_dense_to_bsc);
     m.impl("_validate_compressed_sparse_indices", &validate_compressed_sparse_indices_vulkan);
     m.impl("_convert_indices_from_coo_to_csr.out", &convert_indices_from_coo_to_csr_out_vulkan);
     m.impl("_convert_indices_from_csr_to_coo.out", &convert_indices_from_csr_to_coo_out_vulkan);

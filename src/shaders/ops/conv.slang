@@ -289,7 +289,9 @@ void runGemm<ST : ITorchVulkan, T : __BuiltinArithmeticType & ITorchVulkan, let 
     }
     else
     {
-        matmulTile<ST, T, VEC, TILE_M, A, B, E, S>(li, wg, wg.z, smemA, smemB, a, b, epilogue, out, M, N, K);
+        // the conv buffers keep one dtype for both operands (ST): the gathered
+        // pixel loaders have no mixed-pair form
+        matmulTile<ST, ST, T, VEC, TILE_M, A, B, E, S>(li, wg, wg.z, smemA, smemB, a, b, epilogue, out, M, N, K);
     }
 }
 

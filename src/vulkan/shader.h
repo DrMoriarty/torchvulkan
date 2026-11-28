@@ -186,6 +186,22 @@ private:
     uint64_t metadata_offset = 0;
 
     static constexpr size_t MIN_PENDING_BYTES_FLUSH_THRESHOLD = 256ull << 20;
+    // traffic (bytes touched by the recorded ops) a single submission may
+    // accumulate before it is submitted; 1 GiB is about 9 ms of full-bandwidth
+    // work — far below the job timeout, and a decode step's weight reads
+    // (~0.5-1 GiB) still land in one submission
+    static size_t trafficFlushLimit()
+    {
+        static const size_t value = [] {
+            if (const char* env = std::getenv("TORCHVULKAN_MAX_PENDING_BYTES")) {
+                char* end = nullptr;
+                unsigned long long parsed = std::strtoull(env, &end, 10);
+                if (end != env && parsed > 0) return static_cast<size_t>(parsed);
+            }
+            return static_cast<size_t>(1) << 30;
+        }();
+        return value;
+    }
     // batch limit for the lazy submit queue; overridable for latency-sensitive
     // decode workloads that want one submit per forward pass
     static size_t maxPendingOps()
@@ -202,6 +218,15 @@ private:
     }
     std::unordered_set<uint64_t> pending_buffers;
     size_t pending_bytes = 0;
+    // buffer bytes touched by the recorded ops since the last submit (reads
+    // and writes both count, so re-reading a cached weight every op adds up):
+    // the GPU runs a submission's ops as ONE job, and a job outlasting the
+    // driver's job timeout (about 2 s on RADV/amdgpu) is soft-recovered
+    // mid-flight — the context is lost for the rest of the process. Traffic
+    // bounds a submission's run time from below at full bandwidth, and the
+    // kernels here are bandwidth- or matmul-bound, so capping the recorded
+    // traffic keeps every command buffer a few tens of milliseconds long.
+    size_t pending_traffic = 0;
 
     static constexpr uint32_t TIMESTAMP_RUNS = 3;
     VkQueryPool timestampPool = VK_NULL_HANDLE;
