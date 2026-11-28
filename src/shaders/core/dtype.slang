@@ -1598,7 +1598,7 @@ public extension<T : __BuiltinFloatingPointType> T : IDtypeOps
             uint lo, hi;
             asuint(__realCast<double>(a), lo, hi);
             if (lo == 0u && (hi & 0x7FFFFFFFu) == 0) return a;
-            return __realCast<T>(asdouble(0u, (hi & 0x80000000u) | 0x7FF00000u));
+            return __realCast<T>(asdouble(0u, (hi & 0x80000000u) | 0x3FF00000u));
         }
         uint u = asuint(a.toFloat());
         if ((u & 0x7FFFFFFFu) == 0) return a;
