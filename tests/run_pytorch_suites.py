@@ -72,6 +72,12 @@ VULKAN_CLASSES = "PRIVATEUSE1,VULKAN"
 DEVICE_LOST = "VkResult -4"
 RESTART = 75
 FALLBACK = "torchvulkan [NOT IMPLEMENTED]"
+# torch.testing's assert_equal re-raises any unexpected exception raised while comparing as
+# "RuntimeError: Comparing ..." chained from it, so pytest's crash line names torch's wrapper
+# rather than the real error (e.g. a hardware OutOfMemoryError inside torch.isclose)
+COMPARING = "RuntimeError: Comparing"
+CAUSED_BY = "The above exception was the direct cause of the following exception:"
+INNER_EXCEPTION = re.compile(r"^E\s+(?:[\w.]+\.)?[A-Z]\w*(?:Error|Exception|Warning|Interrupt|Exit)\b")
 
 # dtypes a device may lack in hardware (Apple GPUs: float64, bfloat16), and how messages and test names spell them;
 # their CPU fallbacks are counted as "unsupported dtype", not as missing kernels
@@ -190,6 +196,9 @@ EXPECTED = [
     (r"test_scatter_gather_ops\.py::.*::test_(gather|scatter_add)_large_vulkan_(float16|bfloat16|int8)$", r"OutOfMemoryError",
      "the >2 GiB shapes the test sizes for 22 GB GPUs (its own comment: 'avoid OOM on CI (22GB GPUs)') can't fit 4 GB of "
      "VRAM; CUDA OOMs the same way on this card"),
+    (r"test_torch\.py::.*::test_index_add_large_inputs_vulkan$", r"OutOfMemoryError",
+     "a [1, 32, 16384, 6144] bfloat16 output (6.4 GiB) next to the input and its expected copy: ~7 GiB of shapes the test "
+     "sizes for large GPUs, and PyTorch skips it on CUDA for exactly this ('This UT throws an OOM error on CUDA')"),
     (r"test_sparse\.py::.*::test_coalesce_accepts_large_tensor_", r"VkResult -4|OutOfMemoryError",
      "272.5M nonzeros, which the test sizes at 30 GB for CUDA (it skips MPS)"),
     (r"test_sparse_csr\.py::.*::test_sparse_mm_reduce", r"_sparse_mm_reduce_impl",
@@ -335,6 +344,14 @@ class Recorder:
             wrapped = [line for line in str(report.longrepr).splitlines() if FALLBACK in line]
             if wrapped:
                 first = wrapped[0].lstrip("E ").strip()
+            elif first.startswith(COMPARING):
+                # the same wrapper around a non-fallback error: the real exception type only appears
+                # in the chained cause section of the traceback, so record its line instead
+                text = str(report.longrepr)
+                cause = text.rsplit(CAUSED_BY, 1)[0] if CAUSED_BY in text else text
+                inner = [line for line in cause.splitlines() if INNER_EXCEPTION.match(line)]
+                if inner:
+                    first = re.sub(r"^E\s+", "", inner[-1]).strip()
         self.write(nodeid=report.nodeid, outcome=outcome, message=first[:300],
                    elapsed=round(time.time() - self.started, 3))
         if DEVICE_LOST in message:
