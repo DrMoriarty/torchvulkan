@@ -1,0 +1,38 @@
+{"start": "test_torch.py::TestTorchDeviceTypeCPU::test_broadcast_fn_map2_cpu", "time": 1795918237.7844534}
+{"nodeid": "test_torch.py::TestTorchDeviceTypeCPU::test_broadcast_fn_map2_cpu", "outcome": "passed", "message": "", "elapsed": 0.004}
+{"start": "test_torch.py::TestTorchDeviceTypeCPU::test_broadcast_fn_map_cpu", "time": 1795918237.7892342}
+{"nodeid": "test_torch.py::TestTorchDeviceTypeCPU::test_broadcast_fn_map_cpu", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_torch.py::TestTorchDeviceTypeCPU::test_grad_scaler_deprecated_warning_cpu", "time": 1795918237.791657}
+{"nodeid": "test_torch.py::TestTorchDeviceTypeCPU::test_grad_scaler_deprecated_warning_cpu", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_torch.py::TestTorchDeviceTypeCPU::test_grad_scaling_state_dict_cpu", "time": 1795918237.7946267}
+{"nodeid": "test_torch.py::TestTorchDeviceTypeCPU::test_grad_scaling_state_dict_cpu", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_torch.py::TestTorchDeviceTypeCPU::test_index_add_large_inputs_cpu", "time": 1795918237.797083}
+{"nodeid": "test_torch.py::TestTorchDeviceTypeCPU::test_index_add_large_inputs_cpu", "outcome": "skipped", "message": "Skipped: onlyAccelerator: doesn't run on CPU or meta devices", "elapsed": 0.002}
+{"start": "test_torch.py::TestTorchDeviceTypeCPU::test_scatter_reduce_multiply_unsupported_dtypes_cpu_complex128", "time": 1795918237.7993126}
+{"nodeid": "test_torch.py::TestTorchDeviceTypeCPU::test_scatter_reduce_multiply_unsupported_dtypes_cpu_complex128", "outcome": "skipped", "message": "Skipped: onlyAccelerator: doesn't run on CPU or meta devices", "elapsed": 0.002}
+{"start": "test_torch.py::TestTorchDeviceTypeCPU::test_scatter_reduce_multiply_unsupported_dtypes_cpu_complex64", "time": 1795918237.8015022}
+{"nodeid": "test_torch.py::TestTorchDeviceTypeCPU::test_scatter_reduce_multiply_unsupported_dtypes_cpu_complex64", "outcome": "skipped", "message": "Skipped: onlyAccelerator: doesn't run on CPU or meta devices", "elapsed": 0.002}
+{"start": "test_torch.py::TestTorchDeviceTypeCPU::test_tensor_storage_type_cpu_bfloat16", "time": 1795918237.80362}
+{"nodeid": "test_torch.py::TestTorchDeviceTypeCPU::test_tensor_storage_type_cpu_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_torch.py::TestTorchDeviceTypeCPU::test_tensor_storage_type_cpu_bool", "time": 1795918237.8066962}
+{"nodeid": "test_torch.py::TestTorchDeviceTypeCPU::test_tensor_storage_type_cpu_bool", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_torch.py::TestTorchDeviceTypeCPU::test_tensor_storage_type_cpu_complex128", "time": 1795918237.80883}
+{"nodeid": "test_torch.py::TestTorchDeviceTypeCPU::test_tensor_storage_type_cpu_complex128", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_torch.py::TestTorchDeviceTypeCPU::test_tensor_storage_type_cpu_complex64", "time": 1795918237.8109066}
+{"nodeid": "test_torch.py::TestTorchDeviceTypeCPU::test_tensor_storage_type_cpu_complex64", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_torch.py::TestTorchDeviceTypeCPU::test_tensor_storage_type_cpu_float16", "time": 1795918237.8129463}
+{"nodeid": "test_torch.py::TestTorchDeviceTypeCPU::test_tensor_storage_type_cpu_float16", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_torch.py::TestTorchDeviceTypeCPU::test_tensor_storage_type_cpu_float32", "time": 1795918237.8149934}
+{"nodeid": "test_torch.py::TestTorchDeviceTypeCPU::test_tensor_storage_type_cpu_float32", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_torch.py::TestTorchDeviceTypeCPU::test_tensor_storage_type_cpu_float64", "time": 1795918237.817041}
+{"nodeid": "test_torch.py::TestTorchDeviceTypeCPU::test_tensor_storage_type_cpu_float64", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_torch.py::TestTorchDeviceTypeCPU::test_tensor_storage_type_cpu_int16", "time": 1795918237.819096}
+{"nodeid": "test_torch.py::TestTorchDeviceTypeCPU::test_tensor_storage_type_cpu_int16", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_torch.py::TestTorchDeviceTypeCPU::test_tensor_storage_type_cpu_int32", "time": 1795918237.821156}
+{"nodeid": "test_torch.py::TestTorchDeviceTypeCPU::test_tensor_storage_type_cpu_int32", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_torch.py::TestTorchDeviceTypeCPU::test_tensor_storage_type_cpu_int64", "time": 1795918237.823201}
+{"nodeid": "test_torch.py::TestTorchDeviceTypeCPU::test_tensor_storage_type_cpu_int64", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_torch.py::TestTorchDeviceTypeCPU::test_tensor_storage_type_cpu_int8", "time": 1795918237.8252451}
+{"nodeid": "test_torch.py::TestTorchDeviceTypeCPU::test_tensor_storage_type_cpu_int8", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_torch.py::TestTorchDeviceTypeCPU::test_tensor_storage_type_cpu_uint8", "time": 1795918237.8272943}
+{"nodeid": "test_torch.py::TestTorchDeviceTypeCPU::test_tensor_storage_type_cpu_uint8", "outcome": "passed", "message": "", "elapsed": 0.002}

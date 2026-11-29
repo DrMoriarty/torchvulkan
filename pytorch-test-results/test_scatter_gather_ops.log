@@ -1,0 +1,609 @@
+Running 95 items in this shard
+.....FF............................FF.................................ss [ 75%]
+..........s............                                                  [100%]
+=================================== FAILURES ===================================
+_____ TestScatterGatherDevicePRIVATEUSE1.test_gather_large_vulkan_bfloat16 _____
+
+self = TensorOrArrayPair(
+    id=(),
+    actual=tensor([[ 7.1250, -2.2812, -3.1562,  ..., -6.6250,  4.0312,  0.7344],
+       ...=0,
+    equal_nan=True,
+    check_device=False,
+    check_dtype=True,
+    check_layout=False,
+    check_stride=False,
+)
+
+    def compare(self) -> None:
+        actual, expected = self.actual, self.expected
+    
+        self._compare_attributes(actual, expected)
+        if any(input.device.type == "meta" for input in (actual, expected)):
+            return
+    
+        actual, expected = self._equalize_attributes(actual, expected)
+>       self._compare_values(actual, expected)
+
+/home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/torch/testing/_comparison.py:789: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/torch/testing/_comparison.py:947: in _compare_values
+    compare_fn(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = TensorOrArrayPair(
+    id=(),
+    actual=tensor([[ 7.1250, -2.2812, -3.1562,  ..., -6.6250,  4.0312,  0.7344],
+       ...=0,
+    equal_nan=True,
+    check_device=False,
+    check_dtype=True,
+    check_layout=False,
+    check_stride=False,
+)
+actual = tensor([[ 7.1250, -2.2812, -3.1562,  ..., -6.6250,  4.0312,  0.7344],
+        [-8.7500, -5.0000, -6.3125,  ...,  8.000...
+        [-3.0156,  6.3438, -2.1719,  ...,  3.9844,  2.6719,  0.5586]],
+       device='vulkan:0', dtype=torch.bfloat16)
+expected = tensor([[ 7.1250, -2.2812, -3.1562,  ..., -6.6250,  4.0312,  0.7344],
+        [-8.7500, -5.0000, -6.3125,  ...,  8.000...
+        [-3.0156,  6.3438, -2.1719,  ...,  3.9844,  2.6719,  0.5586]],
+       device='vulkan:0', dtype=torch.bfloat16)
+rtol = 0, atol = 0, equal_nan = True, identifier = None
+
+    def _compare_regular_values_close(
+        self,
+        actual: torch.Tensor,
+        expected: torch.Tensor,
+        *,
+        rtol: float,
+        atol: float,
+        equal_nan: bool,
+        identifier: str | Callable[[str], str] | None = None,
+    ) -> None:
+        """Checks if the values of two tensors are close up to a desired tolerance."""
+>       matches = torch.isclose(
+            actual, expected, rtol=rtol, atol=atol, equal_nan=equal_nan
+        )
+E       torch.OutOfMemoryError: torchvulkan [ERROR]: Out of memory on AMD Radeon RX 580 Series (RADV POLARIS10). Tried to allocate 536870912 bytes (512.0 MiB, device buffer) with 8757706752 bytes (8.2 GiB) of 7905424179 bytes (7.4 GiB) in use.
+E       Recent large allocations on this thread (oldest first; the last one is the request that failed):
+E         1. 12.0 MiB  bool  [4096, 3072]
+E         2. 96.0 MiB  int64  [4096, 3072]
+E         3. 96.0 MiB  int64  [4096, 3072]
+E         4. 24.0 MiB  bfloat16  [4096, 3072]
+E         5. 12.0 MiB  bool  [4096, 3072]
+E         6. 12.0 MiB  bool  [4096, 3072]
+E         7. 12.0 MiB  bool  [4096, 3072]
+E         8. 12.0 MiB  bool  [4096, 3072]
+E         9. 12.0 MiB  bool  [4096, 3072]
+E        10. 12.0 MiB  bool  [4096, 3072]
+E        11. 12.0 MiB  bool  [4096, 3072]
+E        12. 12.0 MiB  bool  [4096, 3072]
+E        13. 96.0 MiB  int64  [4096, 3072]
+E        14. 96.0 MiB  int64  [4096, 3072]
+E        15. 24.0 MiB  bfloat16  [4096, 3072]
+E        16. 12.0 MiB  bool  [4096, 3072]
+E        17. 12.0 MiB  bool  [4096, 3072]
+E        18. 12.0 MiB  bool  [4096, 3072]
+E        19. 12.0 MiB  bool  [4096, 3072]
+E        20. 12.0 MiB  bool  [4096, 3072]
+E        21. 12.0 MiB  bool  [4096, 3072]
+E        22. 12.0 MiB  bool  [4096, 3072]
+E        23. 12.0 MiB  bool  [4096, 3072]
+E        24. 96.0 MiB  int64  [4096, 3072]
+E        25. 96.0 MiB  int64  [4096, 3072]
+E        26. 1.0 GiB  bfloat16  [4, 134217728]
+E        27. 2.0 GiB  bfloat16  [1073741824]
+E        28. 1.0 GiB  bfloat16  [536870913]
+E        29. 1.0 GiB  bfloat16  [4, 134217732]
+E        30. 1.0 GiB  bfloat16  [4, 134217728]
+E        31. 1.0 GiB  bfloat16  [4, 134217728]
+E        32. 512.0 MiB  bool  [4, 134217728]
+E       
+E       Host-memory fallback so far: 1 allocations / 1073741824 bytes (1.0 GiB) spilled into system RAM — see torchvulkan.host_memory_fallback(); this request was not spilled either — it does not fit the host-memory fallback budget (1.0 GiB, TORCHVULKAN_HOST_FALLBACK_LIMIT).
+
+/home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/torch/testing/_comparison.py:1126: OutOfMemoryError
+
+The above exception was the direct cause of the following exception:
+
+self = <test_scatter_gather_ops.TestScatterGatherDevicePRIVATEUSE1 testMethod=test_gather_large_vulkan_bfloat16>
+device = 'vulkan:0', dtype = torch.bfloat16
+
+    @serialTest()
+    @dtypes(torch.int8, torch.bfloat16)
+    def test_gather_large(self, device, dtype):
+        # test larger shapes to check vectorized implementation
+        # (4096, 3072, 16), (4096, 3072, 32) and (4096, 1024, 8) cover
+        # 16/32-byte rows that must skip the vectorized kernel
+        for (m, n, k) in ((4096, 3072, 4096), (4096, 3072, 4100), (4, 4, 16384 * 8192),
+                          (4096, 3072, 16), (4096, 3072, 32), (4096, 1024, 8)):
+            if torch.accelerator.is_available():
+                torch.accelerator.empty_cache()
+            src = make_tensor((m, k), device=device, dtype=dtype)
+            alloc0 = torch.empty(src.nelement() * 2, device=device, dtype=dtype)
+            discontig = alloc0.view(m, 2 * k)[:, ::2].copy_(src)
+            alloc1 = torch.empty(src.nelement() + 1, device=device, dtype=dtype)
+            misaligned = alloc1[1:].view(m, k).copy_(src)
+            alloc2 = torch.empty(m, k + 4, device=device, dtype=dtype)
+            misaligned1 = alloc2[:, :-4].copy_(src)
+            num_ind = n
+            for dim in (0, 1):
+                max_ind = src.shape[dim]
+                ind0 = torch.randint(max_ind, (num_ind,), device=device)
+                ind_discontig0 = torch.empty(num_ind * 2, device=device, dtype=torch.int64)[::2].copy_(ind0)
+                shape_ind = [1] * src.ndim
+                shape_ind[dim] = ind0.shape[0]
+                shape_out = list(src.shape)
+                shape_out[dim] = ind0.shape[0]
+                ind = ind0.view(shape_ind).expand(shape_out)
+                ind_discontig = ind_discontig0.view(shape_ind).expand(shape_out)
+                res = torch.gather(src, dim=dim, index=ind)
+                ref = src[ind0] if dim == 0 else src[:, ind0]
+>               self.assertEqual(res, ref, atol=0, rtol=0)
+E               RuntimeError: Comparing
+E               
+E               TensorOrArrayPair(
+E                   id=(),
+E                   actual=tensor([[ 7.1250, -2.2812, -3.1562,  ..., -6.6250,  4.0312,  0.7344],
+E                       [-8.7500, -5.0000, -6.3125,  ...,  8.0000,  3.7812,  3.1875],
+E                       [-8.7500, -5.0000, -6.3125,  ...,  8.0000,  3.7812,  3.1875],
+E                       [-3.0156,  6.3438, -2.1719,  ...,  3.9844,  2.6719,  0.5586]],
+E                      device='vulkan:0', dtype=torch.bfloat16),
+E                   expected=tensor([[ 7.1250, -2.2812, -3.1562,  ..., -6.6250,  4.0312,  0.7344],
+E                       [-8.7500, -5.0000, -6.3125,  ...,  8.0000,  3.7812,  3.1875],
+E                       [-8.7500, -5.0000, -6.3125,  ...,  8.0000,  3.7812,  3.1875],
+E                       [-3.0156,  6.3438, -2.1719,  ...,  3.9844,  2.6719,  0.5586]],
+E                      device='vulkan:0', dtype=torch.bfloat16),
+E                   rtol=0,
+E                   atol=0,
+E                   equal_nan=True,
+E                   check_device=False,
+E                   check_dtype=True,
+E                   check_layout=False,
+E                   check_stride=False,
+E               )
+E               
+E               resulted in the unexpected exception above. If you are a user and see this message during normal operation please file an issue at https://github.com/pytorch/pytorch/issues. If you are a developer and working on the comparison functions, please except the previous error and raise an expressive `ErrorMeta` instead.
+E               
+E               To execute this test, run the following from the base repo dir:
+E                   python test/test_scatter_gather_ops.py TestScatterGatherDevicePRIVATEUSE1.test_gather_large_vulkan_bfloat16
+E               
+E               This message can be suppressed by setting PYTORCH_PRINT_REPRO_ON_FAILURE=0
+
+test_scatter_gather_ops.py:239: RuntimeError
+_______ TestScatterGatherDevicePRIVATEUSE1.test_gather_large_vulkan_int8 _______
+
+self = <test_scatter_gather_ops.TestScatterGatherDevicePRIVATEUSE1 testMethod=test_gather_large_vulkan_int8>
+device = 'vulkan:0', dtype = torch.int8
+
+    @serialTest()
+    @dtypes(torch.int8, torch.bfloat16)
+    def test_gather_large(self, device, dtype):
+        # test larger shapes to check vectorized implementation
+        # (4096, 3072, 16), (4096, 3072, 32) and (4096, 1024, 8) cover
+        # 16/32-byte rows that must skip the vectorized kernel
+        for (m, n, k) in ((4096, 3072, 4096), (4096, 3072, 4100), (4, 4, 16384 * 8192),
+                          (4096, 3072, 16), (4096, 3072, 32), (4096, 1024, 8)):
+            if torch.accelerator.is_available():
+                torch.accelerator.empty_cache()
+>           src = make_tensor((m, k), device=device, dtype=dtype)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test_scatter_gather_ops.py:219: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+dtype = torch.int8, device = 'vulkan:0', low = -9, high = 10
+requires_grad = False, noncontiguous = False, exclude_zero = False
+memory_format = None, shape = (4, 134217728)
+
+    def make_tensor(
+        *shape: int | torch.Size | list[int] | tuple[int, ...],
+        dtype: torch.dtype,
+        device: str | torch.device,
+        low: float | None = None,
+        high: float | None = None,
+        requires_grad: bool = False,
+        noncontiguous: bool = False,
+        exclude_zero: bool = False,
+        memory_format: torch.memory_format | None = None,
+    ) -> torch.Tensor:
+        r"""Creates a tensor with the given :attr:`shape`, :attr:`device`, and :attr:`dtype`, and filled with
+        values uniformly drawn from ``[low, high)``.
+    
+        If :attr:`low` or :attr:`high` are specified and are outside the range of the :attr:`dtype`'s representable
+        finite values then they are clamped to the lowest or highest representable finite value, respectively.
+        If ``None``, then the following table describes the default values for :attr:`low` and :attr:`high`,
+        which depend on :attr:`dtype`.
+    
+        +---------------------------+------------+----------+
+        | ``dtype``                 | ``low``    | ``high`` |
+        +===========================+============+==========+
+        | boolean type              | ``0``      | ``2``    |
+        +---------------------------+------------+----------+
+        | unsigned integral type    | ``0``      | ``10``   |
+        +---------------------------+------------+----------+
+        | signed integral types     | ``-9``     | ``10``   |
+        +---------------------------+------------+----------+
+        | floating types            | ``-9``     | ``9``    |
+        +---------------------------+------------+----------+
+        | complex types             | ``-9``     | ``9``    |
+        +---------------------------+------------+----------+
+    
+        Args:
+            shape (Tuple[int, ...]): Single integer or a sequence of integers defining the shape of the output tensor.
+            dtype (:class:`torch.dtype`): The data type of the returned tensor.
+            device (Union[str, torch.device]): The device of the returned tensor.
+            low (Optional[Number]): Sets the lower limit (inclusive) of the given range. If a number is provided it is
+                clamped to the least representable finite value of the given dtype. When ``None`` (default),
+                this value is determined based on the :attr:`dtype` (see the table above). Default: ``None``.
+            high (Optional[Number]): Sets the upper limit (exclusive) of the given range. If a number is provided it is
+                clamped to the greatest representable finite value of the given dtype. When ``None`` (default) this value
+                is determined based on the :attr:`dtype` (see the table above). Default: ``None``.
+    
+                .. deprecated:: 2.1
+    
+                    Passing ``low==high`` to :func:`~torch.testing.make_tensor` for floating or complex types is deprecated
+                    since 2.1 and will be removed in 2.3. Use :func:`torch.full` instead.
+    
+            requires_grad (Optional[bool]): If autograd should record operations on the returned tensor. Default: ``False``.
+            noncontiguous (Optional[bool]): If `True`, the returned tensor will be noncontiguous. This argument is
+                ignored if the constructed tensor has fewer than two elements. Mutually exclusive with ``memory_format``.
+            exclude_zero (Optional[bool]): If ``True`` then zeros are replaced with the dtype's small positive value
+                depending on the :attr:`dtype`. For bool and integer types zero is replaced with one. For floating
+                point types it is replaced with the dtype's smallest positive normal number (the "tiny" value of the
+                :attr:`dtype`'s :func:`~torch.finfo` object), and for complex types it is replaced with a complex number
+                whose real and imaginary parts are both the smallest positive normal number representable by the complex
+                type. Default ``False``.
+            memory_format (Optional[torch.memory_format]): The memory format of the returned tensor. Mutually exclusive
+                with ``noncontiguous``.
+    
+        Raises:
+            ValueError: If ``requires_grad=True`` is passed for integral `dtype`
+            ValueError: If ``low >= high``.
+            ValueError: If either :attr:`low` or :attr:`high` is ``nan``.
+            ValueError: If both :attr:`noncontiguous` and :attr:`memory_format` are passed.
+            TypeError: If :attr:`dtype` isn't supported by this function.
+    
+        Examples:
+            >>> # xdoctest: +SKIP
+            >>> # xdoctest: +REQUIRES(env:TORCH_DOCTEST_CUDA)
+            >>> from torch.testing import make_tensor
+            >>> # Creates a float tensor with values in [-1, 1)
+            >>> make_tensor((3,), device="cpu", dtype=torch.float32, low=-1, high=1)
+            >>> # xdoctest: +SKIP
+            tensor([ 0.1205, 0.2282, -0.6380])
+            >>> # Creates a bool tensor on CUDA
+            >>> make_tensor((2, 2), device="cuda", dtype=torch.bool)
+            tensor([[False, False],
+                    [False, True]], device='cuda:0')
+        """
+    
+        def modify_low_high(
+            low: float | None,
+            high: float | None,
+            *,
+            lowest_inclusive: float,
+            highest_exclusive: float,
+            default_low: float,
+            default_high: float,
+        ) -> tuple[float, float]:
+            """
+            Modifies (and raises ValueError when appropriate) low and high values given by the user (input_low, input_high)
+            if required.
+            """
+    
+            def clamp(a: float, l: float, h: float) -> float:
+                return min(max(a, l), h)
+    
+            low = low if low is not None else default_low
+            high = high if high is not None else default_high
+    
+            if any(isinstance(value, float) and math.isnan(value) for value in [low, high]):
+                raise ValueError(
+                    f"`low` and `high` cannot be NaN, but got {low=} and {high=}"
+                )
+            elif low == high and dtype in _FLOATING_OR_COMPLEX_TYPES:
+                warnings.warn(
+                    "Passing `low==high` to `torch.testing.make_tensor` for floating or complex types "
+                    "is deprecated since 2.1 and will be removed in 2.3. "
+                    "Use `torch.full(...)` instead.",
+                    FutureWarning,
+                    stacklevel=3,
+                )
+            elif low >= high:
+                raise ValueError(f"`low` must be less than `high`, but got {low} >= {high}")
+            elif high < lowest_inclusive or low >= highest_exclusive:
+                raise ValueError(
+                    f"The value interval specified by `low` and `high` is [{low}, {high}), "
+                    f"but {dtype} only supports [{lowest_inclusive}, {highest_exclusive})"
+                )
+    
+            low = clamp(low, lowest_inclusive, highest_exclusive)
+            high = clamp(high, lowest_inclusive, highest_exclusive)
+    
+            if dtype in _BOOLEAN_OR_INTEGRAL_TYPES:
+                # 1. `low` is ceiled to avoid creating values smaller than `low` and thus outside the specified interval
+                # 2. Following the same reasoning as for 1., `high` should be floored. However, the higher bound of
+                #    `torch.randint` is exclusive, and thus we need to ceil here as well.
+                return math.ceil(low), math.ceil(high)
+    
+            return low, high
+    
+        if len(shape) == 1 and isinstance(shape[0], collections.abc.Sequence):
+            shape = shape[0]  # type: ignore[assignment]
+        shape = cast(tuple[int, ...], tuple(shape))
+    
+        if noncontiguous and memory_format is not None:
+            raise ValueError(
+                f"The parameters `noncontiguous` and `memory_format` are mutually exclusive, "
+                f"but got {noncontiguous=} and {memory_format=}"
+            )
+    
+        if requires_grad and dtype in _BOOLEAN_OR_INTEGRAL_TYPES:
+            raise ValueError(
+                f"`requires_grad=True` is not supported for boolean and integral dtypes, but got {dtype=}"
+            )
+    
+        noncontiguous = noncontiguous and functools.reduce(lambda x, y: x * y, shape, 1) > 1
+        if noncontiguous:
+            # Double the size of the shape in the last dimension, so that we have
+            # non-identical values when we make the non-contiguous operation.
+            shape = cast(tuple[int, ...], (*shape[:-1], 2 * shape[-1]))
+    
+        if dtype is torch.bool:
+            low, high = cast(
+                tuple[int, int],
+                modify_low_high(
+                    low,
+                    high,
+                    lowest_inclusive=0,
+                    highest_exclusive=2,
+                    default_low=0,
+                    default_high=2,
+                ),
+            )
+            result = torch.randint(low, high, shape, device=device, dtype=dtype)
+        elif dtype in _BOOLEAN_OR_INTEGRAL_TYPES:
+            low, high = cast(
+                tuple[int, int],
+                modify_low_high(
+                    low,
+                    high,
+                    lowest_inclusive=torch.iinfo(dtype).min,
+                    highest_exclusive=torch.iinfo(dtype).max
+                    # In theory, `highest_exclusive` should always be the maximum value + 1. However, `torch.randint`
+                    # internally converts the bounds to an int64 and would overflow. In other words: `torch.randint` cannot
+                    # sample 2**63 - 1, i.e. the maximum value of `torch.int64` and we need to account for that here.
+                    + (1 if dtype is not torch.int64 else 0),
+                    # This is incorrect for `torch.uint8`, but since we clamp to `lowest`, i.e. 0 for `torch.uint8`,
+                    # _after_ we use the default value, we don't need to special case it here
+                    default_low=-9,
+                    default_high=10,
+                ),
+            )
+>           result = torch.randint(low, high, shape, device=device, dtype=dtype)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           torch.OutOfMemoryError: torchvulkan [ERROR]: Out of memory on AMD Radeon RX 580 Series (RADV POLARIS10). Tried to allocate 536870912 bytes (512.0 MiB, device buffer) with 8757706752 bytes (8.2 GiB) of 7905424179 bytes (7.4 GiB) in use.
+E           Recent large allocations on this thread (oldest first; the last one is the request that failed):
+E             1. 96.0 MiB  int64  [4096, 3072]
+E             2. 12.0 MiB  int8  [4096, 3072]
+E             3. 12.0 MiB  bool  [4096, 3072]
+E             4. 12.0 MiB  bool  [4096, 3072]
+E             5. 96.0 MiB  int64  [4096, 3072]
+E             6. 96.0 MiB  int64  [4096, 3072]
+E             7. 12.0 MiB  int8  [4096, 3072]
+E             8. 12.0 MiB  bool  [4096, 3072]
+E             9. 12.0 MiB  bool  [4096, 3072]
+E            10. 96.0 MiB  int64  [4096, 3072]
+E            11. 96.0 MiB  int64  [4096, 3072]
+E            12. 12.0 MiB  int8  [4096, 3072]
+E            13. 12.0 MiB  bool  [4096, 3072]
+E            14. 12.0 MiB  bool  [4096, 3072]
+E            15. 96.0 MiB  int64  [4096, 3072]
+E            16. 96.0 MiB  int64  [4096, 3072]
+E            17. 12.0 MiB  int8  [4096, 3072]
+E            18. 12.0 MiB  bool  [4096, 3072]
+E            19. 12.0 MiB  bool  [4096, 3072]
+E            20. 96.0 MiB  int64  [4096, 3072]
+E            21. 96.0 MiB  int64  [4096, 3072]
+E            22. 12.0 MiB  int8  [4096, 3072]
+E            23. 12.0 MiB  bool  [4096, 3072]
+E            24. 12.0 MiB  bool  [4096, 3072]
+E            25. 96.0 MiB  int64  [4096, 3072]
+E            26. 96.0 MiB  int64  [4096, 3072]
+E            27. 12.0 MiB  int8  [4096, 3072]
+E            28. 12.0 MiB  bool  [4096, 3072]
+E            29. 12.0 MiB  bool  [4096, 3072]
+E            30. 96.0 MiB  int64  [4096, 3072]
+E            31. 96.0 MiB  int64  [4096, 3072]
+E            32. 512.0 MiB  int8  [4, 134217728]
+E           
+E           Host-memory fallback so far: 1 allocations / 1073741824 bytes (1.0 GiB) spilled into system RAM — see torchvulkan.host_memory_fallback(); this request was not spilled either — it does not fit the host-memory fallback budget (1.0 GiB, TORCHVULKAN_HOST_FALLBACK_LIMIT).
+E           
+E           To execute this test, run the following from the base repo dir:
+E               python test/test_scatter_gather_ops.py TestScatterGatherDevicePRIVATEUSE1.test_gather_large_vulkan_int8
+E           
+E           This message can be suppressed by setting PYTORCH_PRINT_REPRO_ON_FAILURE=0
+
+/home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/torch/testing/_creation.py:230: OutOfMemoryError
+__ TestScatterGatherDevicePRIVATEUSE1.test_scatter_add_large_vulkan_bfloat16 ___
+
+self = <test_scatter_gather_ops.TestScatterGatherDevicePRIVATEUSE1 testMethod=test_scatter_add_large_vulkan_bfloat16>
+device = 'vulkan:0', dtype = torch.bfloat16
+
+    @serialTest()
+    @onlyAccelerator
+    @dtypes(torch.float32, torch.half, torch.bfloat16)
+    def test_scatter_add_large(self, device, dtype):
+        # test larger shapes that exercise the vectorized/TMA scatter_add path
+        # and verify large launch configs don't produce invalid kernel launches
+        if dtype in (torch.float32, torch.float64):
+            atol, rtol = 1e-5, 1e-3
+        elif dtype == torch.half:
+            atol, rtol = 2e-2, 2e-2
+        else:
+            atol, rtol = 0.2, 0.5
+        # The large shape tests grid.y clipping at maxGridSize[1]=65535.
+        # Use it only for small dtypes to avoid OOM on CI (22GB GPUs).
+        # The short-row shapes cover 16/32/64/128-byte rows that must skip
+        # the vectorized/TMA fast paths.
+        shapes = [(4096, 3072, 4096), (4096, 3072, 4100),
+                  (4096, 3072, 4), (4096, 3072, 8),
+                  (4096, 3072, 16), (4096, 3072, 32)]
+        if dtype.itemsize <= 2:
+            shapes.append((4, 4, 16384 * 8192))
+        else:
+            shapes.append((4, 4, 16384 * 256))
+        for (m, n, k) in shapes:
+            if torch.accelerator.is_available():
+                torch.accelerator.empty_cache()
+>           self_tensor = torch.zeros(m, k, device=device, dtype=dtype)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           torch.OutOfMemoryError: torchvulkan [ERROR]: Out of memory on AMD Radeon RX 580 Series (RADV POLARIS10). Tried to allocate 1073741824 bytes (1.0 GiB, device buffer) with 8757706752 bytes (8.2 GiB) of 7905424179 bytes (7.4 GiB) in use.
+E           Recent large allocations on this thread (oldest first; the last one is the request that failed):
+E             1. 1.5 MiB  bfloat16  [3072, 256]
+E             2. 1.0 MiB  bfloat16  [4096, 128]
+E             3. 2.0 MiB  float32  [4096, 128]
+E             4. 1.0 MiB  bfloat16  [4096, 128]
+E             5. 1.0 MiB  bfloat16  [4096, 128]
+E             6. 768.0 KiB  bfloat16  [3072, 128]
+E             7. 2.0 MiB  bfloat16  [4096, 256]
+E             8. 1.5 MiB  bfloat16  [3072, 256]
+E             9. 1.0 MiB  bfloat16  [4096, 128]
+E            10. 2.0 MiB  float32  [4096, 128]
+E            11. 1.0 MiB  bfloat16  [4096, 128]
+E            12. 1.0 MiB  bfloat16  [4096, 128]
+E            13. 768.0 KiB  bfloat16  [3072, 128]
+E            14. 2.0 MiB  bfloat16  [4096, 256]
+E            15. 1.5 MiB  bfloat16  [3072, 256]
+E            16. 1.0 MiB  bfloat16  [4096, 128]
+E            17. 2.0 MiB  float32  [4096, 128]
+E            18. 1.0 MiB  bfloat16  [4096, 128]
+E            19. 1.0 MiB  bfloat16  [4096, 128]
+E            20. 768.0 KiB  bfloat16  [3072, 128]
+E            21. 512.0 KiB  float32  [4096, 32]
+E            22. 512.0 KiB  float32  [4096, 32]
+E            23. 512.0 KiB  float32  [4096, 32]
+E            24. 512.0 KiB  float32  [32, 4096]
+E            25. 2.0 MiB  bfloat16  [4096, 256]
+E            26. 1.5 MiB  bfloat16  [3072, 256]
+E            27. 1.0 MiB  bfloat16  [4096, 128]
+E            28. 2.0 MiB  float32  [4096, 128]
+E            29. 1.0 MiB  bfloat16  [4096, 128]
+E            30. 1.0 MiB  bfloat16  [4096, 128]
+E            31. 768.0 KiB  bfloat16  [3072, 128]
+E            32. 1.0 GiB  bfloat16  [4, 134217728]
+E           
+E           Host-memory fallback so far: 1 allocations / 1073741824 bytes (1.0 GiB) spilled into system RAM — see torchvulkan.host_memory_fallback(); this request was not spilled either — it does not fit the host-memory fallback budget (1.0 GiB, TORCHVULKAN_HOST_FALLBACK_LIMIT).
+E           
+E           To execute this test, run the following from the base repo dir:
+E               python test/test_scatter_gather_ops.py TestScatterGatherDevicePRIVATEUSE1.test_scatter_add_large_vulkan_bfloat16
+E           
+E           This message can be suppressed by setting PYTORCH_PRINT_REPRO_ON_FAILURE=0
+
+test_scatter_gather_ops.py:481: OutOfMemoryError
+___ TestScatterGatherDevicePRIVATEUSE1.test_scatter_add_large_vulkan_float16 ___
+
+self = <test_scatter_gather_ops.TestScatterGatherDevicePRIVATEUSE1 testMethod=test_scatter_add_large_vulkan_float16>
+device = 'vulkan:0', dtype = torch.float16
+
+    @serialTest()
+    @onlyAccelerator
+    @dtypes(torch.float32, torch.half, torch.bfloat16)
+    def test_scatter_add_large(self, device, dtype):
+        # test larger shapes that exercise the vectorized/TMA scatter_add path
+        # and verify large launch configs don't produce invalid kernel launches
+        if dtype in (torch.float32, torch.float64):
+            atol, rtol = 1e-5, 1e-3
+        elif dtype == torch.half:
+            atol, rtol = 2e-2, 2e-2
+        else:
+            atol, rtol = 0.2, 0.5
+        # The large shape tests grid.y clipping at maxGridSize[1]=65535.
+        # Use it only for small dtypes to avoid OOM on CI (22GB GPUs).
+        # The short-row shapes cover 16/32/64/128-byte rows that must skip
+        # the vectorized/TMA fast paths.
+        shapes = [(4096, 3072, 4096), (4096, 3072, 4100),
+                  (4096, 3072, 4), (4096, 3072, 8),
+                  (4096, 3072, 16), (4096, 3072, 32)]
+        if dtype.itemsize <= 2:
+            shapes.append((4, 4, 16384 * 8192))
+        else:
+            shapes.append((4, 4, 16384 * 256))
+        for (m, n, k) in shapes:
+            if torch.accelerator.is_available():
+                torch.accelerator.empty_cache()
+>           self_tensor = torch.zeros(m, k, device=device, dtype=dtype)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           torch.OutOfMemoryError: torchvulkan [ERROR]: Out of memory on AMD Radeon RX 580 Series (RADV POLARIS10). Tried to allocate 1073741824 bytes (1.0 GiB, device buffer) with 8757706752 bytes (8.2 GiB) of 7905424179 bytes (7.4 GiB) in use.
+E           Recent large allocations on this thread (oldest first; the last one is the request that failed):
+E             1. 48.0 MiB  float16  [3072, 8200]
+E             2. 32.0 MiB  float16  [4096, 4100]
+E             3. 32.0 MiB  float16  [16793601]
+E             4. 32.0 MiB  float16  [4100, 4096]
+E             5. 24.0 MiB  float16  [4100, 3072]
+E             6. 32.0 MiB  float16  [4100, 4096]
+E             7. 2.0 MiB  float16  [4096, 256]
+E             8. 1.5 MiB  float16  [3072, 256]
+E             9. 1.0 MiB  float16  [4096, 128]
+E            10. 1.0 MiB  float16  [4096, 128]
+E            11. 768.0 KiB  float16  [3072, 128]
+E            12. 2.0 MiB  float16  [4096, 256]
+E            13. 1.5 MiB  float16  [3072, 256]
+E            14. 1.0 MiB  float16  [4096, 128]
+E            15. 1.0 MiB  float16  [4096, 128]
+E            16. 768.0 KiB  float16  [3072, 128]
+E            17. 2.0 MiB  float16  [4096, 256]
+E            18. 1.5 MiB  float16  [3072, 256]
+E            19. 1.0 MiB  float16  [4096, 128]
+E            20. 1.0 MiB  float16  [4096, 128]
+E            21. 768.0 KiB  float16  [3072, 128]
+E            22. 2.0 MiB  float16  [4096, 256]
+E            23. 1.5 MiB  float16  [3072, 256]
+E            24. 1.0 MiB  float16  [4096, 128]
+E            25. 1.0 MiB  float16  [4096, 128]
+E            26. 768.0 KiB  float16  [3072, 128]
+E            27. 2.0 MiB  float16  [4096, 256]
+E            28. 1.5 MiB  float16  [3072, 256]
+E            29. 1.0 MiB  float16  [4096, 128]
+E            30. 1.0 MiB  float16  [4096, 128]
+E            31. 768.0 KiB  float16  [3072, 128]
+E            32. 1.0 GiB  float16  [4, 134217728]
+E           
+E           Host-memory fallback so far: 1 allocations / 1073741824 bytes (1.0 GiB) spilled into system RAM — see torchvulkan.host_memory_fallback(); this request was not spilled either — it does not fit the host-memory fallback budget (1.0 GiB, TORCHVULKAN_HOST_FALLBACK_LIMIT).
+E           
+E           To execute this test, run the following from the base repo dir:
+E               python test/test_scatter_gather_ops.py TestScatterGatherDevicePRIVATEUSE1.test_scatter_add_large_vulkan_float16
+E           
+E           This message can be suppressed by setting PYTORCH_PRINT_REPRO_ON_FAILURE=0
+
+test_scatter_gather_ops.py:481: OutOfMemoryError
+=============================== warnings summary ===============================
+../../../../../torchvulkan/.venv/lib/python3.13/site-packages/torch/testing/_internal/common_utils.py:2277
+  /home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/torch/testing/_internal/common_utils.py:2277: PytestUnknownMarkWarning: Unknown pytest.mark.serial - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
+    return pytest.mark.serial(fn)
+
+test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_gather_large_vulkan_bfloat16
+  /home/vasya/.cache/torchvulkan/pytorch/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/test/test_scatter_gather_ops.py:238: UserWarning: torchvulkan [WARNING]: Vulkan device memory is exhausted, allocating in HOST memory on AMD Radeon RX 580 Series (RADV POLARIS10) (PCIe-slow, up to ~50x slower). Cumulative: 1 allocations / 1073741824 bytes. Query torchvulkan.host_memory_fallback() for the running totals; set TORCHVULKAN_STRICT_ALLOCATION=1 to raise an out-of-memory error instead. (Triggered internally at /home/vasya/torchvulkan/src/vulkan/allocator.cpp:37.)
+    ref = src[ind0] if dim == 0 else src[:, ind0]
+
+test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter__reductions_vulkan_complex64
+  /home/vasya/.cache/torchvulkan/pytorch/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/test/test_scatter_gather_ops.py:383: UserWarning: The reduce argument of torch.scatter with Tensor src is deprecated and will be removed in a future PyTorch release. Use torch.scatter_reduce instead for more reduction options. (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/native/TensorAdvancedIndexing.cpp:224.)
+    actual = fn(base.clone(), dim, idx, src, reduce=reduction)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED [1.9007s] test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_gather_large_vulkan_bfloat16
+FAILED [1.2486s] test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_gather_large_vulkan_int8
+FAILED [29.8605s] test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_add_large_vulkan_bfloat16
+FAILED [27.5414s] test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_add_large_vulkan_float16
+4 failed, 88 passed, 3 skipped, 73 deselected, 3 warnings in 149.56s (0:02:29)
+Running 4 items in this shard
+..ss                                                                     [100%]
+=============================== warnings summary ===============================
+../../../../../torchvulkan/.venv/lib/python3.13/site-packages/torch/testing/_internal/common_utils.py:2277
+  /home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/torch/testing/_internal/common_utils.py:2277: PytestUnknownMarkWarning: Unknown pytest.mark.serial - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
+    return pytest.mark.serial(fn)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+2 passed, 2 skipped, 164 deselected, 1 warning in 55.78s

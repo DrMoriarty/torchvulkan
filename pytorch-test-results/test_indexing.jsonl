@@ -1,0 +1,398 @@
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_advancedindex_big_vulkan", "time": 1795918241.3708909}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_advancedindex_big_vulkan", "outcome": "passed", "message": "", "elapsed": 0.008}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_advancedindex_vulkan_float16", "time": 1795918241.3788533}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_advancedindex_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.049}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_advancedindex_vulkan_float64", "time": 1795918241.4279275}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_advancedindex_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.912}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_basic_advanced_combined_vulkan", "time": 1795918242.3400311}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_basic_advanced_combined_vulkan", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_bool_indices_accumulate_vulkan", "time": 1795918242.3457997}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_bool_indices_accumulate_vulkan", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_bool_indices_vulkan", "time": 1795918242.3496459}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_bool_indices_vulkan", "outcome": "passed", "message": "", "elapsed": 0.007}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_bool_mask_assignment_vulkan", "time": 1795918242.3567202}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_bool_mask_assignment_vulkan", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_byte_mask2d_vulkan", "time": 1795918242.3596315}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_byte_mask2d_vulkan", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_byte_mask_accumulate_vulkan", "time": 1795918242.36347}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_byte_mask_accumulate_vulkan", "outcome": "passed", "message": "", "elapsed": 0.004}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_byte_mask_vulkan", "time": 1795918242.3673358}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_byte_mask_vulkan", "outcome": "passed", "message": "", "elapsed": 0.004}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_byte_tensor_assignment_vulkan", "time": 1795918242.3720253}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_byte_tensor_assignment_vulkan", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_cpu_indices_vulkan", "time": 1795918242.3773305}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_cpu_indices_vulkan", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_ellipsis_tensor_vulkan", "time": 1795918242.3808973}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_ellipsis_tensor_vulkan", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_empty_index_vulkan", "time": 1795918242.38422}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_empty_index_vulkan", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_empty_ndim_index_bool_vulkan", "time": 1795918242.3874223}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_empty_ndim_index_bool_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_empty_ndim_index_vulkan", "time": 1795918242.389979}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_empty_ndim_index_vulkan", "outcome": "passed", "message": "", "elapsed": 0.004}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_empty_slice_vulkan", "time": 1795918242.394375}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_empty_slice_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_gather_take_along_dim_cross_device_vulkan_float32", "time": 1795918242.397067}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_gather_take_along_dim_cross_device_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.004}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_getitem_scalars_vulkan", "time": 1795918242.4009538}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_getitem_scalars_vulkan", "outcome": "passed", "message": "", "elapsed": 0.006}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_gpu_broadcast_index_use_deterministic_algorithms_vulkan", "time": 1795918242.406975}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_gpu_broadcast_index_use_deterministic_algorithms_vulkan", "outcome": "passed", "message": "", "elapsed": 0.019}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_add_deterministic_vulkan", "time": 1795918242.4262457}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_add_deterministic_vulkan", "outcome": "passed", "message": "", "elapsed": 0.711}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_add_empty_index_1d_vulkan", "time": 1795918243.1412408}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_add_empty_index_1d_vulkan", "outcome": "passed", "message": "", "elapsed": 0.009}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_add_empty_index_2d_vulkan", "time": 1795918243.1519945}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_add_empty_index_2d_vulkan", "outcome": "passed", "message": "", "elapsed": 0.009}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_add_excluded_dtypes_vulkan_bool", "time": 1795918243.1626263}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_add_excluded_dtypes_vulkan_bool", "outcome": "passed", "message": "", "elapsed": 0.011}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_add_excluded_dtypes_vulkan_complex128", "time": 1795918243.174342}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_add_excluded_dtypes_vulkan_complex128", "outcome": "passed", "message": "", "elapsed": 0.013}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_add_excluded_dtypes_vulkan_complex64", "time": 1795918243.1881003}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_add_excluded_dtypes_vulkan_complex64", "outcome": "passed", "message": "", "elapsed": 0.011}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_add_fast_path_vulkan_bfloat16", "time": 1795918243.199715}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_add_fast_path_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.949}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_add_fast_path_vulkan_float16", "time": 1795918244.1494496}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_add_fast_path_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.92}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_add_fast_path_vulkan_float32", "time": 1795918245.0698678}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_add_fast_path_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 1.129}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_add_fast_path_vulkan_float64", "time": 1795918246.1996908}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_add_fast_path_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 1.77}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_add_smem_stage_alignment_regression_vulkan_bfloat16", "time": 1795918247.9700215}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_add_smem_stage_alignment_regression_vulkan_bfloat16", "outcome": "failed", "message": "RuntimeError: Unsupported device type vulkan", "elapsed": 0.043}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_add_smem_stage_alignment_regression_vulkan_float32", "time": 1795918248.0134637}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_add_smem_stage_alignment_regression_vulkan_float32", "outcome": "failed", "message": "RuntimeError: Unsupported device type vulkan", "elapsed": 0.042}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_copy_deterministic_vulkan", "time": 1795918248.0560725}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_copy_deterministic_vulkan", "outcome": "passed", "message": "", "elapsed": 1.083}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_copy_scalars_vulkan_bfloat16", "time": 1795918249.1397705}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_copy_scalars_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.006}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_copy_scalars_vulkan_bool", "time": 1795918249.145803}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_copy_scalars_vulkan_bool", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_copy_scalars_vulkan_complex128", "time": 1795918249.1511824}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_copy_scalars_vulkan_complex128", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_copy_scalars_vulkan_complex64", "time": 1795918249.156918}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_copy_scalars_vulkan_complex64", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_copy_scalars_vulkan_float16", "time": 1795918249.162161}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_copy_scalars_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_copy_scalars_vulkan_float32", "time": 1795918249.1673512}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_copy_scalars_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_copy_scalars_vulkan_float64", "time": 1795918249.1725833}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_copy_scalars_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_copy_scalars_vulkan_int16", "time": 1795918249.1777618}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_copy_scalars_vulkan_int16", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_copy_scalars_vulkan_int32", "time": 1795918249.183005}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_copy_scalars_vulkan_int32", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_copy_scalars_vulkan_int64", "time": 1795918249.188133}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_copy_scalars_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_copy_scalars_vulkan_int8", "time": 1795918249.1931891}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_copy_scalars_vulkan_int8", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_copy_scalars_vulkan_uint8", "time": 1795918249.1984603}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_copy_scalars_vulkan_uint8", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_copy_vulkan_bfloat16", "time": 1795918249.2035644}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_copy_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.021}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_copy_vulkan_bool", "time": 1795918249.2249694}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_copy_vulkan_bool", "outcome": "passed", "message": "", "elapsed": 0.017}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_copy_vulkan_complex128", "time": 1795918249.242747}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_copy_vulkan_complex128", "outcome": "passed", "message": "", "elapsed": 0.026}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_copy_vulkan_complex64", "time": 1795918249.2693322}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_copy_vulkan_complex64", "outcome": "passed", "message": "", "elapsed": 0.025}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_copy_vulkan_float16", "time": 1795918249.2947216}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_copy_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.022}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_copy_vulkan_float32", "time": 1795918249.316635}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_copy_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.021}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_copy_vulkan_float64", "time": 1795918249.3378277}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_copy_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.021}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_copy_vulkan_int16", "time": 1795918249.3590024}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_copy_vulkan_int16", "outcome": "passed", "message": "", "elapsed": 0.017}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_copy_vulkan_int32", "time": 1795918249.376423}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_copy_vulkan_int32", "outcome": "passed", "message": "", "elapsed": 0.017}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_copy_vulkan_int64", "time": 1795918249.3938565}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_copy_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.017}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_copy_vulkan_int8", "time": 1795918249.4112592}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_copy_vulkan_int8", "outcome": "passed", "message": "", "elapsed": 0.017}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_copy_vulkan_uint8", "time": 1795918249.4288363}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_copy_vulkan_uint8", "outcome": "passed", "message": "", "elapsed": 0.017}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_fill_vulkan_bfloat16", "time": 1795918249.4462273}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_fill_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_fill_vulkan_bool", "time": 1795918249.4498422}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_fill_vulkan_bool", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_fill_vulkan_complex128", "time": 1795918249.4531016}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_fill_vulkan_complex128", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_fill_vulkan_complex64", "time": 1795918249.4569325}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_fill_vulkan_complex64", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_fill_vulkan_float16", "time": 1795918249.4608567}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_fill_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_fill_vulkan_float32", "time": 1795918249.4646568}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_fill_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_fill_vulkan_float64", "time": 1795918249.4683745}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_fill_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_fill_vulkan_int16", "time": 1795918249.4720905}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_fill_vulkan_int16", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_fill_vulkan_int32", "time": 1795918249.475596}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_fill_vulkan_int32", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_fill_vulkan_int64", "time": 1795918249.479063}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_fill_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_fill_vulkan_int8", "time": 1795918249.482563}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_fill_vulkan_int8", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_fill_vulkan_uint8", "time": 1795918249.486116}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_fill_vulkan_uint8", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_getitem_copy_bools_slices_vulkan", "time": 1795918249.489602}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_getitem_copy_bools_slices_vulkan", "outcome": "passed", "message": "", "elapsed": 0.004}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_ind_dtype_vulkan", "time": 1795918249.4943929}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_ind_dtype_vulkan", "outcome": "passed", "message": "", "elapsed": 0.008}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_limits_vulkan", "time": 1795918249.503166}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_limits_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_put_accumulate_duplicate_indices_vulkan", "time": 1795918249.5053072}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_put_accumulate_duplicate_indices_vulkan", "outcome": "passed", "message": "", "elapsed": 1.06}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_put_accumulate_empty_vulkan", "time": 1795918250.566294}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_put_accumulate_empty_vulkan", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_put_accumulate_expanded_values_vulkan", "time": 1795918250.5701191}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_put_accumulate_expanded_values_vulkan", "outcome": "passed", "message": "", "elapsed": 0.01}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_put_accumulate_large_tensor_vulkan", "time": 1795918250.5803378}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_put_accumulate_large_tensor_vulkan", "outcome": "passed", "message": "", "elapsed": 0.09}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_put_accumulate_non_contiguous_vulkan", "time": 1795918250.6717706}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_put_accumulate_non_contiguous_vulkan", "outcome": "passed", "message": "", "elapsed": 0.011}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_put_deterministic_with_optional_tensors_vulkan", "time": 1795918250.6840734}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_put_deterministic_with_optional_tensors_vulkan", "outcome": "passed", "message": "", "elapsed": 0.026}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_put_large_indices_vulkan", "time": 1795918250.711318}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_put_large_indices_vulkan", "outcome": "passed", "message": "", "elapsed": 48.226}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_put_non_accumulate_deterministic_vulkan", "time": 1795918298.938157}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_put_non_accumulate_deterministic_vulkan", "outcome": "passed", "message": "", "elapsed": 0.03}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_put_src_datatype_vulkan_bfloat16", "time": 1795918298.9684703}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_put_src_datatype_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_put_src_datatype_vulkan_bool", "time": 1795918298.9739695}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_put_src_datatype_vulkan_bool", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_put_src_datatype_vulkan_complex128", "time": 1795918298.9795694}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_put_src_datatype_vulkan_complex128", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_put_src_datatype_vulkan_complex64", "time": 1795918298.9851394}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_put_src_datatype_vulkan_complex64", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_put_src_datatype_vulkan_float32", "time": 1795918298.9906976}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_put_src_datatype_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.004}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_put_src_datatype_vulkan_int64", "time": 1795918298.9960127}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_put_src_datatype_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.004}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_amax_vulkan_bfloat16", "time": 1795918299.0013535}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_amax_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.275}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_amax_vulkan_float16", "time": 1795918299.2774363}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_amax_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.255}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_amax_vulkan_float32", "time": 1795918299.5332122}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_amax_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.239}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_amax_vulkan_float64", "time": 1795918299.7730758}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_amax_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.233}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_amax_vulkan_int16", "time": 1795918300.0062392}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_amax_vulkan_int16", "outcome": "passed", "message": "", "elapsed": 0.191}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_amax_vulkan_int32", "time": 1795918300.1974308}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_amax_vulkan_int32", "outcome": "passed", "message": "", "elapsed": 0.186}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_amax_vulkan_int64", "time": 1795918300.384046}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_amax_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.181}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_amax_vulkan_int8", "time": 1795918300.5655072}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_amax_vulkan_int8", "outcome": "passed", "message": "", "elapsed": 0.182}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_amax_vulkan_uint8", "time": 1795918300.7476113}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_amax_vulkan_uint8", "outcome": "passed", "message": "", "elapsed": 0.177}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_amin_vulkan_bfloat16", "time": 1795918300.9247255}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_amin_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.2}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_amin_vulkan_float16", "time": 1795918301.1255817}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_amin_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.204}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_amin_vulkan_float32", "time": 1795918301.33002}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_amin_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.197}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_amin_vulkan_float64", "time": 1795918301.5271256}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_amin_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.2}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_amin_vulkan_int16", "time": 1795918301.7277148}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_amin_vulkan_int16", "outcome": "passed", "message": "", "elapsed": 0.173}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_amin_vulkan_int32", "time": 1795918301.901478}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_amin_vulkan_int32", "outcome": "passed", "message": "", "elapsed": 0.178}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_amin_vulkan_int64", "time": 1795918302.0799303}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_amin_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.187}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_amin_vulkan_int8", "time": 1795918302.2674372}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_amin_vulkan_int8", "outcome": "passed", "message": "", "elapsed": 0.187}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_amin_vulkan_uint8", "time": 1795918302.4552267}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_amin_vulkan_uint8", "outcome": "passed", "message": "", "elapsed": 0.187}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_mean_vulkan_bfloat16", "time": 1795918302.643135}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_mean_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.283}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_mean_vulkan_float16", "time": 1795918302.926266}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_mean_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.284}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_mean_vulkan_float32", "time": 1795918303.2103658}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_mean_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.268}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_mean_vulkan_float64", "time": 1795918303.4793017}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_mean_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.273}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_mean_vulkan_int16", "time": 1795918303.752627}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_mean_vulkan_int16", "outcome": "passed", "message": "", "elapsed": 0.259}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_mean_vulkan_int32", "time": 1795918304.0123403}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_mean_vulkan_int32", "outcome": "passed", "message": "", "elapsed": 0.258}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_mean_vulkan_int64", "time": 1795918304.2710536}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_mean_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.261}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_mean_vulkan_int8", "time": 1795918304.5321894}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_mean_vulkan_int8", "outcome": "passed", "message": "", "elapsed": 0.257}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_mean_vulkan_uint8", "time": 1795918304.7896838}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_mean_vulkan_uint8", "outcome": "passed", "message": "", "elapsed": 0.257}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_prod_vulkan_bfloat16", "time": 1795918305.047438}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_prod_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.23}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_prod_vulkan_float16", "time": 1795918305.2782419}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_prod_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.237}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_prod_vulkan_float32", "time": 1795918305.515457}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_prod_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.231}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_prod_vulkan_float64", "time": 1795918305.746863}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_prod_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.231}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_prod_vulkan_int16", "time": 1795918305.9785438}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_prod_vulkan_int16", "outcome": "passed", "message": "", "elapsed": 0.201}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_prod_vulkan_int32", "time": 1795918306.1797683}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_prod_vulkan_int32", "outcome": "passed", "message": "", "elapsed": 0.199}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_prod_vulkan_int64", "time": 1795918306.3797052}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_prod_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.199}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_prod_vulkan_int8", "time": 1795918306.578746}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_prod_vulkan_int8", "outcome": "passed", "message": "", "elapsed": 0.2}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_prod_vulkan_uint8", "time": 1795918306.779048}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_reduce_reduce_prod_vulkan_uint8", "outcome": "passed", "message": "", "elapsed": 0.199}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_scalar_with_bool_mask_vulkan", "time": 1795918306.9790177}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_scalar_with_bool_mask_vulkan", "outcome": "passed", "message": "", "elapsed": 0.006}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_select_vulkan_bfloat16", "time": 1795918306.985496}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_select_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.013}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_select_vulkan_bool", "time": 1795918306.9991317}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_select_vulkan_bool", "outcome": "passed", "message": "", "elapsed": 0.008}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_select_vulkan_complex128", "time": 1795918307.0078342}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_select_vulkan_complex128", "outcome": "passed", "message": "", "elapsed": 0.009}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_select_vulkan_complex64", "time": 1795918307.0172603}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_select_vulkan_complex64", "outcome": "passed", "message": "", "elapsed": 0.009}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_select_vulkan_float16", "time": 1795918307.0264132}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_select_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.008}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_select_vulkan_float32", "time": 1795918307.035102}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_select_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.008}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_select_vulkan_float64", "time": 1795918307.0438101}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_select_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.008}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_select_vulkan_float8_e4m3fn", "time": 1795918307.052052}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_select_vulkan_float8_e4m3fn", "outcome": "passed", "message": "", "elapsed": 0.017}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_select_vulkan_float8_e4m3fnuz", "time": 1795918307.0690477}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_select_vulkan_float8_e4m3fnuz", "outcome": "passed", "message": "", "elapsed": 0.016}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_select_vulkan_float8_e5m2", "time": 1795918307.0855112}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_select_vulkan_float8_e5m2", "outcome": "passed", "message": "", "elapsed": 0.016}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_select_vulkan_float8_e5m2fnuz", "time": 1795918307.101919}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_select_vulkan_float8_e5m2fnuz", "outcome": "passed", "message": "", "elapsed": 0.016}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_select_vulkan_int16", "time": 1795918307.1179576}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_select_vulkan_int16", "outcome": "passed", "message": "", "elapsed": 0.007}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_select_vulkan_int32", "time": 1795918307.1249425}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_select_vulkan_int32", "outcome": "passed", "message": "", "elapsed": 0.007}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_select_vulkan_int64", "time": 1795918307.1318257}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_select_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.006}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_select_vulkan_int8", "time": 1795918307.1386137}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_select_vulkan_int8", "outcome": "passed", "message": "", "elapsed": 0.006}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_select_vulkan_uint16", "time": 1795918307.1453657}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_select_vulkan_uint16", "outcome": "passed", "message": "", "elapsed": 0.006}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_select_vulkan_uint32", "time": 1795918307.152137}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_select_vulkan_uint32", "outcome": "passed", "message": "", "elapsed": 0.006}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_select_vulkan_uint64", "time": 1795918307.1588807}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_select_vulkan_uint64", "outcome": "passed", "message": "", "elapsed": 0.006}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_select_vulkan_uint8", "time": 1795918307.1655667}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_select_vulkan_uint8", "outcome": "passed", "message": "", "elapsed": 0.006}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_setitem_bools_slices_vulkan", "time": 1795918307.1719158}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_setitem_bools_slices_vulkan", "outcome": "passed", "message": "", "elapsed": 0.007}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_src_datatype_vulkan_bfloat16", "time": 1795918307.1792543}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_src_datatype_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_src_datatype_vulkan_bool", "time": 1795918307.1822517}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_src_datatype_vulkan_bool", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_src_datatype_vulkan_float32", "time": 1795918307.1852214}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_src_datatype_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_src_datatype_vulkan_int64", "time": 1795918307.18819}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_src_datatype_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_tensor_empty_indices_vulkan", "time": 1795918307.191155}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_tensor_empty_indices_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_vulkan", "time": 1795918307.193472}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_vulkan", "outcome": "passed", "message": "", "elapsed": 0.029}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_int_assignment_vulkan", "time": 1795918307.2225635}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_int_assignment_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_int_indices2d_vulkan", "time": 1795918307.225046}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_int_indices2d_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_int_indices_broadcast_vulkan", "time": 1795918307.2276893}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_int_indices_broadcast_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_int_indices_vulkan", "time": 1795918307.2302723}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_int_indices_vulkan", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_invalid_device_vulkan", "time": 1795918307.2332954}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_invalid_device_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_invalid_index_vulkan", "time": 1795918307.2355113}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_invalid_index_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_jit_indexing_vulkan", "time": 1795918307.2377114}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_jit_indexing_vulkan", "outcome": "passed", "message": "", "elapsed": 0.036}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_list_indices_vulkan", "time": 1795918307.2739735}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_list_indices_vulkan", "outcome": "passed", "message": "", "elapsed": 0.006}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_multi_dimensional_bool_mask_assignment_vulkan", "time": 1795918307.2802994}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_multi_dimensional_bool_mask_assignment_vulkan", "outcome": "passed", "message": "", "elapsed": 0.004}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_multi_dimensional_bool_mask_vulkan", "time": 1795918307.2843242}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_multi_dimensional_bool_mask_vulkan", "outcome": "passed", "message": "", "elapsed": 0.031}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_multiple_bool_indices_vulkan", "time": 1795918307.3157141}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_multiple_bool_indices_vulkan", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_multiple_byte_mask_vulkan", "time": 1795918307.3192356}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_multiple_byte_mask_vulkan", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_multiple_int_vulkan", "time": 1795918307.3227587}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_multiple_int_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_none_vulkan", "time": 1795918307.3250399}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_none_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_out_of_bound_index_vulkan", "time": 1795918307.3276498}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_out_of_bound_index_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_set_item_to_scalar_tensor_vulkan", "time": 1795918307.33015}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_set_item_to_scalar_tensor_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_setitem_expansion_error_vulkan", "time": 1795918307.3327036}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_setitem_expansion_error_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_setitem_scalars_vulkan", "time": 1795918307.3355496}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_setitem_scalars_vulkan", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_setitem_uint64_above_int64_max_vulkan", "time": 1795918307.3386385}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_setitem_uint64_above_int64_max_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_single_int_vulkan", "time": 1795918307.3410728}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_single_int_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_step_assignment_vulkan", "time": 1795918307.3433642}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_step_assignment_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_step_vulkan", "time": 1795918307.3458278}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_step_vulkan", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_take_along_dim_invalid_vulkan_float32", "time": 1795918307.3487659}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_take_along_dim_invalid_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_take_along_dim_invalid_vulkan_int64", "time": 1795918307.351354}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_take_along_dim_invalid_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_take_along_dim_vulkan_float32", "time": 1795918307.3537984}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_take_along_dim_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.006}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_take_along_dim_vulkan_int64", "time": 1795918307.3606086}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_take_along_dim_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.006}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_unravel_index_errors_vulkan", "time": 1795918307.3668282}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_unravel_index_errors_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_variable_slicing_vulkan", "time": 1795918307.3697026}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_variable_slicing_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_zero_dim_index_vulkan", "time": 1795918307.372152}
+{"nodeid": "test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_zero_dim_index_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_indexing.py::NumpyTestsDeviceVULKAN::test_boolean_assignment_value_mismatch_vulkan", "time": 1795918307.3744783}
+{"nodeid": "test_indexing.py::NumpyTestsDeviceVULKAN::test_boolean_assignment_value_mismatch_vulkan", "outcome": "passed", "message": "", "elapsed": 0.004}
+{"start": "test_indexing.py::NumpyTestsDeviceVULKAN::test_boolean_indexing_alldims_vulkan", "time": 1795918307.378883}
+{"nodeid": "test_indexing.py::NumpyTestsDeviceVULKAN::test_boolean_indexing_alldims_vulkan", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_indexing.py::NumpyTestsDeviceVULKAN::test_boolean_indexing_onedim_vulkan", "time": 1795918307.381912}
+{"nodeid": "test_indexing.py::NumpyTestsDeviceVULKAN::test_boolean_indexing_onedim_vulkan", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_indexing.py::NumpyTestsDeviceVULKAN::test_boolean_indexing_twodim_vulkan", "time": 1795918307.3855376}
+{"nodeid": "test_indexing.py::NumpyTestsDeviceVULKAN::test_boolean_indexing_twodim_vulkan", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_indexing.py::NumpyTestsDeviceVULKAN::test_boolean_indexing_weirdness_tensors_vulkan", "time": 1795918307.3912218}
+{"nodeid": "test_indexing.py::NumpyTestsDeviceVULKAN::test_boolean_indexing_weirdness_tensors_vulkan", "outcome": "passed", "message": "", "elapsed": 0.004}
+{"start": "test_indexing.py::NumpyTestsDeviceVULKAN::test_boolean_indexing_weirdness_vulkan", "time": 1795918307.3959079}
+{"nodeid": "test_indexing.py::NumpyTestsDeviceVULKAN::test_boolean_indexing_weirdness_vulkan", "outcome": "passed", "message": "", "elapsed": 0.004}
+{"start": "test_indexing.py::NumpyTestsDeviceVULKAN::test_boolean_list_indexing_vulkan", "time": 1795918307.4004133}
+{"nodeid": "test_indexing.py::NumpyTestsDeviceVULKAN::test_boolean_list_indexing_vulkan", "outcome": "passed", "message": "", "elapsed": 0.006}
+{"start": "test_indexing.py::NumpyTestsDeviceVULKAN::test_boolean_shape_mismatch_vulkan", "time": 1795918307.4069853}
+{"nodeid": "test_indexing.py::NumpyTestsDeviceVULKAN::test_boolean_shape_mismatch_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_indexing.py::NumpyTestsDeviceVULKAN::test_broadcast_subspace_vulkan", "time": 1795918307.409413}
+{"nodeid": "test_indexing.py::NumpyTestsDeviceVULKAN::test_broadcast_subspace_vulkan", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_indexing.py::NumpyTestsDeviceVULKAN::test_broaderrors_indexing_vulkan", "time": 1795918307.4146564}
+{"nodeid": "test_indexing.py::NumpyTestsDeviceVULKAN::test_broaderrors_indexing_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_indexing.py::NumpyTestsDeviceVULKAN::test_ellipsis_index_vulkan", "time": 1795918307.417337}
+{"nodeid": "test_indexing.py::NumpyTestsDeviceVULKAN::test_ellipsis_index_vulkan", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_indexing.py::NumpyTestsDeviceVULKAN::test_empty_fancy_index_vulkan", "time": 1795918307.4205284}
+{"nodeid": "test_indexing.py::NumpyTestsDeviceVULKAN::test_empty_fancy_index_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_indexing.py::NumpyTestsDeviceVULKAN::test_empty_tuple_index_vulkan", "time": 1795918307.4232502}
+{"nodeid": "test_indexing.py::NumpyTestsDeviceVULKAN::test_empty_tuple_index_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_indexing.py::NumpyTestsDeviceVULKAN::test_everything_returns_views_vulkan", "time": 1795918307.4255626}
+{"nodeid": "test_indexing.py::NumpyTestsDeviceVULKAN::test_everything_returns_views_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_indexing.py::NumpyTestsDeviceVULKAN::test_index_is_larger_vulkan", "time": 1795918307.4277222}
+{"nodeid": "test_indexing.py::NumpyTestsDeviceVULKAN::test_index_is_larger_vulkan", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_indexing.py::NumpyTestsDeviceVULKAN::test_index_no_floats_vulkan", "time": 1795918307.4307978}
+{"nodeid": "test_indexing.py::NumpyTestsDeviceVULKAN::test_index_no_floats_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_indexing.py::NumpyTestsDeviceVULKAN::test_none_index_vulkan", "time": 1795918307.4332683}
+{"nodeid": "test_indexing.py::NumpyTestsDeviceVULKAN::test_none_index_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_indexing.py::NumpyTestsDeviceVULKAN::test_single_bool_index_vulkan", "time": 1795918307.435424}
+{"nodeid": "test_indexing.py::NumpyTestsDeviceVULKAN::test_single_bool_index_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_indexing.py::NumpyTestsDeviceVULKAN::test_single_int_index_vulkan", "time": 1795918307.4381578}
+{"nodeid": "test_indexing.py::NumpyTestsDeviceVULKAN::test_single_int_index_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_indexing.py::NumpyTestsDeviceVULKAN::test_trivial_fancy_out_of_bounds_vulkan", "time": 1795918307.4407132}
+{"nodeid": "test_indexing.py::NumpyTestsDeviceVULKAN::test_trivial_fancy_out_of_bounds_vulkan", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_indexing.py::NumpyTestsDeviceVULKAN::test_truncate_leading_1s_vulkan", "time": 1795918307.4440017}
+{"nodeid": "test_indexing.py::NumpyTestsDeviceVULKAN::test_truncate_leading_1s_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}

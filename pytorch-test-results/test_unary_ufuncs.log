@@ -347,4 +347,4 @@ test_unary_ufuncs.py::TestUnaryUfuncsPRIVATEUSE1::test_nonzero_static_vulkan
     torch.nonzero_static(input_tensor, size=static_size, out=out_tensor), ref
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-22953 passed, 654 skipped, 4 xfailed, 6 warnings, 16 subtests passed in 310.46s (0:05:10)
+22953 passed, 654 skipped, 4 xfailed, 6 warnings, 16 subtests passed in 275.63s (0:04:35)

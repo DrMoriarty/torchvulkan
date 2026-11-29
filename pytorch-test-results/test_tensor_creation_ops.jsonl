@@ -1,0 +1,932 @@
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_arange_device_vs_cpu_vulkan_float32", "time": 1795918315.443221}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_arange_device_vs_cpu_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.007}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_arange_device_vs_cpu_vulkan_float64", "time": 1795918315.450266}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_arange_device_vs_cpu_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_arange_device_vs_cpu_vulkan_int32", "time": 1795918315.4528744}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_arange_device_vs_cpu_vulkan_int32", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_arange_device_vs_cpu_vulkan_int64", "time": 1795918315.4552736}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_arange_device_vs_cpu_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_arange_lowp_vulkan_bfloat16", "time": 1795918315.4575868}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_arange_lowp_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.018}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_arange_lowp_vulkan_float16", "time": 1795918315.476031}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_arange_lowp_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.019}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_arange_vulkan", "time": 1795918315.495223}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_arange_vulkan", "outcome": "passed", "message": "", "elapsed": 0.062}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_as_strided_neg_vulkan", "time": 1795918315.558235}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_as_strided_neg_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_as_tensor_vulkan", "time": 1795918315.560866}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_as_tensor_vulkan", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_block_diag_scipy_vulkan", "time": 1795918315.5664425}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_block_diag_scipy_vulkan", "outcome": "skipped", "message": "Skipped: Scipy not found", "elapsed": 0.001}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_block_diag_vulkan", "time": 1795918315.5675514}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_block_diag_vulkan", "outcome": "passed", "message": "", "elapsed": 0.052}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cartesian_prod_vulkan", "time": 1795918315.6200807}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cartesian_prod_vulkan", "outcome": "passed", "message": "", "elapsed": 0.004}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat2_vulkan_float16", "time": 1795918315.6242886}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat2_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.01}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat2_vulkan_float64", "time": 1795918315.6342688}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat2_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.009}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat2_vulkan_int32", "time": 1795918315.6438355}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat2_vulkan_int32", "outcome": "passed", "message": "", "elapsed": 0.007}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_all_dtypes_and_devices_vulkan", "time": 1795918315.6516626}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_all_dtypes_and_devices_vulkan", "outcome": "passed", "message": "", "elapsed": 0.02}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_big_vulkan", "time": 1795918315.6720827}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_big_vulkan", "outcome": "skipped", "message": "Skipped: test is slow; run with PYTORCH_TEST_WITH_SLOW to enable test", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_channels_last_large_inputs_vulkan", "time": 1795918315.6744392}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_channels_last_large_inputs_vulkan", "outcome": "passed", "message": "", "elapsed": 0.019}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_empty_legacy_vulkan", "time": 1795918315.6939716}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_empty_legacy_vulkan", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_empty_vulkan", "time": 1795918315.6970267}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_empty_vulkan", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_in_channels_last_vulkan", "time": 1795918315.7000704}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_in_channels_last_vulkan", "outcome": "passed", "message": "", "elapsed": 0.214}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_large_tensor_vulkan_float32", "time": 1795918315.9141853}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_large_tensor_vulkan_float32", "outcome": "skipped", "message": "Skipped: Unknown device type", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_mem_overlap_vulkan", "time": 1795918315.9175186}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_mem_overlap_vulkan", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_misaligned_vulkan_float32", "time": 1795918315.9215066}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_misaligned_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.008}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_multi_batch_vulkan_float32", "time": 1795918315.931174}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_multi_batch_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.04}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_out_channels_last_vulkan", "time": 1795918315.971275}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_out_channels_last_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_out_fast_path_dim0_dim1_vulkan_complex128", "time": 1795918315.9741259}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_out_fast_path_dim0_dim1_vulkan_complex128", "outcome": "passed", "message": "", "elapsed": 0.011}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_out_fast_path_dim0_dim1_vulkan_complex64", "time": 1795918315.9852395}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_out_fast_path_dim0_dim1_vulkan_complex64", "outcome": "passed", "message": "", "elapsed": 0.011}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_out_fast_path_dim0_dim1_vulkan_float32", "time": 1795918315.9964657}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_out_fast_path_dim0_dim1_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.008}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_out_fast_path_dim0_dim1_vulkan_float64", "time": 1795918316.0048728}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_out_fast_path_dim0_dim1_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.008}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_out_fast_path_dim0_dim1_vulkan_int16", "time": 1795918316.0130038}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_out_fast_path_dim0_dim1_vulkan_int16", "outcome": "passed", "message": "", "elapsed": 0.004}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_out_fast_path_dim0_dim1_vulkan_int32", "time": 1795918316.01748}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_out_fast_path_dim0_dim1_vulkan_int32", "outcome": "passed", "message": "", "elapsed": 0.004}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_out_fast_path_dim0_dim1_vulkan_int64", "time": 1795918316.02201}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_out_fast_path_dim0_dim1_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.004}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_out_fast_path_dim0_dim1_vulkan_int8", "time": 1795918316.026821}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_out_fast_path_dim0_dim1_vulkan_int8", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_out_fast_path_dim0_dim1_vulkan_uint16", "time": 1795918316.0318484}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_out_fast_path_dim0_dim1_vulkan_uint16", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_out_fast_path_dim0_dim1_vulkan_uint32", "time": 1795918316.0368695}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_out_fast_path_dim0_dim1_vulkan_uint32", "outcome": "passed", "message": "", "elapsed": 0.004}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_out_fast_path_dim0_dim1_vulkan_uint64", "time": 1795918316.0417936}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_out_fast_path_dim0_dim1_vulkan_uint64", "outcome": "passed", "message": "", "elapsed": 0.004}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_out_fast_path_dim0_dim1_vulkan_uint8", "time": 1795918316.046612}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_out_fast_path_dim0_dim1_vulkan_uint8", "outcome": "passed", "message": "", "elapsed": 0.004}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_out_memory_format_vulkan", "time": 1795918316.05103}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_out_memory_format_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_out_vulkan", "time": 1795918316.0538695}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_out_vulkan", "outcome": "passed", "message": "", "elapsed": 0.006}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_preserve_channels_last_vulkan", "time": 1795918316.0607228}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_preserve_channels_last_vulkan", "outcome": "passed", "message": "", "elapsed": 0.004}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_size1_vulkan_float32", "time": 1795918316.064642}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_size1_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_stack_cross_devices_vulkan", "time": 1795918316.0678144}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_stack_cross_devices_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_trailing_dim_vulkan_float32", "time": 1795918316.0707335}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_trailing_dim_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_vulkan", "time": 1795918316.073975}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_vulkan", "outcome": "passed", "message": "", "elapsed": 0.01}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_combinations_vulkan", "time": 1795918316.0849822}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_combinations_vulkan", "outcome": "passed", "message": "", "elapsed": 0.015}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_complex_type_conversions_vulkan", "time": 1795918316.0999124}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_complex_type_conversions_vulkan", "outcome": "passed", "message": "", "elapsed": 0.009}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_concat_empty_list_error_vulkan", "time": 1795918316.1094458}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_concat_empty_list_error_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_ctor_with_numpy_array_vulkan", "time": 1795918316.1120217}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_ctor_with_numpy_array_vulkan", "outcome": "passed", "message": "", "elapsed": 0.014}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_device_rounding_vulkan_float16", "time": 1795918316.126321}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_device_rounding_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_device_rounding_vulkan_float32", "time": 1795918316.1289835}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_device_rounding_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_device_rounding_vulkan_float64", "time": 1795918316.1315281}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_device_rounding_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_diag_embed_vulkan_float32", "time": 1795918316.1340163}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_diag_embed_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_diagflat_vulkan", "time": 1795918316.137447}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_diagflat_vulkan", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_dsplit_vulkan_complex64", "time": 1795918316.1429543}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_dsplit_vulkan_complex64", "outcome": "passed", "message": "", "elapsed": 0.007}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_dsplit_vulkan_float32", "time": 1795918316.1502588}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_dsplit_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.006}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_dsplit_vulkan_int64", "time": 1795918316.1566083}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_dsplit_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_dstack_vulkan_complex128", "time": 1795918316.161988}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_dstack_vulkan_complex128", "outcome": "passed", "message": "", "elapsed": 0.049}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_dstack_vulkan_complex64", "time": 1795918316.2109683}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_dstack_vulkan_complex64", "outcome": "passed", "message": "", "elapsed": 0.045}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_dstack_vulkan_float16", "time": 1795918316.2566211}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_dstack_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.041}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_dstack_vulkan_float32", "time": 1795918316.2982366}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_dstack_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.041}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_dstack_vulkan_float64", "time": 1795918316.3392045}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_dstack_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.04}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_dstack_vulkan_int16", "time": 1795918316.3800197}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_dstack_vulkan_int16", "outcome": "passed", "message": "", "elapsed": 0.009}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_dstack_vulkan_int32", "time": 1795918316.3888865}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_dstack_vulkan_int32", "outcome": "passed", "message": "", "elapsed": 0.009}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_dstack_vulkan_int64", "time": 1795918316.3977435}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_dstack_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.009}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_dstack_vulkan_int8", "time": 1795918316.406629}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_dstack_vulkan_int8", "outcome": "passed", "message": "", "elapsed": 0.008}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_dstack_vulkan_uint8", "time": 1795918316.4154572}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_dstack_vulkan_uint8", "outcome": "passed", "message": "", "elapsed": 0.009}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_empty_full_vulkan", "time": 1795918316.424296}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_empty_full_vulkan", "outcome": "passed", "message": "", "elapsed": 0.04}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_empty_overflow_vulkan", "time": 1795918316.4643638}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_empty_overflow_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_empty_strided_vulkan", "time": 1795918316.4666772}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_empty_strided_vulkan", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_empty_tensor_props_vulkan", "time": 1795918316.4695323}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_empty_tensor_props_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_eye_vulkan", "time": 1795918316.4722729}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_eye_vulkan", "outcome": "passed", "message": "", "elapsed": 0.108}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_fill_all_dtypes_and_devices_vulkan", "time": 1795918316.5807111}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_fill_all_dtypes_and_devices_vulkan", "outcome": "passed", "message": "", "elapsed": 0.811}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_float_to_int_conversion_finite_vulkan_bool", "time": 1795918317.3926077}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_float_to_int_conversion_finite_vulkan_bool", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_float_to_int_conversion_finite_vulkan_int16", "time": 1795918317.3951378}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_float_to_int_conversion_finite_vulkan_int16", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_float_to_int_conversion_finite_vulkan_int32", "time": 1795918317.3975108}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_float_to_int_conversion_finite_vulkan_int32", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_float_to_int_conversion_finite_vulkan_int64", "time": 1795918317.3998373}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_float_to_int_conversion_finite_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_float_to_int_conversion_finite_vulkan_int8", "time": 1795918317.4021897}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_float_to_int_conversion_finite_vulkan_int8", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_float_to_int_conversion_finite_vulkan_uint8", "time": 1795918317.40455}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_float_to_int_conversion_finite_vulkan_uint8", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_float_to_int_conversion_nonfinite_vulkan_bool", "time": 1795918317.406833}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_float_to_int_conversion_nonfinite_vulkan_bool", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_float_to_int_conversion_nonfinite_vulkan_int16", "time": 1795918317.4091127}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_float_to_int_conversion_nonfinite_vulkan_int16", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_float_to_int_conversion_nonfinite_vulkan_int32", "time": 1795918317.4113991}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_float_to_int_conversion_nonfinite_vulkan_int32", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_float_to_int_conversion_nonfinite_vulkan_int64", "time": 1795918317.4136822}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_float_to_int_conversion_nonfinite_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_float_to_int_conversion_nonfinite_vulkan_int8", "time": 1795918317.4159842}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_float_to_int_conversion_nonfinite_vulkan_int8", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_float_to_int_conversion_nonfinite_vulkan_uint8", "time": 1795918317.4182482}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_float_to_int_conversion_nonfinite_vulkan_uint8", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_full_inference_vulkan_float16", "time": 1795918317.4205272}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_full_inference_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_full_inference_vulkan_float32", "time": 1795918317.4227939}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_full_inference_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_full_inference_vulkan_float64", "time": 1795918317.425045}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_full_inference_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_full_out_vulkan", "time": 1795918317.4272854}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_full_out_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_hsplit_vulkan_complex64", "time": 1795918317.429646}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_hsplit_vulkan_complex64", "outcome": "passed", "message": "", "elapsed": 0.008}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_hsplit_vulkan_float32", "time": 1795918317.437755}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_hsplit_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.007}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_hsplit_vulkan_int64", "time": 1795918317.4450727}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_hsplit_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.006}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_hstack_column_stack_vulkan_complex128", "time": 1795918317.451363}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_hstack_column_stack_vulkan_complex128", "outcome": "passed", "message": "", "elapsed": 0.058}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_hstack_column_stack_vulkan_complex64", "time": 1795918317.5093644}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_hstack_column_stack_vulkan_complex64", "outcome": "passed", "message": "", "elapsed": 0.054}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_hstack_column_stack_vulkan_float16", "time": 1795918317.5639787}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_hstack_column_stack_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.05}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_hstack_column_stack_vulkan_float32", "time": 1795918317.6138587}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_hstack_column_stack_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.05}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_hstack_column_stack_vulkan_float64", "time": 1795918317.6638753}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_hstack_column_stack_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.054}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_hstack_column_stack_vulkan_int16", "time": 1795918317.7187195}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_hstack_column_stack_vulkan_int16", "outcome": "passed", "message": "", "elapsed": 0.01}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_hstack_column_stack_vulkan_int32", "time": 1795918317.7288725}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_hstack_column_stack_vulkan_int32", "outcome": "passed", "message": "", "elapsed": 0.01}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_hstack_column_stack_vulkan_int64", "time": 1795918317.739047}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_hstack_column_stack_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.01}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_hstack_column_stack_vulkan_int8", "time": 1795918317.7492626}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_hstack_column_stack_vulkan_int8", "outcome": "passed", "message": "", "elapsed": 0.01}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_hstack_column_stack_vulkan_uint8", "time": 1795918317.7594502}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_hstack_column_stack_vulkan_uint8", "outcome": "passed", "message": "", "elapsed": 0.01}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_kaiser_vulkan_float32", "time": 1795918317.769437}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_kaiser_vulkan_float32", "outcome": "skipped", "message": "Skipped: Scipy not found", "elapsed": 0.001}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_kaiser_vulkan_float64", "time": 1795918317.7706509}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_kaiser_vulkan_float64", "outcome": "skipped", "message": "Skipped: Scipy not found", "elapsed": 0.001}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_kaiser_window_vulkan_bfloat16", "time": 1795918317.7718008}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_kaiser_window_vulkan_bfloat16", "outcome": "skipped", "message": "Skipped: Scipy not found", "elapsed": 0.001}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_kaiser_window_vulkan_float16", "time": 1795918317.7729266}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_kaiser_window_vulkan_float16", "outcome": "skipped", "message": "Skipped: Scipy not found", "elapsed": 0.001}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_kaiser_window_vulkan_float32", "time": 1795918317.7740629}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_kaiser_window_vulkan_float32", "outcome": "skipped", "message": "Skipped: Scipy not found", "elapsed": 0.001}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_kaiser_window_vulkan_float64", "time": 1795918317.7752013}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_kaiser_window_vulkan_float64", "outcome": "skipped", "message": "Skipped: Scipy not found", "elapsed": 0.001}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_kaiser_window_vulkan_int64", "time": 1795918317.7763302}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_kaiser_window_vulkan_int64", "outcome": "skipped", "message": "Skipped: Scipy not found", "elapsed": 0.001}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_large_linspace_vulkan_int32", "time": 1795918317.7774522}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_large_linspace_vulkan_int32", "outcome": "passed", "message": "", "elapsed": 0.008}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_large_linspace_vulkan_int64", "time": 1795918317.785743}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_large_linspace_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_like_fn_stride_proparation_vs_tensoriterator_unary_op_vulkan", "time": 1795918317.78802}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_like_fn_stride_proparation_vs_tensoriterator_unary_op_vulkan", "outcome": "passed", "message": "", "elapsed": 0.073}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linlogspace_mem_overlap_vulkan", "time": 1795918317.861513}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linlogspace_mem_overlap_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_deduction_vulkan", "time": 1795918317.863836}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_deduction_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_device_vs_cpu_vulkan_bfloat16", "time": 1795918317.8663604}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_device_vs_cpu_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_device_vs_cpu_vulkan_complex128", "time": 1795918317.8686385}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_device_vs_cpu_vulkan_complex128", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_device_vs_cpu_vulkan_complex64", "time": 1795918317.870924}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_device_vs_cpu_vulkan_complex64", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_device_vs_cpu_vulkan_float16", "time": 1795918317.8731754}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_device_vs_cpu_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_device_vs_cpu_vulkan_float32", "time": 1795918317.8754299}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_device_vs_cpu_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_device_vs_cpu_vulkan_float64", "time": 1795918317.8776827}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_device_vs_cpu_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_special_steps_vulkan_bfloat16", "time": 1795918317.8799193}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_special_steps_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_special_steps_vulkan_complex128", "time": 1795918317.8822927}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_special_steps_vulkan_complex128", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_special_steps_vulkan_complex64", "time": 1795918317.8846478}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_special_steps_vulkan_complex64", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_special_steps_vulkan_float16", "time": 1795918317.8870337}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_special_steps_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_special_steps_vulkan_float32", "time": 1795918317.8894994}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_special_steps_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_special_steps_vulkan_float64", "time": 1795918317.8918984}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_special_steps_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_vs_numpy_complex_vulkan_complex64", "time": 1795918317.894337}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_vs_numpy_complex_vulkan_complex64", "outcome": "passed", "message": "", "elapsed": 0.107}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_vs_numpy_integral_vulkan_int16", "time": 1795918318.0016074}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_vs_numpy_integral_vulkan_int16", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_vs_numpy_integral_vulkan_int32", "time": 1795918318.0045118}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_vs_numpy_integral_vulkan_int32", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_vs_numpy_integral_vulkan_int64", "time": 1795918318.0070522}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_vs_numpy_integral_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_vs_numpy_integral_vulkan_int8", "time": 1795918318.0096047}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_vs_numpy_integral_vulkan_int8", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_vs_numpy_integral_vulkan_uint8", "time": 1795918318.0122545}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_vs_numpy_integral_vulkan_uint8", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_vs_numpy_vulkan_complex128", "time": 1795918318.014799}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_vs_numpy_vulkan_complex128", "outcome": "passed", "message": "", "elapsed": 0.171}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_vs_numpy_vulkan_complex64", "time": 1795918318.1858985}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_vs_numpy_vulkan_complex64", "outcome": "passed", "message": "", "elapsed": 0.186}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_vs_numpy_vulkan_float32", "time": 1795918318.3727455}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_vs_numpy_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.051}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_vs_numpy_vulkan_float64", "time": 1795918318.424592}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_vs_numpy_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.08}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_vulkan_bfloat16", "time": 1795918318.504905}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.008}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_vulkan_complex128", "time": 1795918318.5134995}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_vulkan_complex128", "outcome": "passed", "message": "", "elapsed": 73.838}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_vulkan_complex64", "time": 1795918392.3515704}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_vulkan_complex64", "outcome": "passed", "message": "", "elapsed": 76.287}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_vulkan_float32", "time": 1795918468.6391256}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 72.493}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_vulkan_float64", "time": 1795918541.132628}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 73.229}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_vulkan_int16", "time": 1795918614.3623097}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_vulkan_int16", "outcome": "passed", "message": "", "elapsed": 0.007}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_vulkan_int32", "time": 1795918614.3702617}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_vulkan_int32", "outcome": "passed", "message": "", "elapsed": 74.127}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_vulkan_int64", "time": 1795918688.4977427}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 73.946}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_vulkan_int8", "time": 1795918762.4438183}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_vulkan_int8", "outcome": "passed", "message": "", "elapsed": 0.004}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_vulkan_uint8", "time": 1795918762.4485383}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_linspace_vulkan_uint8", "outcome": "passed", "message": "", "elapsed": 0.004}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_logspace_base2_vulkan_float32", "time": 1795918762.4529436}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_logspace_base2_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_logspace_base2_vulkan_float64", "time": 1795918762.4552786}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_logspace_base2_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_logspace_deduction_vulkan", "time": 1795918762.457592}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_logspace_deduction_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_logspace_device_vs_cpu_vulkan_float32", "time": 1795918762.460083}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_logspace_device_vs_cpu_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_logspace_device_vs_cpu_vulkan_float64", "time": 1795918762.4623992}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_logspace_device_vs_cpu_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_logspace_special_steps_vulkan_float32", "time": 1795918762.4646711}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_logspace_special_steps_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_logspace_special_steps_vulkan_float64", "time": 1795918762.4674127}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_logspace_special_steps_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_logspace_vs_numpy_complex_vulkan_complex64", "time": 1795918762.4701726}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_logspace_vs_numpy_complex_vulkan_complex64", "outcome": "passed", "message": "", "elapsed": 0.164}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_logspace_vs_numpy_vulkan_float32", "time": 1795918762.6344268}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_logspace_vs_numpy_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.152}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_logspace_vs_numpy_vulkan_float64", "time": 1795918762.7864134}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_logspace_vs_numpy_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.131}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_logspace_vulkan_bfloat16", "time": 1795918762.9174674}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_logspace_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_logspace_vulkan_float32", "time": 1795918762.9228847}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_logspace_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_logspace_vulkan_float64", "time": 1795918762.9280279}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_logspace_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_logspace_vulkan_int16", "time": 1795918762.9329844}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_logspace_vulkan_int16", "outcome": "passed", "message": "", "elapsed": 0.007}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_logspace_vulkan_int32", "time": 1795918762.939901}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_logspace_vulkan_int32", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_logspace_vulkan_int64", "time": 1795918762.9436634}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_logspace_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_logspace_vulkan_int8", "time": 1795918762.9473836}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_logspace_vulkan_int8", "outcome": "passed", "message": "", "elapsed": 0.007}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_logspace_vulkan_uint8", "time": 1795918762.9542809}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_logspace_vulkan_uint8", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_default_indexing_vulkan", "time": 1795918762.958014}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_default_indexing_vulkan", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_empty_vulkan", "time": 1795918762.9611864}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_empty_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_ij_indexing_is_default_vulkan", "time": 1795918762.9632635}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_ij_indexing_is_default_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_ij_indexing_vulkan", "time": 1795918762.9657216}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_ij_indexing_vulkan", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_inconsistent_device_vulkan", "time": 1795918762.9687686}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_inconsistent_device_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_inconsistent_dtype_vulkan", "time": 1795918762.9709327}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_inconsistent_dtype_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_non_1d_tensor_vulkan", "time": 1795918762.9731047}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_non_1d_tensor_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_unsupported_indexing_vulkan", "time": 1795918762.9752858}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_unsupported_indexing_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_vs_numpy_vulkan", "time": 1795918762.9774632}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_vs_numpy_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_vs_numpy_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_vs_numpy_vulkan", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_vs_numpy_vulkan", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_vs_numpy_vulkan", "outcome": "passed", "message": "", "elapsed": 0.004}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_vs_numpy_vulkan", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_vs_numpy_vulkan", "outcome": "passed", "message": "", "elapsed": 0.006}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_vs_numpy_vulkan", "outcome": "passed", "message": "", "elapsed": 0.006}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_vs_numpy_vulkan", "outcome": "passed", "message": "", "elapsed": 0.007}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_vs_numpy_vulkan", "outcome": "passed", "message": "", "elapsed": 0.008}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_vs_numpy_vulkan", "outcome": "passed", "message": "", "elapsed": 0.009}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_vs_numpy_vulkan", "outcome": "passed", "message": "", "elapsed": 0.009}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_vs_numpy_vulkan", "outcome": "passed", "message": "", "elapsed": 0.01}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_vs_numpy_vulkan", "outcome": "passed", "message": "", "elapsed": 0.011}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_vs_numpy_vulkan", "outcome": "passed", "message": "", "elapsed": 0.012}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_vs_numpy_vulkan", "outcome": "passed", "message": "", "elapsed": 0.013}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_vs_numpy_vulkan", "outcome": "passed", "message": "", "elapsed": 0.013}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_vs_numpy_vulkan", "outcome": "passed", "message": "", "elapsed": 0.014}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_vs_numpy_vulkan", "outcome": "passed", "message": "", "elapsed": 0.015}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_vs_numpy_vulkan", "outcome": "passed", "message": "", "elapsed": 0.016}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_vs_numpy_vulkan", "outcome": "passed", "message": "", "elapsed": 0.016}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_vs_numpy_vulkan", "outcome": "passed", "message": "", "elapsed": 0.017}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_vs_numpy_vulkan", "outcome": "passed", "message": "", "elapsed": 0.018}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_vs_numpy_vulkan", "outcome": "passed", "message": "", "elapsed": 0.018}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_vs_numpy_vulkan", "outcome": "passed", "message": "", "elapsed": 0.019}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_vs_numpy_vulkan", "outcome": "passed", "message": "", "elapsed": 0.019}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_vs_numpy_vulkan", "outcome": "passed", "message": "", "elapsed": 0.02}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_vs_numpy_vulkan", "outcome": "passed", "message": "", "elapsed": 0.02}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_vs_numpy_vulkan", "outcome": "passed", "message": "", "elapsed": 0.02}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_warns_if_no_indexing_vulkan", "time": 1795918762.9980133}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_warns_if_no_indexing_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_xy_indexing_vulkan", "time": 1795918763.000207}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_xy_indexing_vulkan", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_new_empty_strided_vulkan", "time": 1795918763.0032828}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_new_empty_strided_vulkan", "outcome": "passed", "message": "", "elapsed": 0.004}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_new_methods_requires_grad_vulkan", "time": 1795918763.0073273}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_new_methods_requires_grad_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_new_tensor_device_vulkan", "time": 1795918763.0103133}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_new_tensor_device_vulkan", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_offset_scalar_cast_vulkan", "time": 1795918763.0133536}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_offset_scalar_cast_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_ones_vulkan", "time": 1795918763.0155203}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_ones_vulkan", "outcome": "passed", "message": "", "elapsed": 0.004}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_bool_vulkan", "time": 1795918763.0193322}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_bool_vulkan", "outcome": "passed", "message": "", "elapsed": 0.007}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_default_vulkan_bfloat16", "time": 1795918763.0264246}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_default_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_default_vulkan_float16", "time": 1795918763.0316172}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_default_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_default_vulkan_float32", "time": 1795918763.036596}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_default_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_default_vulkan_float64", "time": 1795918763.041575}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_default_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_default_vulkan_int16", "time": 1795918763.0466475}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_default_vulkan_int16", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_default_vulkan_int32", "time": 1795918763.0516105}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_default_vulkan_int32", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_default_vulkan_int64", "time": 1795918763.056583}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_default_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_default_vulkan_int8", "time": 1795918763.0616157}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_default_vulkan_int8", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_default_vulkan_uint8", "time": 1795918763.066572}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_default_vulkan_uint8", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_from_to_bool_vulkan", "time": 1795918763.0716014}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_from_to_bool_vulkan", "outcome": "passed", "message": "", "elapsed": 0.011}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_from_to_vulkan_bfloat16", "time": 1795918763.082951}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_from_to_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.015}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_from_to_vulkan_float16", "time": 1795918763.0982256}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_from_to_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.014}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_from_to_vulkan_float32", "time": 1795918763.1131794}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_from_to_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.016}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_from_to_vulkan_float64", "time": 1795918763.13023}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_from_to_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.016}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_from_to_vulkan_int16", "time": 1795918763.1468282}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_from_to_vulkan_int16", "outcome": "passed", "message": "", "elapsed": 0.052}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_from_to_vulkan_int32", "time": 1795918763.1995275}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_from_to_vulkan_int32", "outcome": "passed", "message": "", "elapsed": 0.053}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_from_to_vulkan_int64", "time": 1795918763.2525747}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_from_to_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.033}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_from_to_vulkan_int8", "time": 1795918763.2861607}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_from_to_vulkan_int8", "outcome": "passed", "message": "", "elapsed": 0.052}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_from_to_vulkan_uint16", "time": 1795918763.3389285}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_from_to_vulkan_uint16", "outcome": "passed", "message": "", "elapsed": 0.033}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_from_to_vulkan_uint32", "time": 1795918763.3728595}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_from_to_vulkan_uint32", "outcome": "passed", "message": "", "elapsed": 0.034}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_from_to_vulkan_uint8", "time": 1795918763.4069126}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_from_to_vulkan_uint8", "outcome": "passed", "message": "", "elapsed": 0.024}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_full_range_vulkan_bfloat16", "time": 1795918763.4312327}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_full_range_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.006}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_full_range_vulkan_float16", "time": 1795918763.4372575}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_full_range_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.006}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_full_range_vulkan_float32", "time": 1795918763.4432843}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_full_range_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.006}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_full_range_vulkan_float64", "time": 1795918763.4493117}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_full_range_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.006}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_full_range_vulkan_int16", "time": 1795918763.4553277}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_full_range_vulkan_int16", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_full_range_vulkan_int32", "time": 1795918763.4612024}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_full_range_vulkan_int32", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_full_range_vulkan_int64", "time": 1795918763.4667583}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_full_range_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_full_range_vulkan_int8", "time": 1795918763.471966}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_full_range_vulkan_int8", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_full_range_vulkan_uint16", "time": 1795918763.4769993}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_full_range_vulkan_uint16", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_full_range_vulkan_uint32", "time": 1795918763.4819894}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_full_range_vulkan_uint32", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_full_range_vulkan_uint8", "time": 1795918763.4870343}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_full_range_vulkan_uint8", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_to_vulkan_bfloat16", "time": 1795918763.4919946}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_to_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.008}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_to_vulkan_float16", "time": 1795918763.5000768}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_to_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.008}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_to_vulkan_float32", "time": 1795918763.5080943}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_to_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.008}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_to_vulkan_float64", "time": 1795918763.5163953}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_to_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.009}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_to_vulkan_int16", "time": 1795918763.5255377}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_to_vulkan_int16", "outcome": "passed", "message": "", "elapsed": 0.012}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_to_vulkan_int32", "time": 1795918763.537829}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_to_vulkan_int32", "outcome": "passed", "message": "", "elapsed": 0.012}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_to_vulkan_int64", "time": 1795918763.5500858}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_to_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.009}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_to_vulkan_int8", "time": 1795918763.5592694}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_to_vulkan_int8", "outcome": "passed", "message": "", "elapsed": 0.012}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_to_vulkan_uint16", "time": 1795918763.5715685}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_to_vulkan_uint16", "outcome": "passed", "message": "", "elapsed": 0.012}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_to_vulkan_uint32", "time": 1795918763.583867}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_to_vulkan_uint32", "outcome": "passed", "message": "", "elapsed": 0.012}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_to_vulkan_uint8", "time": 1795918763.596146}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_to_vulkan_uint8", "outcome": "passed", "message": "", "elapsed": 0.012}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_vulkan_float32", "time": 1795918763.6083918}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_vulkan_float64", "time": 1795918763.6122718}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.004}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_vulkan_int16", "time": 1795918763.6164327}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_vulkan_int16", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_vulkan_int32", "time": 1795918763.6201725}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_vulkan_int32", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_vulkan_int64", "time": 1795918763.6237497}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_vulkan_int8", "time": 1795918763.627077}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_vulkan_int8", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_range_factories_64bit_indexing_vulkan", "time": 1795918763.6300435}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_range_factories_64bit_indexing_vulkan", "outcome": "skipped", "message": "Skipped: Unknown device type", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_range_vulkan_float32", "time": 1795918763.6324434}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_range_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_range_warning_vulkan", "time": 1795918763.6361763}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_range_warning_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_refs_tensor_vulkan_bfloat16", "time": 1795918763.6382837}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_refs_tensor_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_refs_tensor_vulkan_bool", "time": 1795918763.6405563}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_refs_tensor_vulkan_bool", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_refs_tensor_vulkan_complex128", "time": 1795918763.642766}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_refs_tensor_vulkan_complex128", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_refs_tensor_vulkan_complex64", "time": 1795918763.645085}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_refs_tensor_vulkan_complex64", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_refs_tensor_vulkan_float16", "time": 1795918763.6474333}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_refs_tensor_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_refs_tensor_vulkan_float32", "time": 1795918763.649705}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_refs_tensor_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_refs_tensor_vulkan_float64", "time": 1795918763.6519804}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_refs_tensor_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_refs_tensor_vulkan_int16", "time": 1795918763.6542242}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_refs_tensor_vulkan_int16", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_refs_tensor_vulkan_int32", "time": 1795918763.6564395}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_refs_tensor_vulkan_int32", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_refs_tensor_vulkan_int64", "time": 1795918763.658633}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_refs_tensor_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_refs_tensor_vulkan_int8", "time": 1795918763.6608245}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_refs_tensor_vulkan_int8", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_refs_tensor_vulkan_uint8", "time": 1795918763.6630242}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_refs_tensor_vulkan_uint8", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_repeat_interleave_vulkan", "time": 1795918763.6652114}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_repeat_interleave_vulkan", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_roll_vulkan", "time": 1795918763.670235}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_roll_vulkan", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_signal_window_functions_window_bartlett_vulkan_float32", "time": 1795918763.6756504}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_signal_window_functions_window_bartlett_vulkan_float32", "outcome": "skipped", "message": "Skipped: Scipy not found", "elapsed": 0.001}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_signal_window_functions_window_bartlett_vulkan_float64", "time": 1795918763.6766431}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_signal_window_functions_window_bartlett_vulkan_float64", "outcome": "skipped", "message": "Skipped: Scipy not found", "elapsed": 0.001}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_signal_window_functions_window_bartlett_vulkan_int64", "time": 1795918763.6776025}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_signal_window_functions_window_bartlett_vulkan_int64", "outcome": "skipped", "message": "Skipped: Scipy not found", "elapsed": 0.001}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_signal_window_functions_window_blackman_vulkan_float32", "time": 1795918763.6785903}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_signal_window_functions_window_blackman_vulkan_float32", "outcome": "skipped", "message": "Skipped: Scipy not found", "elapsed": 0.001}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_signal_window_functions_window_blackman_vulkan_float64", "time": 1795918763.679815}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_signal_window_functions_window_blackman_vulkan_float64", "outcome": "skipped", "message": "Skipped: Scipy not found", "elapsed": 0.001}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_signal_window_functions_window_blackman_vulkan_int64", "time": 1795918763.6807866}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_signal_window_functions_window_blackman_vulkan_int64", "outcome": "skipped", "message": "Skipped: Scipy not found", "elapsed": 0.001}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_signal_window_functions_window_hamming_vulkan_float32", "time": 1795918763.6817462}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_signal_window_functions_window_hamming_vulkan_float32", "outcome": "skipped", "message": "Skipped: Scipy not found", "elapsed": 0.001}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_signal_window_functions_window_hamming_vulkan_float64", "time": 1795918763.6827428}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_signal_window_functions_window_hamming_vulkan_float64", "outcome": "skipped", "message": "Skipped: Scipy not found", "elapsed": 0.001}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_signal_window_functions_window_hamming_vulkan_int64", "time": 1795918763.6836977}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_signal_window_functions_window_hamming_vulkan_int64", "outcome": "skipped", "message": "Skipped: Scipy not found", "elapsed": 0.001}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_signal_window_functions_window_hann_vulkan_float32", "time": 1795918763.6846516}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_signal_window_functions_window_hann_vulkan_float32", "outcome": "skipped", "message": "Skipped: Scipy not found", "elapsed": 0.001}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_signal_window_functions_window_hann_vulkan_float64", "time": 1795918763.6856077}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_signal_window_functions_window_hann_vulkan_float64", "outcome": "skipped", "message": "Skipped: Scipy not found", "elapsed": 0.001}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_signal_window_functions_window_hann_vulkan_int64", "time": 1795918763.686563}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_signal_window_functions_window_hann_vulkan_int64", "outcome": "skipped", "message": "Skipped: Scipy not found", "elapsed": 0.001}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_signal_windows_functions_window_bartlett_vulkan_float32", "time": 1795918763.6875196}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_signal_windows_functions_window_bartlett_vulkan_float32", "outcome": "skipped", "message": "Skipped: Scipy not found", "elapsed": 0.001}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_signal_windows_functions_window_bartlett_vulkan_float64", "time": 1795918763.6884823}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_signal_windows_functions_window_bartlett_vulkan_float64", "outcome": "skipped", "message": "Skipped: Scipy not found", "elapsed": 0.001}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_signal_windows_functions_window_blackman_vulkan_float32", "time": 1795918763.6894393}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_signal_windows_functions_window_blackman_vulkan_float32", "outcome": "skipped", "message": "Skipped: Scipy not found", "elapsed": 0.001}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_signal_windows_functions_window_blackman_vulkan_float64", "time": 1795918763.6904047}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_signal_windows_functions_window_blackman_vulkan_float64", "outcome": "skipped", "message": "Skipped: Scipy not found", "elapsed": 0.001}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_signal_windows_functions_window_cosine_vulkan_float32", "time": 1795918763.691363}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_signal_windows_functions_window_cosine_vulkan_float32", "outcome": "skipped", "message": "Skipped: Scipy not found", "elapsed": 0.001}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_signal_windows_functions_window_cosine_vulkan_float64", "time": 1795918763.6923125}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_signal_windows_functions_window_cosine_vulkan_float64", "outcome": "skipped", "message": "Skipped: Scipy not found", "elapsed": 0.001}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_signal_windows_functions_window_hamming_vulkan_float32", "time": 1795918763.693265}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_signal_windows_functions_window_hamming_vulkan_float32", "outcome": "skipped", "message": "Skipped: Scipy not found", "elapsed": 0.001}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_signal_windows_functions_window_hamming_vulkan_float64", "time": 1795918763.6942112}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_signal_windows_functions_window_hamming_vulkan_float64", "outcome": "skipped", "message": "Skipped: Scipy not found", "elapsed": 0.001}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_signal_windows_functions_window_hann_vulkan_float32", "time": 1795918763.6951542}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_signal_windows_functions_window_hann_vulkan_float32", "outcome": "skipped", "message": "Skipped: Scipy not found", "elapsed": 0.001}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_signal_windows_functions_window_hann_vulkan_float64", "time": 1795918763.696102}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_signal_windows_functions_window_hann_vulkan_float64", "outcome": "skipped", "message": "Skipped: Scipy not found", "elapsed": 0.001}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_signal_windows_functions_window_nuttall_vulkan_float32", "time": 1795918763.6970506}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_signal_windows_functions_window_nuttall_vulkan_float32", "outcome": "skipped", "message": "Skipped: Scipy not found", "elapsed": 0.001}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_signal_windows_functions_window_nuttall_vulkan_float64", "time": 1795918763.6979976}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_signal_windows_functions_window_nuttall_vulkan_float64", "outcome": "skipped", "message": "Skipped: Scipy not found", "elapsed": 0.001}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_simple_scalar_cast_vulkan", "time": 1795918763.6989431}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_simple_scalar_cast_vulkan", "outcome": "passed", "message": "", "elapsed": 0.004}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_stack_out_vulkan", "time": 1795918763.7029037}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_stack_out_vulkan", "outcome": "passed", "message": "", "elapsed": 0.017}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_stack_vulkan", "time": 1795918763.7204888}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_stack_vulkan", "outcome": "passed", "message": "", "elapsed": 0.016}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_strided_mismatched_stride_shape_vulkan", "time": 1795918763.737216}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_strided_mismatched_stride_shape_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_tensor_ctor_device_inference_vulkan", "time": 1795918763.7396183}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_tensor_ctor_device_inference_vulkan", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_tensor_device_vulkan", "time": 1795918763.7430258}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_tensor_device_vulkan", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_tensor_factories_empty_vulkan", "time": 1795918763.746159}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_tensor_factories_empty_vulkan", "outcome": "passed", "message": "", "elapsed": 0.032}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_tensor_from_non_writable_numpy_vulkan", "time": 1795918763.7787848}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_tensor_from_non_writable_numpy_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_tensor_from_sequence_vulkan", "time": 1795918763.7808425}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_tensor_from_sequence_vulkan", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_torch_complex_floating_dtype_error_vulkan_bool", "time": 1795918763.7837944}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_torch_complex_floating_dtype_error_vulkan_bool", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_torch_complex_floating_dtype_error_vulkan_complex128", "time": 1795918763.7861354}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_torch_complex_floating_dtype_error_vulkan_complex128", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_torch_complex_floating_dtype_error_vulkan_complex64", "time": 1795918763.7883399}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_torch_complex_floating_dtype_error_vulkan_complex64", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_torch_complex_floating_dtype_error_vulkan_int16", "time": 1795918763.7905645}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_torch_complex_floating_dtype_error_vulkan_int16", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_torch_complex_floating_dtype_error_vulkan_int32", "time": 1795918763.7927754}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_torch_complex_floating_dtype_error_vulkan_int32", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_torch_complex_floating_dtype_error_vulkan_int64", "time": 1795918763.7949595}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_torch_complex_floating_dtype_error_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_torch_complex_floating_dtype_error_vulkan_int8", "time": 1795918763.7971668}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_torch_complex_floating_dtype_error_vulkan_int8", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_torch_complex_floating_dtype_error_vulkan_uint8", "time": 1795918763.7993538}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_torch_complex_floating_dtype_error_vulkan_uint8", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_torch_complex_out_dtype_error_vulkan_float32", "time": 1795918763.8016129}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_torch_complex_out_dtype_error_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_torch_complex_out_dtype_error_vulkan_float64", "time": 1795918763.8041523}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_torch_complex_out_dtype_error_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_torch_complex_same_dtype_error_vulkan_float32", "time": 1795918763.8066165}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_torch_complex_same_dtype_error_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_torch_complex_same_dtype_error_vulkan_float64", "time": 1795918763.808917}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_torch_complex_same_dtype_error_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_torch_complex_vulkan_float16", "time": 1795918763.8111942}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_torch_complex_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_torch_complex_vulkan_float32", "time": 1795918763.8135004}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_torch_complex_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_torch_complex_vulkan_float64", "time": 1795918763.8157854}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_torch_complex_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_torch_polar_vulkan_float16", "time": 1795918763.8180494}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_torch_polar_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_torch_polar_vulkan_float32", "time": 1795918763.820557}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_torch_polar_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_torch_polar_vulkan_float64", "time": 1795918763.822925}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_torch_polar_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_unpack_double_vulkan_float32", "time": 1795918763.8252838}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_unpack_double_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_unpack_double_vulkan_float64", "time": 1795918763.8285604}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_unpack_double_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_vander_types_vulkan_bool", "time": 1795918763.8317351}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_vander_types_vulkan_bool", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_vander_types_vulkan_complex128", "time": 1795918763.8373072}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_vander_types_vulkan_complex128", "outcome": "passed", "message": "", "elapsed": 0.006}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_vander_types_vulkan_complex64", "time": 1795918763.8440058}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_vander_types_vulkan_complex64", "outcome": "passed", "message": "", "elapsed": 0.007}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_vander_types_vulkan_float32", "time": 1795918763.8508365}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_vander_types_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_vander_types_vulkan_float64", "time": 1795918763.8563392}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_vander_types_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_vander_types_vulkan_int16", "time": 1795918763.8617349}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_vander_types_vulkan_int16", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_vander_types_vulkan_int32", "time": 1795918763.8672314}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_vander_types_vulkan_int32", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_vander_types_vulkan_int64", "time": 1795918763.872738}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_vander_types_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_vander_types_vulkan_int8", "time": 1795918763.8782098}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_vander_types_vulkan_int8", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_vander_types_vulkan_uint8", "time": 1795918763.8836508}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_vander_types_vulkan_uint8", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_vander_vulkan", "time": 1795918763.8891096}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_vander_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_vsplit_vulkan_complex64", "time": 1795918763.8914592}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_vsplit_vulkan_complex64", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_vsplit_vulkan_float32", "time": 1795918763.897058}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_vsplit_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_vsplit_vulkan_int64", "time": 1795918763.902292}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_vsplit_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.004}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_vstack_row_stack_vulkan_complex128", "time": 1795918763.9070282}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_vstack_row_stack_vulkan_complex128", "outcome": "passed", "message": "", "elapsed": 0.07}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_vstack_row_stack_vulkan_complex64", "time": 1795918763.9777446}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_vstack_row_stack_vulkan_complex64", "outcome": "passed", "message": "", "elapsed": 0.066}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_vstack_row_stack_vulkan_float16", "time": 1795918764.043689}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_vstack_row_stack_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.06}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_vstack_row_stack_vulkan_float32", "time": 1795918764.1043046}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_vstack_row_stack_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.059}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_vstack_row_stack_vulkan_float64", "time": 1795918764.163899}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_vstack_row_stack_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.059}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_vstack_row_stack_vulkan_int16", "time": 1795918764.22357}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_vstack_row_stack_vulkan_int16", "outcome": "passed", "message": "", "elapsed": 0.011}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_vstack_row_stack_vulkan_int32", "time": 1795918764.2352653}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_vstack_row_stack_vulkan_int32", "outcome": "passed", "message": "", "elapsed": 0.011}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_vstack_row_stack_vulkan_int64", "time": 1795918764.246941}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_vstack_row_stack_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.011}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_vstack_row_stack_vulkan_int8", "time": 1795918764.258662}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_vstack_row_stack_vulkan_int8", "outcome": "passed", "message": "", "elapsed": 0.011}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_vstack_row_stack_vulkan_uint8", "time": 1795918764.2703218}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_vstack_row_stack_vulkan_uint8", "outcome": "passed", "message": "", "elapsed": 0.011}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_zeros_bounds_checking_vulkan", "time": 1795918764.2819364}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_zeros_bounds_checking_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_zeros_dtype_layout_device_match_vulkan_bool", "time": 1795918764.2840374}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_zeros_dtype_layout_device_match_vulkan_bool", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_zeros_dtype_layout_device_match_vulkan_complex64", "time": 1795918764.2862077}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_zeros_dtype_layout_device_match_vulkan_complex64", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_zeros_dtype_layout_device_match_vulkan_float16", "time": 1795918764.288342}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_zeros_dtype_layout_device_match_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_zeros_dtype_layout_device_match_vulkan_float32", "time": 1795918764.2905443}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_zeros_dtype_layout_device_match_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_zeros_dtype_layout_device_match_vulkan_int16", "time": 1795918764.292663}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_zeros_dtype_layout_device_match_vulkan_int16", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_zeros_dtype_layout_device_match_vulkan_int64", "time": 1795918764.2948265}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_zeros_dtype_layout_device_match_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_zeros_dtype_layout_device_match_vulkan_uint8", "time": 1795918764.2969499}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_zeros_dtype_layout_device_match_vulkan_uint8", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_zeros_out_vulkan", "time": 1795918764.2991042}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_zeros_out_vulkan", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_zeros_vulkan", "time": 1795918764.3025289}
+{"nodeid": "test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_zeros_vulkan", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_normal_std_error_vulkan", "time": 1795918764.3078473}
+{"nodeid": "test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_normal_std_error_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_normal_vulkan_float32", "time": 1795918764.3106039}
+{"nodeid": "test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_normal_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.013}
+{"start": "test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_normal_vulkan_float64", "time": 1795918764.323792}
+{"nodeid": "test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_normal_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.019}
+{"start": "test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_rand_vulkan_complex128", "time": 1795918764.342938}
+{"nodeid": "test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_rand_vulkan_complex128", "outcome": "passed", "message": "", "elapsed": 0.009}
+{"start": "test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_rand_vulkan_complex32", "time": 1795918764.3521285}
+{"nodeid": "test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_rand_vulkan_complex32", "outcome": "passed", "message": "", "elapsed": 0.008}
+{"start": "test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_rand_vulkan_complex64", "time": 1795918764.3600464}
+{"nodeid": "test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_rand_vulkan_complex64", "outcome": "passed", "message": "", "elapsed": 0.007}
+{"start": "test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_rand_vulkan_float32", "time": 1795918764.3673594}
+{"nodeid": "test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_rand_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.007}
+{"start": "test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_rand_vulkan_float64", "time": 1795918764.3743265}
+{"nodeid": "test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_rand_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.007}
+{"start": "test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_randint_distribution_vulkan", "time": 1795918764.38135}
+{"nodeid": "test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_randint_distribution_vulkan", "outcome": "passed", "message": "", "elapsed": 0.026}
+{"start": "test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_randn_vulkan_bfloat16", "time": 1795918764.4080222}
+{"nodeid": "test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_randn_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.007}
+{"start": "test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_randn_vulkan_complex128", "time": 1795918764.4157522}
+{"nodeid": "test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_randn_vulkan_complex128", "outcome": "passed", "message": "", "elapsed": 0.008}
+{"start": "test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_randn_vulkan_complex32", "time": 1795918764.4237225}
+{"nodeid": "test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_randn_vulkan_complex32", "outcome": "passed", "message": "", "elapsed": 0.007}
+{"start": "test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_randn_vulkan_complex64", "time": 1795918764.4314883}
+{"nodeid": "test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_randn_vulkan_complex64", "outcome": "passed", "message": "", "elapsed": 0.007}
+{"start": "test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_randn_vulkan_float16", "time": 1795918764.43922}
+{"nodeid": "test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_randn_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.009}
+{"start": "test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_randn_vulkan_float32", "time": 1795918764.4488103}
+{"nodeid": "test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_randn_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.007}
+{"start": "test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_randn_vulkan_float64", "time": 1795918764.4566376}
+{"nodeid": "test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_randn_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.007}
+{"start": "test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_random_neg_values_vulkan", "time": 1795918764.4639468}
+{"nodeid": "test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_random_neg_values_vulkan", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_randperm_device_compatibility_vulkan", "time": 1795918764.4672484}
+{"nodeid": "test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_randperm_device_compatibility_vulkan", "outcome": "passed", "message": "", "elapsed": 0.049}
+{"start": "test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_randperm_large_vulkan", "time": 1795918764.527556}
+{"nodeid": "test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_randperm_large_vulkan", "outcome": "skipped", "message": "Skipped: test is slow; run with PYTORCH_TEST_WITH_SLOW to enable test", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_randperm_vulkan", "time": 1795918764.530587}
+{"nodeid": "test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_randperm_vulkan", "outcome": "passed", "message": "", "elapsed": 3.75}
+{"start": "test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_uniform_from_to_vulkan_float16", "time": 1795918768.2824724}
+{"nodeid": "test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_uniform_from_to_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.03}
+{"start": "test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_uniform_from_to_vulkan_float32", "time": 1795918768.3137836}
+{"nodeid": "test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_uniform_from_to_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.063}
+{"start": "test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_uniform_from_to_vulkan_float64", "time": 1795918768.3782735}
+{"nodeid": "test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_uniform_from_to_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.142}
+{"start": "test_tensor_creation_ops.py::TestLikeTensorCreationVULKAN::test_empty_like_vulkan", "time": 1795918768.52211}
+{"nodeid": "test_tensor_creation_ops.py::TestLikeTensorCreationVULKAN::test_empty_like_vulkan", "outcome": "passed", "message": "", "elapsed": 0.013}
+{"start": "test_tensor_creation_ops.py::TestLikeTensorCreationVULKAN::test_full_like_inference_vulkan", "time": 1795918768.5367787}
+{"nodeid": "test_tensor_creation_ops.py::TestLikeTensorCreationVULKAN::test_full_like_inference_vulkan", "outcome": "passed", "message": "", "elapsed": 0.01}
+{"start": "test_tensor_creation_ops.py::TestLikeTensorCreationVULKAN::test_ones_like_multiple_device_vulkan", "time": 1795918768.548558}
+{"nodeid": "test_tensor_creation_ops.py::TestLikeTensorCreationVULKAN::test_ones_like_multiple_device_vulkan", "outcome": "passed", "message": "", "elapsed": 0.187}
+{"start": "test_tensor_creation_ops.py::TestLikeTensorCreationVULKAN::test_ones_like_vulkan", "time": 1795918768.736262}
+{"nodeid": "test_tensor_creation_ops.py::TestLikeTensorCreationVULKAN::test_ones_like_vulkan", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestLikeTensorCreationVULKAN::test_rand_like_vulkan", "time": 1795918768.7397735}
+{"nodeid": "test_tensor_creation_ops.py::TestLikeTensorCreationVULKAN::test_rand_like_vulkan", "outcome": "passed", "message": "", "elapsed": 0.01}
+{"start": "test_tensor_creation_ops.py::TestLikeTensorCreationVULKAN::test_randint_like_vulkan", "time": 1795918768.750415}
+{"nodeid": "test_tensor_creation_ops.py::TestLikeTensorCreationVULKAN::test_randint_like_vulkan", "outcome": "passed", "message": "", "elapsed": 0.021}
+{"start": "test_tensor_creation_ops.py::TestLikeTensorCreationVULKAN::test_randn_like_vulkan", "time": 1795918768.7720566}
+{"nodeid": "test_tensor_creation_ops.py::TestLikeTensorCreationVULKAN::test_randn_like_vulkan", "outcome": "passed", "message": "", "elapsed": 0.01}
+{"start": "test_tensor_creation_ops.py::TestLikeTensorCreationVULKAN::test_zeros_like_multiple_device_vulkan", "time": 1795918768.7826493}
+{"nodeid": "test_tensor_creation_ops.py::TestLikeTensorCreationVULKAN::test_zeros_like_multiple_device_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestLikeTensorCreationVULKAN::test_zeros_like_vulkan", "time": 1795918768.78544}
+{"nodeid": "test_tensor_creation_ops.py::TestLikeTensorCreationVULKAN::test_zeros_like_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_alias_from_dlpack_vulkan_bfloat16", "time": 1795918768.788072}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_alias_from_dlpack_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.007}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_alias_from_dlpack_vulkan_complex128", "time": 1795918768.7950976}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_alias_from_dlpack_vulkan_complex128", "outcome": "passed", "message": "", "elapsed": 0.009}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_alias_from_dlpack_vulkan_complex64", "time": 1795918768.804277}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_alias_from_dlpack_vulkan_complex64", "outcome": "passed", "message": "", "elapsed": 0.009}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_alias_from_dlpack_vulkan_float16", "time": 1795918768.8132358}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_alias_from_dlpack_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.007}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_alias_from_dlpack_vulkan_float32", "time": 1795918768.8206425}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_alias_from_dlpack_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.007}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_alias_from_dlpack_vulkan_float64", "time": 1795918768.8275769}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_alias_from_dlpack_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.006}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_alias_from_dlpack_vulkan_int16", "time": 1795918768.8343606}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_alias_from_dlpack_vulkan_int16", "outcome": "passed", "message": "", "elapsed": 0.004}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_alias_from_dlpack_vulkan_int32", "time": 1795918768.8391585}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_alias_from_dlpack_vulkan_int32", "outcome": "passed", "message": "", "elapsed": 0.004}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_alias_from_dlpack_vulkan_int64", "time": 1795918768.8439531}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_alias_from_dlpack_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.004}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_alias_from_dlpack_vulkan_int8", "time": 1795918768.8487442}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_alias_from_dlpack_vulkan_int8", "outcome": "passed", "message": "", "elapsed": 0.004}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_alias_from_dlpack_vulkan_uint8", "time": 1795918768.8535354}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_alias_from_dlpack_vulkan_uint8", "outcome": "passed", "message": "", "elapsed": 0.004}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_alias_from_tensor_vulkan_bfloat16", "time": 1795918768.858336}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_alias_from_tensor_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.007}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_alias_from_tensor_vulkan_bool", "time": 1795918768.865254}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_alias_from_tensor_vulkan_bool", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_alias_from_tensor_vulkan_complex128", "time": 1795918768.8701699}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_alias_from_tensor_vulkan_complex128", "outcome": "passed", "message": "", "elapsed": 0.009}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_alias_from_tensor_vulkan_complex64", "time": 1795918768.8793347}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_alias_from_tensor_vulkan_complex64", "outcome": "passed", "message": "", "elapsed": 0.009}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_alias_from_tensor_vulkan_float16", "time": 1795918768.8883643}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_alias_from_tensor_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.007}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_alias_from_tensor_vulkan_float32", "time": 1795918768.8957517}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_alias_from_tensor_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.006}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_alias_from_tensor_vulkan_float64", "time": 1795918768.9025657}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_alias_from_tensor_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.006}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_alias_from_tensor_vulkan_int16", "time": 1795918768.9093273}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_alias_from_tensor_vulkan_int16", "outcome": "passed", "message": "", "elapsed": 0.004}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_alias_from_tensor_vulkan_int32", "time": 1795918768.9140072}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_alias_from_tensor_vulkan_int32", "outcome": "passed", "message": "", "elapsed": 0.004}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_alias_from_tensor_vulkan_int64", "time": 1795918768.9187515}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_alias_from_tensor_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.005}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_alias_from_tensor_vulkan_int8", "time": 1795918768.9238374}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_alias_from_tensor_vulkan_int8", "outcome": "passed", "message": "", "elapsed": 0.004}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_alias_from_tensor_vulkan_uint8", "time": 1795918768.928566}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_alias_from_tensor_vulkan_uint8", "outcome": "passed", "message": "", "elapsed": 0.004}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_dlpack_mult_devices_vulkan_bfloat16", "time": 1795918768.9332898}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_dlpack_mult_devices_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_dlpack_mult_devices_vulkan_complex128", "time": 1795918768.9367886}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_dlpack_mult_devices_vulkan_complex128", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_dlpack_mult_devices_vulkan_complex64", "time": 1795918768.94026}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_dlpack_mult_devices_vulkan_complex64", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_dlpack_mult_devices_vulkan_float16", "time": 1795918768.9437513}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_dlpack_mult_devices_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_dlpack_mult_devices_vulkan_float32", "time": 1795918768.947216}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_dlpack_mult_devices_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_dlpack_mult_devices_vulkan_float64", "time": 1795918768.9505975}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_dlpack_mult_devices_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_dlpack_mult_devices_vulkan_int16", "time": 1795918768.953961}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_dlpack_mult_devices_vulkan_int16", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_dlpack_mult_devices_vulkan_int32", "time": 1795918768.9572055}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_dlpack_mult_devices_vulkan_int32", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_dlpack_mult_devices_vulkan_int64", "time": 1795918768.960546}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_dlpack_mult_devices_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_dlpack_mult_devices_vulkan_int8", "time": 1795918768.9638689}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_dlpack_mult_devices_vulkan_int8", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_dlpack_mult_devices_vulkan_uint8", "time": 1795918768.9671493}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_dlpack_mult_devices_vulkan_uint8", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_dlpack_vulkan_bfloat16", "time": 1795918768.9704359}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_dlpack_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.011}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_dlpack_vulkan_complex128", "time": 1795918768.9820576}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_dlpack_vulkan_complex128", "outcome": "passed", "message": "", "elapsed": 0.013}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_dlpack_vulkan_complex64", "time": 1795918768.9951785}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_dlpack_vulkan_complex64", "outcome": "passed", "message": "", "elapsed": 0.013}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_dlpack_vulkan_float16", "time": 1795918769.0084336}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_dlpack_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.012}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_dlpack_vulkan_float32", "time": 1795918769.02057}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_dlpack_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.011}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_dlpack_vulkan_float64", "time": 1795918769.0322678}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_dlpack_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.011}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_dlpack_vulkan_int16", "time": 1795918769.0441668}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_dlpack_vulkan_int16", "outcome": "passed", "message": "", "elapsed": 0.01}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_dlpack_vulkan_int32", "time": 1795918769.0543272}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_dlpack_vulkan_int32", "outcome": "passed", "message": "", "elapsed": 0.01}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_dlpack_vulkan_int64", "time": 1795918769.0643373}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_dlpack_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.009}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_dlpack_vulkan_int8", "time": 1795918769.07416}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_dlpack_vulkan_int8", "outcome": "passed", "message": "", "elapsed": 0.01}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_dlpack_vulkan_uint8", "time": 1795918769.0841906}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_dlpack_vulkan_uint8", "outcome": "passed", "message": "", "elapsed": 0.009}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_tensor_mult_devices_vulkan_bfloat16", "time": 1795918769.0940068}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_tensor_mult_devices_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_tensor_mult_devices_vulkan_complex128", "time": 1795918769.0974762}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_tensor_mult_devices_vulkan_complex128", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_tensor_mult_devices_vulkan_complex64", "time": 1795918769.1008852}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_tensor_mult_devices_vulkan_complex64", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_tensor_mult_devices_vulkan_float16", "time": 1795918769.104316}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_tensor_mult_devices_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_tensor_mult_devices_vulkan_float32", "time": 1795918769.1077547}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_tensor_mult_devices_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_tensor_mult_devices_vulkan_float64", "time": 1795918769.111163}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_tensor_mult_devices_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_tensor_mult_devices_vulkan_int16", "time": 1795918769.1145444}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_tensor_mult_devices_vulkan_int16", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_tensor_mult_devices_vulkan_int32", "time": 1795918769.117825}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_tensor_mult_devices_vulkan_int32", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_tensor_mult_devices_vulkan_int64", "time": 1795918769.121067}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_tensor_mult_devices_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_tensor_mult_devices_vulkan_int8", "time": 1795918769.1243572}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_tensor_mult_devices_vulkan_int8", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_tensor_mult_devices_vulkan_uint8", "time": 1795918769.1276999}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_tensor_mult_devices_vulkan_uint8", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_list_vulkan_bfloat16", "time": 1795918769.130982}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_list_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_list_vulkan_bool", "time": 1795918769.1344023}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_list_vulkan_bool", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_list_vulkan_complex128", "time": 1795918769.1376352}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_list_vulkan_complex128", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_list_vulkan_complex64", "time": 1795918769.1410418}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_list_vulkan_complex64", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_list_vulkan_float16", "time": 1795918769.1445096}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_list_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_list_vulkan_float32", "time": 1795918769.1478949}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_list_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_list_vulkan_float64", "time": 1795918769.1512775}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_list_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_list_vulkan_int16", "time": 1795918769.15464}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_list_vulkan_int16", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_list_vulkan_int32", "time": 1795918769.1578574}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_list_vulkan_int32", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_list_vulkan_int64", "time": 1795918769.1610668}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_list_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_list_vulkan_int8", "time": 1795918769.164303}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_list_vulkan_int8", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_list_vulkan_uint8", "time": 1795918769.1675367}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_list_vulkan_uint8", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_tensor_vulkan_bfloat16", "time": 1795918769.1707695}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_tensor_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.011}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_tensor_vulkan_bool", "time": 1795918769.1819696}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_tensor_vulkan_bool", "outcome": "passed", "message": "", "elapsed": 0.009}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_tensor_vulkan_complex128", "time": 1795918769.191784}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_tensor_vulkan_complex128", "outcome": "passed", "message": "", "elapsed": 0.012}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_tensor_vulkan_complex64", "time": 1795918769.2045481}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_tensor_vulkan_complex64", "outcome": "passed", "message": "", "elapsed": 0.013}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_tensor_vulkan_float16", "time": 1795918769.217694}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_tensor_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.011}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_tensor_vulkan_float32", "time": 1795918769.2295024}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_tensor_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.011}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_tensor_vulkan_float64", "time": 1795918769.240757}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_tensor_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.011}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_tensor_vulkan_int16", "time": 1795918769.2519617}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_tensor_vulkan_int16", "outcome": "passed", "message": "", "elapsed": 0.009}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_tensor_vulkan_int32", "time": 1795918769.2615356}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_tensor_vulkan_int32", "outcome": "passed", "message": "", "elapsed": 0.009}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_tensor_vulkan_int64", "time": 1795918769.2711399}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_tensor_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.009}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_tensor_vulkan_int8", "time": 1795918769.2807033}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_tensor_vulkan_int8", "outcome": "passed", "message": "", "elapsed": 0.009}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_tensor_vulkan_uint8", "time": 1795918769.2903802}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_tensor_vulkan_uint8", "outcome": "passed", "message": "", "elapsed": 0.009}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_default_device_vulkan", "time": 1795918769.3001063}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_default_device_vulkan", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_device_without_index_vulkan", "time": 1795918769.3034189}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_device_without_index_vulkan", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_retain_autograd_history_vulkan_complex64", "time": 1795918769.3056505}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_retain_autograd_history_vulkan_complex64", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_retain_autograd_history_vulkan_float32", "time": 1795918769.308005}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_retain_autograd_history_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_unsupported_alias_mult_devices_vulkan_float32", "time": 1795918769.3104067}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_unsupported_alias_mult_devices_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_unsupported_alias_vulkan_float32", "time": 1795918769.31265}
+{"nodeid": "test_tensor_creation_ops.py::TestAsArrayVULKAN::test_unsupported_alias_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.002}

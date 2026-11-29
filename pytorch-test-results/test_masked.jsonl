@@ -1,0 +1,376 @@
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_amax_vulkan_bfloat16", "time": 1795918989.1517787}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_amax_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 1.802}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_amax_vulkan_float16", "time": 1795918990.9558494}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_amax_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 1.806}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_amax_vulkan_float32", "time": 1795918992.7622871}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_amax_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 1.716}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_amax_vulkan_float64", "time": 1795918994.4786563}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_amax_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 3.217}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_amax_vulkan_int16", "time": 1795918997.696656}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_amax_vulkan_int16", "outcome": "skipped", "message": "Skipped: Skipped!", "elapsed": 0.001}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_amax_vulkan_int32", "time": 1795918997.6987033}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_amax_vulkan_int32", "outcome": "skipped", "message": "Skipped: Skipped!", "elapsed": 0.001}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_amax_vulkan_int64", "time": 1795918997.7005186}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_amax_vulkan_int64", "outcome": "skipped", "message": "Skipped: Skipped!", "elapsed": 0.001}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_amax_vulkan_int8", "time": 1795918997.7021868}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_amax_vulkan_int8", "outcome": "skipped", "message": "Skipped: Skipped!", "elapsed": 0.001}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_amax_vulkan_uint8", "time": 1795918997.7037935}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_amax_vulkan_uint8", "outcome": "skipped", "message": "Skipped: Skipped!", "elapsed": 0.001}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_amin_vulkan_bfloat16", "time": 1795918997.7054205}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_amin_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 1.616}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_amin_vulkan_float16", "time": 1795918999.3219094}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_amin_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 1.596}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_amin_vulkan_float32", "time": 1795919000.9187193}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_amin_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 1.581}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_amin_vulkan_float64", "time": 1795919002.500036}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_amin_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 1.426}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_amin_vulkan_int16", "time": 1795919003.9261029}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_amin_vulkan_int16", "outcome": "skipped", "message": "Skipped: Skipped!", "elapsed": 0.001}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_amin_vulkan_int32", "time": 1795919003.927246}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_amin_vulkan_int32", "outcome": "skipped", "message": "Skipped: Skipped!", "elapsed": 0.001}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_amin_vulkan_int64", "time": 1795919003.9282916}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_amin_vulkan_int64", "outcome": "skipped", "message": "Skipped: Skipped!", "elapsed": 0.001}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_amin_vulkan_int8", "time": 1795919003.9293451}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_amin_vulkan_int8", "outcome": "skipped", "message": "Skipped: Skipped!", "elapsed": 0.001}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_amin_vulkan_uint8", "time": 1795919003.930419}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_amin_vulkan_uint8", "outcome": "skipped", "message": "Skipped: Skipped!", "elapsed": 0.001}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_mean_vulkan_bfloat16", "time": 1795919003.9314544}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_mean_vulkan_bfloat16", "outcome": "skipped", "message": "Skipped: masked.mean does not support inputs with sparse_coo layout", "elapsed": 0.002}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_mean_vulkan_complex128", "time": 1795919003.933992}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_mean_vulkan_complex128", "outcome": "skipped", "message": "Skipped: Skipped!", "elapsed": 0.001}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_mean_vulkan_complex64", "time": 1795919003.9350536}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_mean_vulkan_complex64", "outcome": "skipped", "message": "Skipped: Skipped!", "elapsed": 0.001}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_mean_vulkan_float16", "time": 1795919003.9361029}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_mean_vulkan_float16", "outcome": "skipped", "message": "Skipped: masked.mean does not support inputs with sparse_coo layout", "elapsed": 0.002}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_mean_vulkan_float32", "time": 1795919003.9384763}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_mean_vulkan_float32", "outcome": "skipped", "message": "Skipped: masked.mean does not support inputs with sparse_coo layout", "elapsed": 0.002}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_mean_vulkan_float64", "time": 1795919003.9407904}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_mean_vulkan_float64", "outcome": "skipped", "message": "Skipped: masked.mean does not support inputs with sparse_coo layout", "elapsed": 0.002}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_prod_vulkan_bfloat16", "time": 1795919003.9431264}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_prod_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 1.316}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_prod_vulkan_bool", "time": 1795919005.2592978}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_prod_vulkan_bool", "outcome": "passed", "message": "", "elapsed": 1.014}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_prod_vulkan_complex128", "time": 1795919006.2736273}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_prod_vulkan_complex128", "outcome": "passed", "message": "", "elapsed": 1.136}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_prod_vulkan_complex64", "time": 1795919007.410431}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_prod_vulkan_complex64", "outcome": "passed", "message": "", "elapsed": 1.128}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_prod_vulkan_float16", "time": 1795919008.5391564}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_prod_vulkan_float16", "outcome": "failed", "message": "AssertionError: Scalars are not close!", "elapsed": 0.607}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_prod_vulkan_float32", "time": 1795919009.1467373}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_prod_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 1.29}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_prod_vulkan_float64", "time": 1795919010.4373374}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_prod_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 1.29}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_prod_vulkan_int16", "time": 1795919011.7273464}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_prod_vulkan_int16", "outcome": "passed", "message": "", "elapsed": 1.061}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_prod_vulkan_int32", "time": 1795919012.7892537}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_prod_vulkan_int32", "outcome": "passed", "message": "", "elapsed": 1.266}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_prod_vulkan_int64", "time": 1795919014.056172}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_prod_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 1.23}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_prod_vulkan_int8", "time": 1795919015.2866318}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_prod_vulkan_int8", "outcome": "passed", "message": "", "elapsed": 1.354}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_prod_vulkan_uint8", "time": 1795919016.6412988}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_prod_vulkan_uint8", "outcome": "passed", "message": "", "elapsed": 0.986}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_sum_vulkan_bfloat16", "time": 1795919017.6276526}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_sum_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 1.334}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_sum_vulkan_bool", "time": 1795919018.9622614}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_sum_vulkan_bool", "outcome": "passed", "message": "", "elapsed": 1.073}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_sum_vulkan_complex128", "time": 1795919020.036007}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_sum_vulkan_complex128", "outcome": "passed", "message": "", "elapsed": 1.075}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_sum_vulkan_complex64", "time": 1795919021.1117384}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_sum_vulkan_complex64", "outcome": "passed", "message": "", "elapsed": 1.23}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_sum_vulkan_float16", "time": 1795919022.3418598}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_sum_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 1.722}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_sum_vulkan_float32", "time": 1795919024.0641568}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_sum_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 1.846}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_sum_vulkan_float64", "time": 1795919025.9105163}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_sum_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 1.683}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_sum_vulkan_int16", "time": 1795919027.5940728}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_sum_vulkan_int16", "outcome": "passed", "message": "", "elapsed": 1.291}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_sum_vulkan_int32", "time": 1795919028.8855689}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_sum_vulkan_int32", "outcome": "passed", "message": "", "elapsed": 1.403}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_sum_vulkan_int64", "time": 1795919030.289662}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_sum_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 1.396}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_sum_vulkan_int8", "time": 1795919031.6866322}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_sum_vulkan_int8", "outcome": "passed", "message": "", "elapsed": 1.332}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_sum_vulkan_uint8", "time": 1795919033.3228354}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_sum_vulkan_uint8", "outcome": "passed", "message": "", "elapsed": 1.477}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_amax_vulkan_bfloat16", "time": 1795919034.8005037}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_amax_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.511}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_amax_vulkan_float16", "time": 1795919035.3123548}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_amax_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.499}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_amax_vulkan_float32", "time": 1795919035.812057}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_amax_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.497}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_amax_vulkan_float64", "time": 1795919036.3100662}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_amax_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.496}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_amax_vulkan_int16", "time": 1795919036.8069873}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_amax_vulkan_int16", "outcome": "skipped", "message": "Skipped: Skipped!", "elapsed": 0.001}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_amax_vulkan_int32", "time": 1795919036.808665}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_amax_vulkan_int32", "outcome": "skipped", "message": "Skipped: Skipped!", "elapsed": 0.001}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_amax_vulkan_int64", "time": 1795919036.810235}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_amax_vulkan_int64", "outcome": "skipped", "message": "Skipped: Skipped!", "elapsed": 0.001}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_amax_vulkan_int8", "time": 1795919036.8117805}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_amax_vulkan_int8", "outcome": "skipped", "message": "Skipped: Skipped!", "elapsed": 0.001}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_amax_vulkan_uint8", "time": 1795919036.813262}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_amax_vulkan_uint8", "outcome": "skipped", "message": "Skipped: Skipped!", "elapsed": 0.001}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_amin_vulkan_bfloat16", "time": 1795919036.8147244}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_amin_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.477}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_amin_vulkan_float16", "time": 1795919037.2928338}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_amin_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.485}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_amin_vulkan_float32", "time": 1795919037.778947}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_amin_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.482}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_amin_vulkan_float64", "time": 1795919038.2615733}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_amin_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.45}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_amin_vulkan_int16", "time": 1795919038.7121334}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_amin_vulkan_int16", "outcome": "skipped", "message": "Skipped: Skipped!", "elapsed": 0.001}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_amin_vulkan_int32", "time": 1795919038.713558}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_amin_vulkan_int32", "outcome": "skipped", "message": "Skipped: Skipped!", "elapsed": 0.001}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_amin_vulkan_int64", "time": 1795919038.7149127}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_amin_vulkan_int64", "outcome": "skipped", "message": "Skipped: Skipped!", "elapsed": 0.001}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_amin_vulkan_int8", "time": 1795919038.7162526}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_amin_vulkan_int8", "outcome": "skipped", "message": "Skipped: Skipped!", "elapsed": 0.001}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_amin_vulkan_uint8", "time": 1795919038.717599}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_amin_vulkan_uint8", "outcome": "skipped", "message": "Skipped: Skipped!", "elapsed": 0.001}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_mean_vulkan_bfloat16", "time": 1795919038.7189305}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_mean_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.302}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_mean_vulkan_complex128", "time": 1795919039.0218945}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_mean_vulkan_complex128", "outcome": "skipped", "message": "Skipped: Skipped!", "elapsed": 0.002}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_mean_vulkan_complex64", "time": 1795919039.0240386}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_mean_vulkan_complex64", "outcome": "skipped", "message": "Skipped: Skipped!", "elapsed": 0.001}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_mean_vulkan_float16", "time": 1795919039.0253668}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_mean_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.304}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_mean_vulkan_float32", "time": 1795919039.3300104}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_mean_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.302}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_mean_vulkan_float64", "time": 1795919039.6330664}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_mean_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.311}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_prod_vulkan_bfloat16", "time": 1795919039.9448233}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_prod_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.488}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_prod_vulkan_bool", "time": 1795919040.4336028}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_prod_vulkan_bool", "outcome": "passed", "message": "", "elapsed": 0.147}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_prod_vulkan_complex128", "time": 1795919040.5809524}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_prod_vulkan_complex128", "outcome": "passed", "message": "", "elapsed": 0.169}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_prod_vulkan_complex64", "time": 1795919040.751009}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_prod_vulkan_complex64", "outcome": "passed", "message": "", "elapsed": 0.167}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_prod_vulkan_float16", "time": 1795919040.9188404}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_prod_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.476}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_prod_vulkan_float32", "time": 1795919041.39556}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_prod_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.466}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_prod_vulkan_float64", "time": 1795919041.8627398}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_prod_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.48}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_prod_vulkan_int16", "time": 1795919042.3432348}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_prod_vulkan_int16", "outcome": "passed", "message": "", "elapsed": 0.142}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_prod_vulkan_int32", "time": 1795919042.4858003}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_prod_vulkan_int32", "outcome": "passed", "message": "", "elapsed": 0.142}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_prod_vulkan_int64", "time": 1795919042.6287482}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_prod_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.132}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_prod_vulkan_int8", "time": 1795919042.7610264}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_prod_vulkan_int8", "outcome": "passed", "message": "", "elapsed": 0.141}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_prod_vulkan_uint8", "time": 1795919042.9029257}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_prod_vulkan_uint8", "outcome": "passed", "message": "", "elapsed": 0.132}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_sum_vulkan_bfloat16", "time": 1795919043.0359643}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_sum_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.494}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_sum_vulkan_bool", "time": 1795919043.530297}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_sum_vulkan_bool", "outcome": "passed", "message": "", "elapsed": 0.162}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_sum_vulkan_complex128", "time": 1795919043.6930127}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_sum_vulkan_complex128", "outcome": "passed", "message": "", "elapsed": 0.148}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_sum_vulkan_complex64", "time": 1795919043.8416173}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_sum_vulkan_complex64", "outcome": "passed", "message": "", "elapsed": 0.149}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_sum_vulkan_float16", "time": 1795919043.9918118}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_sum_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.494}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_sum_vulkan_float32", "time": 1795919044.4868116}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_sum_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.49}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_sum_vulkan_float64", "time": 1795919044.9776673}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_sum_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.491}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_sum_vulkan_int16", "time": 1795919045.4691584}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_sum_vulkan_int16", "outcome": "passed", "message": "", "elapsed": 0.157}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_sum_vulkan_int32", "time": 1795919045.6267009}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_sum_vulkan_int32", "outcome": "passed", "message": "", "elapsed": 0.157}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_sum_vulkan_int64", "time": 1795919045.7838953}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_sum_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.144}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_sum_vulkan_int8", "time": 1795919045.9289238}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_sum_vulkan_int8", "outcome": "passed", "message": "", "elapsed": 0.157}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_sum_vulkan_uint8", "time": 1795919046.087006}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_csr_masked_sum_vulkan_uint8", "outcome": "passed", "message": "", "elapsed": 0.148}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_amax_vulkan_bfloat16", "time": 1795919046.2359612}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_amax_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.513}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_amax_vulkan_float16", "time": 1795919046.7495177}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_amax_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.518}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_amax_vulkan_float32", "time": 1795919047.2682426}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_amax_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.489}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_amax_vulkan_float64", "time": 1795919047.7579699}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_amax_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.46}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_amax_vulkan_int16", "time": 1795919048.2187707}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_amax_vulkan_int16", "outcome": "skipped", "message": "Skipped: Skipped!", "elapsed": 0.001}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_amax_vulkan_int32", "time": 1795919048.2198973}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_amax_vulkan_int32", "outcome": "skipped", "message": "Skipped: Skipped!", "elapsed": 0.001}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_amax_vulkan_int64", "time": 1795919048.2209475}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_amax_vulkan_int64", "outcome": "skipped", "message": "Skipped: Skipped!", "elapsed": 0.001}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_amax_vulkan_int8", "time": 1795919048.2219858}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_amax_vulkan_int8", "outcome": "skipped", "message": "Skipped: Skipped!", "elapsed": 0.001}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_amax_vulkan_uint8", "time": 1795919048.2230263}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_amax_vulkan_uint8", "outcome": "skipped", "message": "Skipped: Skipped!", "elapsed": 0.001}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_amin_vulkan_bfloat16", "time": 1795919048.2240758}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_amin_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.442}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_amin_vulkan_float16", "time": 1795919048.6661887}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_amin_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.483}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_amin_vulkan_float32", "time": 1795919049.1496413}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_amin_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.475}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_amin_vulkan_float64", "time": 1795919049.6247954}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_amin_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.468}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_amin_vulkan_int16", "time": 1795919050.0928104}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_amin_vulkan_int16", "outcome": "skipped", "message": "Skipped: Skipped!", "elapsed": 0.001}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_amin_vulkan_int32", "time": 1795919050.093935}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_amin_vulkan_int32", "outcome": "skipped", "message": "Skipped: Skipped!", "elapsed": 0.001}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_amin_vulkan_int64", "time": 1795919050.094975}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_amin_vulkan_int64", "outcome": "skipped", "message": "Skipped: Skipped!", "elapsed": 0.001}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_amin_vulkan_int8", "time": 1795919050.0960188}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_amin_vulkan_int8", "outcome": "skipped", "message": "Skipped: Skipped!", "elapsed": 0.001}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_amin_vulkan_uint8", "time": 1795919050.0970557}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_amin_vulkan_uint8", "outcome": "skipped", "message": "Skipped: Skipped!", "elapsed": 0.001}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_mean_vulkan_bfloat16", "time": 1795919050.0980885}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_mean_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.292}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_mean_vulkan_complex128", "time": 1795919050.390801}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_mean_vulkan_complex128", "outcome": "skipped", "message": "Skipped: Skipped!", "elapsed": 0.001}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_mean_vulkan_complex64", "time": 1795919050.391833}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_mean_vulkan_complex64", "outcome": "skipped", "message": "Skipped: Skipped!", "elapsed": 0.001}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_mean_vulkan_float16", "time": 1795919050.3928292}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_mean_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.299}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_mean_vulkan_float32", "time": 1795919050.6923335}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_mean_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.289}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_mean_vulkan_float64", "time": 1795919050.9820638}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_mean_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.281}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_prod_vulkan_bfloat16", "time": 1795919051.2637236}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_prod_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.466}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_prod_vulkan_bool", "time": 1795919051.7304356}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_prod_vulkan_bool", "outcome": "passed", "message": "", "elapsed": 0.307}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_prod_vulkan_complex128", "time": 1795919052.0381114}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_prod_vulkan_complex128", "outcome": "passed", "message": "", "elapsed": 0.43}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_prod_vulkan_complex64", "time": 1795919052.4683988}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_prod_vulkan_complex64", "outcome": "passed", "message": "", "elapsed": 0.434}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_prod_vulkan_float16", "time": 1795919052.9029891}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_prod_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.485}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_prod_vulkan_float32", "time": 1795919053.3880532}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_prod_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.437}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_prod_vulkan_float64", "time": 1795919053.8257256}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_prod_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.437}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_prod_vulkan_int16", "time": 1795919054.2635102}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_prod_vulkan_int16", "outcome": "passed", "message": "", "elapsed": 0.304}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_prod_vulkan_int32", "time": 1795919054.567539}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_prod_vulkan_int32", "outcome": "passed", "message": "", "elapsed": 0.31}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_prod_vulkan_int64", "time": 1795919054.8776164}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_prod_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.31}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_prod_vulkan_int8", "time": 1795919055.1884642}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_prod_vulkan_int8", "outcome": "passed", "message": "", "elapsed": 0.314}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_prod_vulkan_uint8", "time": 1795919055.5024593}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_prod_vulkan_uint8", "outcome": "passed", "message": "", "elapsed": 0.311}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_sum_vulkan_bfloat16", "time": 1795919055.8136003}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_sum_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.453}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_sum_vulkan_bool", "time": 1795919056.267077}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_sum_vulkan_bool", "outcome": "passed", "message": "", "elapsed": 0.304}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_sum_vulkan_complex128", "time": 1795919056.5714319}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_sum_vulkan_complex128", "outcome": "passed", "message": "", "elapsed": 0.388}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_sum_vulkan_complex64", "time": 1795919056.9595}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_sum_vulkan_complex64", "outcome": "passed", "message": "", "elapsed": 0.391}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_sum_vulkan_float16", "time": 1795919057.3510776}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_sum_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.477}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_sum_vulkan_float32", "time": 1795919057.8289099}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_sum_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.441}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_sum_vulkan_float64", "time": 1795919058.270718}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_sum_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.436}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_sum_vulkan_int16", "time": 1795919058.707548}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_sum_vulkan_int16", "outcome": "passed", "message": "", "elapsed": 0.3}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_sum_vulkan_int32", "time": 1795919059.0079463}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_sum_vulkan_int32", "outcome": "passed", "message": "", "elapsed": 0.307}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_sum_vulkan_int64", "time": 1795919059.315319}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_sum_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.308}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_sum_vulkan_int8", "time": 1795919059.6236622}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_sum_vulkan_int8", "outcome": "passed", "message": "", "elapsed": 0.31}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_sum_vulkan_uint8", "time": 1795919059.934011}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_strided_masked_sum_vulkan_uint8", "outcome": "passed", "message": "", "elapsed": 0.317}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_log_softmax_vulkan_bfloat16", "time": 1795919060.25161}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_log_softmax_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.367}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_log_softmax_vulkan_float16", "time": 1795919060.619118}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_log_softmax_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.372}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_log_softmax_vulkan_float32", "time": 1795919060.9911828}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_log_softmax_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.366}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_log_softmax_vulkan_float64", "time": 1795919061.357362}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_log_softmax_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.367}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_norm_vulkan_bfloat16", "time": 1795919061.724275}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_norm_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 1.556}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_norm_vulkan_float16", "time": 1795919063.2806823}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_norm_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 1.617}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_norm_vulkan_float32", "time": 1795919064.898079}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_norm_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 1.526}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_norm_vulkan_float64", "time": 1795919066.424059}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_norm_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 1.525}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_normalize_vulkan_bfloat16", "time": 1795919067.949599}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_normalize_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.366}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_normalize_vulkan_complex128", "time": 1795919068.3159616}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_normalize_vulkan_complex128", "outcome": "passed", "message": "", "elapsed": 0.49}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_normalize_vulkan_complex64", "time": 1795919068.806716}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_normalize_vulkan_complex64", "outcome": "passed", "message": "", "elapsed": 0.498}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_normalize_vulkan_float16", "time": 1795919069.30521}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_normalize_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.371}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_normalize_vulkan_float32", "time": 1795919069.676928}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_normalize_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.356}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_normalize_vulkan_float64", "time": 1795919070.0330017}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_normalize_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.356}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_softmax_vulkan_bfloat16", "time": 1795919070.3896813}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_softmax_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.369}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_softmax_vulkan_float16", "time": 1795919070.7589495}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_softmax_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.374}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_softmax_vulkan_float32", "time": 1795919071.1332865}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_softmax_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.368}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_softmax_vulkan_float64", "time": 1795919071.50145}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_softmax_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.373}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_softmin_vulkan_bfloat16", "time": 1795919071.8745205}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_softmin_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.373}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_softmin_vulkan_float16", "time": 1795919072.2479153}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_softmin_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.376}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_softmin_vulkan_float32", "time": 1795919072.624522}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_softmin_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.368}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_softmin_vulkan_float64", "time": 1795919072.992692}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_softmin_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.371}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_std_vulkan_bfloat16", "time": 1795919073.3641574}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_std_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.284}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_std_vulkan_complex128", "time": 1795919073.6485589}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_std_vulkan_complex128", "outcome": "passed", "message": "", "elapsed": 0.482}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_std_vulkan_complex64", "time": 1795919074.1314838}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_std_vulkan_complex64", "outcome": "passed", "message": "", "elapsed": 0.499}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_std_vulkan_float16", "time": 1795919074.6304595}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_std_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.296}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_std_vulkan_float32", "time": 1795919074.9272544}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_std_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.276}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_std_vulkan_float64", "time": 1795919075.2032282}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_std_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.283}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_std_vulkan_int16", "time": 1795919075.486779}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_std_vulkan_int16", "outcome": "passed", "message": "", "elapsed": 0.098}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_std_vulkan_int32", "time": 1795919075.5854464}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_std_vulkan_int32", "outcome": "passed", "message": "", "elapsed": 0.097}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_std_vulkan_int64", "time": 1795919075.6830747}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_std_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.097}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_std_vulkan_int8", "time": 1795919075.780815}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_std_vulkan_int8", "outcome": "passed", "message": "", "elapsed": 0.097}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_std_vulkan_uint8", "time": 1795919075.8786225}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_std_vulkan_uint8", "outcome": "passed", "message": "", "elapsed": 0.098}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_var_vulkan_bfloat16", "time": 1795919075.9769778}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_var_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.264}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_var_vulkan_complex128", "time": 1795919076.2411115}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_var_vulkan_complex128", "outcome": "passed", "message": "", "elapsed": 0.435}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_var_vulkan_complex64", "time": 1795919076.6764593}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_var_vulkan_complex64", "outcome": "passed", "message": "", "elapsed": 0.457}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_var_vulkan_float16", "time": 1795919077.1342664}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_var_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.273}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_var_vulkan_float32", "time": 1795919077.4076316}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_var_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.25}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_var_vulkan_float64", "time": 1795919077.6580162}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_var_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.263}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_var_vulkan_int16", "time": 1795919077.9216378}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_var_vulkan_int16", "outcome": "passed", "message": "", "elapsed": 0.094}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_var_vulkan_int32", "time": 1795919078.0164285}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_var_vulkan_int32", "outcome": "passed", "message": "", "elapsed": 0.097}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_var_vulkan_int64", "time": 1795919078.1142416}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_var_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.097}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_var_vulkan_int8", "time": 1795919078.2119954}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_var_vulkan_int8", "outcome": "passed", "message": "", "elapsed": 0.097}
+{"start": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_var_vulkan_uint8", "time": 1795919078.3097832}
+{"nodeid": "test_masked.py::TestMaskedPRIVATEUSE1::test_reference_masked_masked_var_vulkan_uint8", "outcome": "passed", "message": "", "elapsed": 0.099}

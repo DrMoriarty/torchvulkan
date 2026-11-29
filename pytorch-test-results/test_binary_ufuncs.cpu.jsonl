@@ -1,0 +1,2 @@
+{"start": "test_binary_ufuncs.py::TestBinaryUfuncsDeviceCPU::test_cpu_tensor_pow_device_scalar_tensor_cpu", "time": 1795917930.043007}
+{"nodeid": "test_binary_ufuncs.py::TestBinaryUfuncsDeviceCPU::test_cpu_tensor_pow_device_scalar_tensor_cpu", "outcome": "skipped", "message": "Skipped: onlyAccelerator: doesn't run on CPU or meta devices", "elapsed": 0.004}

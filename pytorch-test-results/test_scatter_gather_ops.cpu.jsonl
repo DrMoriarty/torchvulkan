@@ -1,0 +1,8 @@
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDeviceCPU::test_gather_large_cpu_bfloat16", "time": 1795918925.4836202}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDeviceCPU::test_gather_large_cpu_bfloat16", "outcome": "passed", "message": "", "elapsed": 46.063}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDeviceCPU::test_gather_large_cpu_int8", "time": 1795918971.579927}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDeviceCPU::test_gather_large_cpu_int8", "outcome": "passed", "message": "", "elapsed": 8.893}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDeviceCPU::test_scatter_add_large_cpu_bfloat16", "time": 1795918980.47424}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDeviceCPU::test_scatter_add_large_cpu_bfloat16", "outcome": "skipped", "message": "Skipped: onlyAccelerator: doesn't run on CPU or meta devices", "elapsed": 0.025}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDeviceCPU::test_scatter_add_large_cpu_float16", "time": 1795918980.5001948}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDeviceCPU::test_scatter_add_large_cpu_float16", "outcome": "skipped", "message": "Skipped: onlyAccelerator: doesn't run on CPU or meta devices", "elapsed": 0.003}

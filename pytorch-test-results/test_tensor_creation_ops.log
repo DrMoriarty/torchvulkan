@@ -1,0 +1,88 @@
+Running 452 items in this shard
+.........s......s....s.................................................. [ 15%]
+..............................sssssss................................... [ 31%]
+............................................ [ 41%]
+..........................................s................sssssssssssss [ 57%]
+sssssssssss............................................................. [ 73%]
+....................s................................................... [ 89%]
+................................................                         [100%]
+=============================== warnings summary ===============================
+test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_all_dtypes_and_devices_vulkan
+  /home/vasya/.cache/torchvulkan/pytorch/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/test/test_tensor_creation_ops.py:190: UserWarning: ComplexHalf support is experimental and many operators don't support it yet. (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/EmptyTensor.cpp:54.)
+    x = torch.tensor([[1, 2], [3, 4]], dtype=dt, device=device)
+
+test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_cat_all_dtypes_and_devices_vulkan
+  /home/vasya/.cache/torchvulkan/pytorch/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/test/test_tensor_creation_ops.py:190: UserWarning: ComplexHalf support is experimental and many operators don't support it yet. (Triggered internally at /home/vasya/torchvulkan/src/api/tensor/allocation.cpp:31.)
+    x = torch.tensor([[1, 2], [3, 4]], dtype=dt, device=device)
+
+test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_empty_strided_vulkan
+  /home/vasya/.cache/torchvulkan/pytorch/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/test/test_tensor_creation_ops.py:2271: UserWarning: TypedStorage is deprecated. It will be removed in the future and UntypedStorage will be the only storage class. This should only matter to you if you are using storages directly.  To access UntypedStorage directly, use tensor.untyped_storage() instead of tensor.storage()
+    as_strided = torch.empty(empty_strided.storage().size(),
+
+test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_float_to_int_conversion_finite_vulkan_int32
+test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_float_to_int_conversion_finite_vulkan_int64
+  /home/vasya/.cache/torchvulkan/pytorch/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/test/test_tensor_creation_ops.py:97: RuntimeWarning: invalid value encountered in cast
+    a = np.array(vals, dtype=np.float32).astype(torch_to_numpy_dtype_dict[dtype])
+
+test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_meshgrid_default_indexing_vulkan
+  /home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/torch/functional.py:504: UserWarning: torch.meshgrid: in an upcoming release, it will be required to pass the indexing argument. (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/native/TensorShape.cpp:4207.)
+    return _VF.meshgrid(tensors, **kwargs)  # type: ignore[attr-defined]
+
+test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_new_tensor_device_vulkan
+  /home/vasya/.cache/torchvulkan/pytorch/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/test/test_tensor_creation_ops.py:2515: UserWarning: To copy construct from a tensor, it is recommended to use sourceTensor.detach().clone() or sourceTensor.detach().clone().requires_grad_(True), rather than tensor.new_tensor(sourceTensor).
+    self.assertEqual(left.new_tensor(right, device=device_arg).device, device_arg)
+
+test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_new_tensor_device_vulkan
+  /home/vasya/.cache/torchvulkan/pytorch/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/test/test_tensor_creation_ops.py:2513: UserWarning: To copy construct from a tensor, it is recommended to use sourceTensor.detach().clone() or sourceTensor.detach().clone().requires_grad_(True), rather than tensor.new_tensor(sourceTensor).
+    self.assertEqual(left.new_tensor(right).device, left.device)
+
+test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_to_vulkan_bfloat16
+  /home/vasya/.cache/torchvulkan/pytorch/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/test/test_tensor_creation_ops.py:1913: UserWarning: to - 1 is out of bounds [-(2^8), 2^8]. Due to precision limitations c10::BFloat16 can support discrete uniform distribution only within this range. This warning will become an error in version 1.7 release, please fix the code in advance (Triggered internally at /home/vasya/torchvulkan/src/api/ops/random.cpp:81.)
+    t.random_(to_)
+
+test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_to_vulkan_float16
+  /home/vasya/.cache/torchvulkan/pytorch/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/test/test_tensor_creation_ops.py:1913: UserWarning: to - 1 is out of bounds [-(2^11), 2^11]. Due to precision limitations c10::Half can support discrete uniform distribution only within this range. This warning will become an error in version 1.7 release, please fix the code in advance (Triggered internally at /home/vasya/torchvulkan/src/api/ops/random.cpp:81.)
+    t.random_(to_)
+
+test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_to_vulkan_float32
+  /home/vasya/.cache/torchvulkan/pytorch/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/test/test_tensor_creation_ops.py:1913: UserWarning: to - 1 is out of bounds [-(2^24), 2^24]. Due to precision limitations float can support discrete uniform distribution only within this range. This warning will become an error in version 1.7 release, please fix the code in advance (Triggered internally at /home/vasya/torchvulkan/src/api/ops/random.cpp:81.)
+    t.random_(to_)
+
+test_tensor_creation_ops.py::TestTensorCreationPRIVATEUSE1::test_random_to_vulkan_float64
+  /home/vasya/.cache/torchvulkan/pytorch/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/test/test_tensor_creation_ops.py:1913: UserWarning: to - 1 is out of bounds [-(2^53), 2^53]. Due to precision limitations double can support discrete uniform distribution only within this range. This warning will become an error in version 1.7 release, please fix the code in advance (Triggered internally at /home/vasya/torchvulkan/src/api/ops/random.cpp:81.)
+    t.random_(to_)
+
+test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_randperm_vulkan
+  /home/vasya/.cache/torchvulkan/pytorch/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/test/test_tensor_creation_ops.py:3681: UserWarning: An output with one or more elements was resized since it had shape [], which does not match the required output shape [0]. This behavior is deprecated, and in a future PyTorch release outputs will not be resized unless they have zero elements. You can explicitly reuse an out tensor t by resizing it, inplace, to zero elements with t.resize_(0). (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/native/Resize.cpp:30.)
+    torch.randperm(0, out=res2)
+
+test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_randperm_vulkan
+  /home/vasya/.cache/torchvulkan/pytorch/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/test/test_tensor_creation_ops.py:3701: UserWarning: An output with one or more elements was resized since it had shape [3, 2], which does not match the required output shape [4]. This behavior is deprecated, and in a future PyTorch release outputs will not be resized unless they have zero elements. You can explicitly reuse an out tensor t by resizing it, inplace, to zero elements with t.resize_(0). (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/native/Resize.cpp:30.)
+    torch.randperm(n, out=non_contiguous_tensor)
+
+test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_randperm_vulkan
+  /home/vasya/.cache/torchvulkan/pytorch/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/test/test_tensor_creation_ops.py:3701: UserWarning: An output with one or more elements was resized since it had shape [3, 2], which does not match the required output shape [5]. This behavior is deprecated, and in a future PyTorch release outputs will not be resized unless they have zero elements. You can explicitly reuse an out tensor t by resizing it, inplace, to zero elements with t.resize_(0). (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/native/Resize.cpp:30.)
+    torch.randperm(n, out=non_contiguous_tensor)
+
+test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_randperm_vulkan
+  /home/vasya/.cache/torchvulkan/pytorch/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/test/test_tensor_creation_ops.py:3701: UserWarning: An output with one or more elements was resized since it had shape [3, 2], which does not match the required output shape [6]. This behavior is deprecated, and in a future PyTorch release outputs will not be resized unless they have zero elements. You can explicitly reuse an out tensor t by resizing it, inplace, to zero elements with t.resize_(0). (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/native/Resize.cpp:30.)
+    torch.randperm(n, out=non_contiguous_tensor)
+
+test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_randperm_vulkan
+  /home/vasya/.cache/torchvulkan/pytorch/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/test/test_tensor_creation_ops.py:3701: UserWarning: An output with one or more elements was resized since it had shape [3, 2], which does not match the required output shape [10]. This behavior is deprecated, and in a future PyTorch release outputs will not be resized unless they have zero elements. You can explicitly reuse an out tensor t by resizing it, inplace, to zero elements with t.resize_(0). (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/native/Resize.cpp:30.)
+    torch.randperm(n, out=non_contiguous_tensor)
+
+test_tensor_creation_ops.py::TestRandomTensorCreationVULKAN::test_randperm_vulkan
+  /home/vasya/.cache/torchvulkan/pytorch/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/test/test_tensor_creation_ops.py:3701: UserWarning: An output with one or more elements was resized since it had shape [3, 2], which does not match the required output shape [20]. This behavior is deprecated, and in a future PyTorch release outputs will not be resized unless they have zero elements. You can explicitly reuse an out tensor t by resizing it, inplace, to zero elements with t.resize_(0). (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/native/Resize.cpp:30.)
+    torch.randperm(n, out=non_contiguous_tensor)
+
+test_tensor_creation_ops.py::TestAsArrayVULKAN::test_alias_from_tensor_vulkan_bfloat16
+  /home/vasya/.cache/torchvulkan/pytorch/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/test/test_tensor_creation_ops.py:4400: UserWarning: torch.asarray: unspecified requires_grad now defaults to obj.requires_grad instead of False. Pass requires_grad=False explicitly to get the old behavior and silence this warning. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_new.cpp:1908.)
+    result = torch.asarray(converted_original, **kwargs)
+
+test_tensor_creation_ops.py::TestAsArrayVULKAN::test_copy_from_dlpack_mult_devices_vulkan_bfloat16
+  /home/vasya/.cache/torchvulkan/pytorch/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/test/test_tensor_creation_ops.py:4400: UserWarning: torchvulkan [WARNING]: Source and destination are on different Vulkan devices. Copying through the CPU. (Triggered internally at /home/vasya/torchvulkan/src/api/tensor/transfer.cpp:388.)
+    result = torch.asarray(converted_original, **kwargs)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+416 passed, 36 skipped, 11 deselected, 20 warnings, 28 subtests passed in 454.66s (0:07:34)

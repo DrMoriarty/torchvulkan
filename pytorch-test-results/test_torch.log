@@ -1,0 +1,1162 @@
+Running 833 items in this shard
+..............................sss....................FF................. [  8%]
+......ssssss....ss....s...................................s............. [ 17%]
+.........sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss [ 25%]
+...........ss........................................................... [ 34%]
+...........ssss..........sssssssss..........F...............F........... [ 43%]
+......F.....s.......................ss.................................. [ 51%]
+...................ssss............................s.................... [ 60%]
+.......s..................s..........................................sss [ 69%]
+sss.ss...........................s...................................... [ 77%]
+...FF................................................................... [ 86%]
+..........................................FFFFFFFFFFFF................ss [ 95%]
+ss.......................................                                [100%]
+=================================== FAILURES ===================================
+_________ TestTorchDeviceTypePRIVATEUSE1.test_broadcast_fn_map2_vulkan _________
+
+self = <test_torch.TestTorchDeviceTypePRIVATEUSE1 testMethod=test_broadcast_fn_map2_vulkan>
+fn = 'map2', device = 'vulkan:0'
+
+    @skipMeta
+    @parametrize(
+        "fn",
+        [
+            "dist", "atan2", "pow", "lerp", "add", "sub", "mul", "div", "fmod", "remainder", "eq", "ge", "gt", "le",
+            "lt", "max", "min", "ne", "addcdiv", "addcmul", "masked_scatter", "masked_select", "masked_fill", "map",
+            "map2", "copy",
+        ],
+    )
+    def test_broadcast(self, fn, device):
+        # functions with three tensor arguments
+        fns_3_args = {"map2"}
+        fns_value_kwarg = {"addcdiv", "addcmul"}
+    
+        (dims_small, dims_large, dims_full) = self._select_broadcastable_dims()
+        full1d = torch.randn(*dims_full, device=device).flatten().float()
+        small = torch.randn(*dims_small, device=device).float()
+        large = torch.randn(*dims_large, device=device).float()
+        small_expanded = small.expand(*dims_full)
+        large_expanded = large.expand(*dims_full)
+        small2 = None
+        small2_expanded = None
+        if fn in fns_3_args or fn in fns_value_kwarg:
+            # create another smaller tensor
+            (dims_small2, _, _) = self._select_broadcastable_dims(dims_full)
+            small2 = torch.randn(*dims_small2, device=device).float()
+            small2_expanded = small2.expand(*dims_full)
+    
+        if small.is_cuda and fn in ['map', 'map2']:
+            # map and map2 are not implemented on CUDA tensors
+            return
+    
+        if hasattr(large_expanded, fn):
+            # run through tensor versions of functions
+            # and verify fully expanded inputs give same results
+            expanded = {large: large_expanded, small: small_expanded, small2: small2_expanded}
+    
+            def tensorfn(myfn, t1, t2):
+                if fn == "lerp":
+                    return myfn(t1, 0.5)
+                elif fn == "masked_select":
+                    return myfn(t1 < 0)
+                elif fn == "masked_scatter":
+                    return myfn(t1 < 0.5, full1d)
+                elif fn == "masked_fill":
+                    return myfn(t1 < 0.5, 1.0)
+                elif fn in fns_3_args:
+                    return myfn(1, t1, t2)
+                elif fn in fns_value_kwarg:
+                    return myfn(t1, t2, value=1)
+                else:
+                    return myfn(t1)
+    
+            # test various orders
+            for first, second, third in [(large, small, small2), (small, large, small2),
+                                         (small2, small, large), (small2, large, small)]:
+                if first is None:
+                    break  # ignore last iter when small2 is None
+                method_expanded = getattr(expanded[first], fn)
+                method = getattr(first, fn)
+                r1 = tensorfn(method_expanded, expanded[second], expanded[third])
+                r2 = tensorfn(method, second, third)
+                self.assertEqual(r1, r2)
+    
+        # now for torch. versions of functions
+        if hasattr(torch, fn):
+            fntorch = getattr(torch, fn)
+            expanded = {large: large_expanded, small: small_expanded, small2: small2_expanded}
+    
+            def torchfn(t1, t2, t3):
+                if fn == "lerp":
+                    return fntorch(t1, t2, 0.5)
+                elif fn == "masked_select":
+                    return fntorch(t1, t2 < 0)
+                elif fn == "masked_scatter":
+                    return fntorch(t1, t2 < 0.5, full1d)
+                elif fn == "masked_fill":
+                    return fntorch(t1, t2 < 0.5, 1.0)
+                elif fn in fns_3_args:
+                    return fntorch(t1, 1.0, t2, t3)
+                elif fn in fns_value_kwarg:
+                    return fntorch(t1, t2, t3, value=1.0)
+                else:
+                    return fntorch(t1, t2)
+    
+            # test various orders
+            for first, second, third in [(large, small, small2), (small, large, small2),
+                                         (small2, small, large), (small2, large, small)]:
+                if first is None:
+                    break  # ignore last iter when small2 is None
+                r1 = torchfn(expanded[first], expanded[second], expanded[third])
+                r2 = torchfn(first, second, third)
+                self.assertEqual(r1, r2)
+    
+        # now for in place functions
+        # in-place tensor is not broadcastable; test only guaranteed
+        # to work by broadcasting other argument(s)
+        if not hasattr(large_expanded, fn + "_"):
+            return
+    
+        # need to clone largeExpanded so we can reuse, since functions are in-place
+        large_expanded_clone = large_expanded.clone()
+    
+        def tensorfn_inplace(t0, t1, t2=None):
+            t0_fn = getattr(t0, fn + "_")
+            if fn == "lerp":
+                return t0_fn(t1, 0.5)
+            elif fn == "masked_scatter":
+                return t0_fn(t1 < 0.5, full1d)
+            elif fn == "masked_fill":
+                return t0_fn(t1 < 0.5, 1.0)
+            elif fn == "map":
+                return t0_fn(t1, lambda x, y: x + y)
+            elif fn == "map2":
+                return t0_fn(t1, t2, lambda x, y, z: x + y + z)
+            elif fn in fns_3_args:
+                return t0_fn(1.0, t1, t2)
+            elif fn in fns_value_kwarg:
+                return t0_fn(t1, t2, value=1.0)
+            else:
+                return t0_fn(t1)
+        # in-place pointwise operations don't actually work if the in-place
+        # tensor is 0-strided (numpy has the same issue)
+        if (0 not in large_expanded.stride() and 0 not in large_expanded_clone.stride()):
+>           r1 = tensorfn_inplace(large_expanded, small_expanded, small2_expanded)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test_torch.py:1171: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+t0 = tensor([[[[ 0.3498],
+          [ 1.0994]]],
+
+
+        [[[ 0.4723],
+          [-1.0699]]]], device='vulkan:0')
+t1 = tensor([[[[0.1816],
+          [0.1816]]],
+
+
+        [[[0.1816],
+          [0.1816]]]], device='vulkan:0')
+t2 = tensor([[[[-0.1965],
+          [-0.1965]]],
+
+
+        [[[-0.1965],
+          [-0.1965]]]], device='vulkan:0')
+
+    def tensorfn_inplace(t0, t1, t2=None):
+        t0_fn = getattr(t0, fn + "_")
+        if fn == "lerp":
+            return t0_fn(t1, 0.5)
+        elif fn == "masked_scatter":
+            return t0_fn(t1 < 0.5, full1d)
+        elif fn == "masked_fill":
+            return t0_fn(t1 < 0.5, 1.0)
+        elif fn == "map":
+            return t0_fn(t1, lambda x, y: x + y)
+        elif fn == "map2":
+>           return t0_fn(t1, t2, lambda x, y, z: x + y + z)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           TypeError: map2_ is only implemented on CPU tensors
+E           
+E           To execute this test, run the following from the base repo dir:
+E               python test/test_torch.py TestTorchDeviceTypePRIVATEUSE1.test_broadcast_fn_map2_vulkan
+E           
+E           This message can be suppressed by setting PYTORCH_PRINT_REPRO_ON_FAILURE=0
+
+test_torch.py:1161: TypeError
+_________ TestTorchDeviceTypePRIVATEUSE1.test_broadcast_fn_map_vulkan __________
+
+self = <test_torch.TestTorchDeviceTypePRIVATEUSE1 testMethod=test_broadcast_fn_map_vulkan>
+fn = 'map', device = 'vulkan:0'
+
+    @skipMeta
+    @parametrize(
+        "fn",
+        [
+            "dist", "atan2", "pow", "lerp", "add", "sub", "mul", "div", "fmod", "remainder", "eq", "ge", "gt", "le",
+            "lt", "max", "min", "ne", "addcdiv", "addcmul", "masked_scatter", "masked_select", "masked_fill", "map",
+            "map2", "copy",
+        ],
+    )
+    def test_broadcast(self, fn, device):
+        # functions with three tensor arguments
+        fns_3_args = {"map2"}
+        fns_value_kwarg = {"addcdiv", "addcmul"}
+    
+        (dims_small, dims_large, dims_full) = self._select_broadcastable_dims()
+        full1d = torch.randn(*dims_full, device=device).flatten().float()
+        small = torch.randn(*dims_small, device=device).float()
+        large = torch.randn(*dims_large, device=device).float()
+        small_expanded = small.expand(*dims_full)
+        large_expanded = large.expand(*dims_full)
+        small2 = None
+        small2_expanded = None
+        if fn in fns_3_args or fn in fns_value_kwarg:
+            # create another smaller tensor
+            (dims_small2, _, _) = self._select_broadcastable_dims(dims_full)
+            small2 = torch.randn(*dims_small2, device=device).float()
+            small2_expanded = small2.expand(*dims_full)
+    
+        if small.is_cuda and fn in ['map', 'map2']:
+            # map and map2 are not implemented on CUDA tensors
+            return
+    
+        if hasattr(large_expanded, fn):
+            # run through tensor versions of functions
+            # and verify fully expanded inputs give same results
+            expanded = {large: large_expanded, small: small_expanded, small2: small2_expanded}
+    
+            def tensorfn(myfn, t1, t2):
+                if fn == "lerp":
+                    return myfn(t1, 0.5)
+                elif fn == "masked_select":
+                    return myfn(t1 < 0)
+                elif fn == "masked_scatter":
+                    return myfn(t1 < 0.5, full1d)
+                elif fn == "masked_fill":
+                    return myfn(t1 < 0.5, 1.0)
+                elif fn in fns_3_args:
+                    return myfn(1, t1, t2)
+                elif fn in fns_value_kwarg:
+                    return myfn(t1, t2, value=1)
+                else:
+                    return myfn(t1)
+    
+            # test various orders
+            for first, second, third in [(large, small, small2), (small, large, small2),
+                                         (small2, small, large), (small2, large, small)]:
+                if first is None:
+                    break  # ignore last iter when small2 is None
+                method_expanded = getattr(expanded[first], fn)
+                method = getattr(first, fn)
+                r1 = tensorfn(method_expanded, expanded[second], expanded[third])
+                r2 = tensorfn(method, second, third)
+                self.assertEqual(r1, r2)
+    
+        # now for torch. versions of functions
+        if hasattr(torch, fn):
+            fntorch = getattr(torch, fn)
+            expanded = {large: large_expanded, small: small_expanded, small2: small2_expanded}
+    
+            def torchfn(t1, t2, t3):
+                if fn == "lerp":
+                    return fntorch(t1, t2, 0.5)
+                elif fn == "masked_select":
+                    return fntorch(t1, t2 < 0)
+                elif fn == "masked_scatter":
+                    return fntorch(t1, t2 < 0.5, full1d)
+                elif fn == "masked_fill":
+                    return fntorch(t1, t2 < 0.5, 1.0)
+                elif fn in fns_3_args:
+                    return fntorch(t1, 1.0, t2, t3)
+                elif fn in fns_value_kwarg:
+                    return fntorch(t1, t2, t3, value=1.0)
+                else:
+                    return fntorch(t1, t2)
+    
+            # test various orders
+            for first, second, third in [(large, small, small2), (small, large, small2),
+                                         (small2, small, large), (small2, large, small)]:
+                if first is None:
+                    break  # ignore last iter when small2 is None
+                r1 = torchfn(expanded[first], expanded[second], expanded[third])
+                r2 = torchfn(first, second, third)
+                self.assertEqual(r1, r2)
+    
+        # now for in place functions
+        # in-place tensor is not broadcastable; test only guaranteed
+        # to work by broadcasting other argument(s)
+        if not hasattr(large_expanded, fn + "_"):
+            return
+    
+        # need to clone largeExpanded so we can reuse, since functions are in-place
+        large_expanded_clone = large_expanded.clone()
+    
+        def tensorfn_inplace(t0, t1, t2=None):
+            t0_fn = getattr(t0, fn + "_")
+            if fn == "lerp":
+                return t0_fn(t1, 0.5)
+            elif fn == "masked_scatter":
+                return t0_fn(t1 < 0.5, full1d)
+            elif fn == "masked_fill":
+                return t0_fn(t1 < 0.5, 1.0)
+            elif fn == "map":
+                return t0_fn(t1, lambda x, y: x + y)
+            elif fn == "map2":
+                return t0_fn(t1, t2, lambda x, y, z: x + y + z)
+            elif fn in fns_3_args:
+                return t0_fn(1.0, t1, t2)
+            elif fn in fns_value_kwarg:
+                return t0_fn(t1, t2, value=1.0)
+            else:
+                return t0_fn(t1)
+        # in-place pointwise operations don't actually work if the in-place
+        # tensor is 0-strided (numpy has the same issue)
+        if (0 not in large_expanded.stride() and 0 not in large_expanded_clone.stride()):
+>           r1 = tensorfn_inplace(large_expanded, small_expanded, small2_expanded)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test_torch.py:1171: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+t0 = tensor([[[[ 0.3498],
+          [ 1.0994]]],
+
+
+        [[[ 0.4723],
+          [-1.0699]]]], device='vulkan:0')
+t1 = tensor([[[[0.1816],
+          [0.1816]]],
+
+
+        [[[0.1816],
+          [0.1816]]]], device='vulkan:0')
+t2 = None
+
+    def tensorfn_inplace(t0, t1, t2=None):
+        t0_fn = getattr(t0, fn + "_")
+        if fn == "lerp":
+            return t0_fn(t1, 0.5)
+        elif fn == "masked_scatter":
+            return t0_fn(t1 < 0.5, full1d)
+        elif fn == "masked_fill":
+            return t0_fn(t1 < 0.5, 1.0)
+        elif fn == "map":
+>           return t0_fn(t1, lambda x, y: x + y)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           TypeError: map_ is only implemented on CPU tensors
+E           
+E           To execute this test, run the following from the base repo dir:
+E               python test/test_torch.py TestTorchDeviceTypePRIVATEUSE1.test_broadcast_fn_map_vulkan
+E           
+E           This message can be suppressed by setting PYTORCH_PRINT_REPRO_ON_FAILURE=0
+
+test_torch.py:1159: TypeError
+__ TestTorchDeviceTypePRIVATEUSE1.test_grad_scaler_deprecated_warning_vulkan ___
+
+self = <test_torch.TestTorchDeviceTypePRIVATEUSE1 testMethod=test_grad_scaler_deprecated_warning_vulkan>
+device = device(type='vulkan', index=0)
+
+    @onlyNativeDeviceTypes
+    def test_grad_scaler_deprecated_warning(self, device):
+        device = torch.device(device)
+        GradScaler = torch.cuda.amp.GradScaler if "cuda" == device.type else torch.cpu.amp.GradScaler
+    
+>       with self.assertWarnsRegex(
+            FutureWarning,
+            rf"`torch.{device.type}.amp.GradScaler\(args...\)` is deprecated.",
+        ):
+E       AssertionError: "`torch.vulkan.amp.GradScaler\(args...\)` is deprecated." does not match "`torch.cpu.amp.GradScaler(args...)` is deprecated. Please use `torch.amp.GradScaler('cpu', args...)` instead."
+E       
+E       To execute this test, run the following from the base repo dir:
+E           python test/test_torch.py TestTorchDeviceTypePRIVATEUSE1.test_grad_scaler_deprecated_warning_vulkan
+E       
+E       This message can be suppressed by setting PYTORCH_PRINT_REPRO_ON_FAILURE=0
+
+test_torch.py:6106: AssertionError
+______ TestTorchDeviceTypePRIVATEUSE1.test_grad_scaling_state_dict_vulkan ______
+
+self = <test_torch.TestTorchDeviceTypePRIVATEUSE1 testMethod=test_grad_scaling_state_dict_vulkan>
+device = device(type='vulkan', index=0)
+
+    @onlyNativeDeviceTypes
+    def test_grad_scaling_state_dict(self, device):
+        device = torch.device(device)
+        GradScaler = partial(torch.GradScaler, device=device.type)
+        for lazy_init_scale in True, False:
+            s0 = GradScaler(init_scale=3., growth_factor=4., backoff_factor=.5, growth_interval=2)
+            s1 = GradScaler(init_scale=6., growth_factor=7., backoff_factor=.8, growth_interval=1)
+    
+            # sets a random value for load_state_dict to overwrite
+            s1._init_growth_tracker = 7
+    
+            if lazy_init_scale:
+                # Dummy scale() call to ensure the scale tensor is lazily initialized.
+                s1.scale(torch.full((1,), 4.0, dtype=torch.float32, device=device))
+                if "cuda" == device.type:
+                    self.assertTrue(isinstance(s1._scale, torch.cuda.FloatTensor))
+                else:
+>                   self.assertTrue(isinstance(s1._scale, torch.FloatTensor))
+E                   AssertionError: False is not true
+E                   
+E                   To execute this test, run the following from the base repo dir:
+E                       python test/test_torch.py TestTorchDeviceTypePRIVATEUSE1.test_grad_scaling_state_dict_vulkan
+E                   
+E                   This message can be suppressed by setting PYTORCH_PRINT_REPRO_ON_FAILURE=0
+
+test_torch.py:5732: AssertionError
+______ TestTorchDeviceTypePRIVATEUSE1.test_index_add_large_inputs_vulkan _______
+
+self = TensorOrArrayPair(
+    id=(),
+    actual=tensor([[34., 34., 34.,  ..., 34., 34., 34.],
+        [29., 29., 29.,  ..., 2...05,
+    equal_nan=True,
+    check_device=False,
+    check_dtype=True,
+    check_layout=False,
+    check_stride=False,
+)
+
+    def compare(self) -> None:
+        actual, expected = self.actual, self.expected
+    
+        self._compare_attributes(actual, expected)
+        if any(input.device.type == "meta" for input in (actual, expected)):
+            return
+    
+        actual, expected = self._equalize_attributes(actual, expected)
+>       self._compare_values(actual, expected)
+
+/home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/torch/testing/_comparison.py:789: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/torch/testing/_comparison.py:947: in _compare_values
+    compare_fn(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = TensorOrArrayPair(
+    id=(),
+    actual=tensor([[34., 34., 34.,  ..., 34., 34., 34.],
+        [29., 29., 29.,  ..., 2...05,
+    equal_nan=True,
+    check_device=False,
+    check_dtype=True,
+    check_layout=False,
+    check_stride=False,
+)
+actual = tensor([[34., 34., 34.,  ..., 34., 34., 34.],
+        [29., 29., 29.,  ..., 29., 29., 29.],
+        [27., 27., 27.,  .....,  ..., 28., 28., 28.],
+        [40., 40., 40.,  ..., 40., 40., 40.]], device='vulkan:0',
+       dtype=torch.bfloat16)
+expected = tensor([[ 1.7125e+01,  1.8500e+01,  2.4602e+13,  ...,  2.9775e+38,
+          1.8000e+01,  1.1731e+07],
+        [ 2.314...2000e+01,  6.0000e+01,  ...,  1.2400e+02,
+          6.0000e+01,  6.1750e+01]], device='vulkan:0', dtype=torch.bfloat16)
+rtol = 0.016, atol = 1e-05, equal_nan = True, identifier = None
+
+    def _compare_regular_values_close(
+        self,
+        actual: torch.Tensor,
+        expected: torch.Tensor,
+        *,
+        rtol: float,
+        atol: float,
+        equal_nan: bool,
+        identifier: str | Callable[[str], str] | None = None,
+    ) -> None:
+        """Checks if the values of two tensors are close up to a desired tolerance."""
+>       matches = torch.isclose(
+            actual, expected, rtol=rtol, atol=atol, equal_nan=equal_nan
+        )
+E       torch.OutOfMemoryError: torchvulkan [ERROR]: Out of memory on AMD Radeon RX 580 Series (RADV POLARIS10). Tried to allocate 805306368 bytes (768.0 MiB, device buffer) with 8086618112 bytes (7.5 GiB) of 7905424179 bytes (7.4 GiB) in use.
+E       Recent large allocations on this thread (oldest first; the last one is the request that failed):
+E         1. 4.0 MiB  int64  [1, 524288]
+E         2. 4.0 MiB  int64  [524288, 1]
+E         3. 4.0 MiB  int64  [524288, 1]
+E         4. 4.0 MiB  int64  [524288, 1]
+E         5. 1.0 MiB  bfloat16  [524288, 1]
+E         6. 2.0 MiB  float32  [524288, 1]
+E         7. 4.0 MiB  int64  [524288]
+E         8. 4.0 MiB  int64  [524288]
+E         9. 4.0 MiB  int64  [1, 524288]
+E        10. 4.0 MiB  int64  [1, 524288]
+E        11. 4.0 MiB  int64  [1, 524288]
+E        12. 4.0 MiB  int64  [1, 524288]
+E        13. 192.0 MiB  bfloat16  [16384, 6144]
+E        14. 96.0 MiB  bool  [16384, 6144]
+E        15. 96.0 MiB  bool  [16384, 6144]
+E        16. 96.0 MiB  bool  [16384, 6144]
+E        17. 96.0 MiB  bool  [16384, 6144]
+E        18. 96.0 MiB  bool  [16384, 6144]
+E        19. 96.0 MiB  bool  [16384, 6144]
+E        20. 96.0 MiB  bool  [16384, 6144]
+E        21. 192.0 MiB  bfloat16  [16384, 6144]
+E        22. 192.0 MiB  bfloat16  [16384, 6144]
+E        23. 192.0 MiB  bfloat16  [16384, 6144]
+E        24. 192.0 MiB  bfloat16  [16384, 6144]
+E        25. 192.0 MiB  bfloat16  [16384, 6144]
+E        26. 96.0 MiB  bool  [16384, 6144]
+E        27. 192.0 MiB  bfloat16  [16384, 6144]
+E        28. 96.0 MiB  bool  [16384, 6144]
+E        29. 768.0 MiB  int64  [16384, 6144]
+E        30. 96.0 MiB  bool  [16384, 6144]
+E        31. 96.0 MiB  bool  [16384, 6144]
+E        32. 768.0 MiB  int64  [16384, 6144]
+E       
+E       Host-memory fallback so far: 2 allocations / 905969664 bytes (864.0 MiB) spilled into system RAM — see torchvulkan.host_memory_fallback(); this request was not spilled either — it does not fit the host-memory fallback budget (1.0 GiB, TORCHVULKAN_HOST_FALLBACK_LIMIT).
+
+/home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/torch/testing/_comparison.py:1126: OutOfMemoryError
+
+The above exception was the direct cause of the following exception:
+
+self = <test_torch.TestTorchDeviceTypePRIVATEUSE1 testMethod=test_index_add_large_inputs_vulkan>
+device = 'vulkan:0'
+
+    @onlyAccelerator
+    @skipCUDAIfNotRocm  # This UT throws an OOM error on CUDA
+    def test_index_add_large_inputs(self, device):
+        D = 6144
+        x = torch.zeros([16384, D], device=device, dtype=torch.bfloat16)
+        index = torch.randint(0, 16384, (1, 32, 16384), device=device, dtype=torch.int64)
+        output = torch.ones([1, 32, 16384, D], device=device, dtype=torch.bfloat16)  # Use random values for test
+    
+        x_before = x.clone()
+        # Manually update x_before to generate expected values
+        for batch in range(output.shape[1]):  # Loop over batch size (32 in this case)
+            for idx in range(output.shape[2]):  # Loop over index
+                idx_val = index[0, batch, idx].item()
+                x_before[idx_val] += output[0, batch, idx]
+    
+        # Run index_add to get actual values
+        x.index_add_(0, index.view(-1), output.view(-1, D))
+    
+>       self.assertEqual(x_before, x)
+E       RuntimeError: Comparing
+E       
+E       TensorOrArrayPair(
+E           id=(),
+E           actual=tensor([[34., 34., 34.,  ..., 34., 34., 34.],
+E               [29., 29., 29.,  ..., 29., 29., 29.],
+E               [27., 27., 27.,  ..., 27., 27., 27.],
+E               ...,
+E               [26., 26., 26.,  ..., 26., 26., 26.],
+E               [28., 28., 28.,  ..., 28., 28., 28.],
+E               [40., 40., 40.,  ..., 40., 40., 40.]], device='vulkan:0',
+E              dtype=torch.bfloat16),
+E           expected=tensor([[ 1.7125e+01,  1.8500e+01,  2.4602e+13,  ...,  2.9775e+38,
+E                 1.8000e+01,  1.1731e+07],
+E               [ 2.3140e+23,  8.3000e+01,  8.3000e+01,  ..., -1.2017e+33,
+E                 8.3000e+01,  3.0278e+07],
+E               [ 9.8000e+01,  1.0150e+02,  2.8288e+04,  ..., -4.5252e+19,
+E                 3.2186e+29,  2.0400e+02],
+E               ...,
+E               [ 2.0282e+34,  5.7250e+01,  2.5353e+33,  ...,  1.2600e+02,
+E                        nan,  1.4261e+08],
+E               [ 1.8000e+01,  1.8000e+01,  1.8000e+01,  ...,  1.9000e+02,
+E                 1.8000e+01,  2.6800e+02],
+E               [ 2.2919e+33,  8.2000e+01,  6.0000e+01,  ...,  1.2400e+02,
+E                 6.0000e+01,  6.1750e+01]], device='vulkan:0', dtype=torch.bfloat16),
+E           rtol=0.016,
+E           atol=1e-05,
+E           equal_nan=True,
+E           check_device=False,
+E           check_dtype=True,
+E           check_layout=False,
+E           check_stride=False,
+E       )
+E       
+E       resulted in the unexpected exception above. If you are a user and see this message during normal operation please file an issue at https://github.com/pytorch/pytorch/issues. If you are a developer and working on the comparison functions, please except the previous error and raise an expressive `ErrorMeta` instead.
+E       
+E       To execute this test, run the following from the base repo dir:
+E           python test/test_torch.py TestTorchDeviceTypePRIVATEUSE1.test_index_add_large_inputs_vulkan
+E       
+E       This message can be suppressed by setting PYTORCH_PRINT_REPRO_ON_FAILURE=0
+
+test_torch.py:4318: RuntimeError
+_ TestTorchDeviceTypePRIVATEUSE1.test_scatter_reduce_multiply_unsupported_dtypes_vulkan_complex128 _
+
+self = <test_torch.TestTorchDeviceTypePRIVATEUSE1 testMethod=test_scatter_reduce_multiply_unsupported_dtypes_vulkan_complex128>
+device = 'vulkan:0', dtype = torch.complex128
+
+    @onlyAccelerator
+    @dtypes(*complex_types())
+    def test_scatter_reduce_multiply_unsupported_dtypes(self, device, dtype):
+        height = 2
+        width = 2
+        index = torch.zeros(height, width, dtype=torch.long, device=device)
+        input = torch.ones(height, width, device=device, dtype=dtype)
+        src = torch.ones(height, width, device=device, dtype=dtype)
+>       with self.assertRaises(RuntimeError):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: RuntimeError not raised
+E       
+E       To execute this test, run the following from the base repo dir:
+E           python test/test_torch.py TestTorchDeviceTypePRIVATEUSE1.test_scatter_reduce_multiply_unsupported_dtypes_vulkan_complex128
+E       
+E       This message can be suppressed by setting PYTORCH_PRINT_REPRO_ON_FAILURE=0
+
+test_torch.py:3673: AssertionError
+_ TestTorchDeviceTypePRIVATEUSE1.test_scatter_reduce_multiply_unsupported_dtypes_vulkan_complex64 _
+
+self = <test_torch.TestTorchDeviceTypePRIVATEUSE1 testMethod=test_scatter_reduce_multiply_unsupported_dtypes_vulkan_complex64>
+device = 'vulkan:0', dtype = torch.complex64
+
+    @onlyAccelerator
+    @dtypes(*complex_types())
+    def test_scatter_reduce_multiply_unsupported_dtypes(self, device, dtype):
+        height = 2
+        width = 2
+        index = torch.zeros(height, width, dtype=torch.long, device=device)
+        input = torch.ones(height, width, device=device, dtype=dtype)
+        src = torch.ones(height, width, device=device, dtype=dtype)
+>       with self.assertRaises(RuntimeError):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: RuntimeError not raised
+E       
+E       To execute this test, run the following from the base repo dir:
+E           python test/test_torch.py TestTorchDeviceTypePRIVATEUSE1.test_scatter_reduce_multiply_unsupported_dtypes_vulkan_complex64
+E       
+E       This message can be suppressed by setting PYTORCH_PRINT_REPRO_ON_FAILURE=0
+
+test_torch.py:3673: AssertionError
+___ TestTorchDeviceTypePRIVATEUSE1.test_tensor_storage_type_vulkan_bfloat16 ____
+
+self = <test_torch.TestTorchDeviceTypePRIVATEUSE1 testMethod=test_tensor_storage_type_vulkan_bfloat16>
+device = 'vulkan:0', dtype = torch.bfloat16
+
+    @onlyNativeDeviceTypes
+    @dtypes(*all_types_and_complex_and(torch.half, torch.bool, torch.bfloat16))
+    @slowTestIf(IS_WINDOWS)
+    def test_tensor_storage_type(self, device, dtype):
+        a = make_tensor((10,), dtype=dtype, device=device, low=-9, high=9)
+    
+        module = torch.cuda if (torch.device(device).type == 'cuda') else torch
+        expected_storage_type = getattr(module, torch.storage._dtype_to_storage_type_map()[dtype])
+    
+>       self.assertEqual(a.storage_type(), expected_storage_type)
+E       AssertionError: Type comparison failed: <class 'torch.vulkan.BFloat16Storage'> != <class 'torch.BFloat16Storage'>
+E       
+E       To execute this test, run the following from the base repo dir:
+E           python test/test_torch.py TestTorchDeviceTypePRIVATEUSE1.test_tensor_storage_type_vulkan_bfloat16
+E       
+E       This message can be suppressed by setting PYTORCH_PRINT_REPRO_ON_FAILURE=0
+
+test_torch.py:322: AssertionError
+_____ TestTorchDeviceTypePRIVATEUSE1.test_tensor_storage_type_vulkan_bool ______
+
+self = <test_torch.TestTorchDeviceTypePRIVATEUSE1 testMethod=test_tensor_storage_type_vulkan_bool>
+device = 'vulkan:0', dtype = torch.bool
+
+    @onlyNativeDeviceTypes
+    @dtypes(*all_types_and_complex_and(torch.half, torch.bool, torch.bfloat16))
+    @slowTestIf(IS_WINDOWS)
+    def test_tensor_storage_type(self, device, dtype):
+        a = make_tensor((10,), dtype=dtype, device=device, low=-9, high=9)
+    
+        module = torch.cuda if (torch.device(device).type == 'cuda') else torch
+        expected_storage_type = getattr(module, torch.storage._dtype_to_storage_type_map()[dtype])
+    
+>       self.assertEqual(a.storage_type(), expected_storage_type)
+E       AssertionError: Type comparison failed: <class 'torch.vulkan.BoolStorage'> != <class 'torch.BoolStorage'>
+E       
+E       To execute this test, run the following from the base repo dir:
+E           python test/test_torch.py TestTorchDeviceTypePRIVATEUSE1.test_tensor_storage_type_vulkan_bool
+E       
+E       This message can be suppressed by setting PYTORCH_PRINT_REPRO_ON_FAILURE=0
+
+test_torch.py:322: AssertionError
+__ TestTorchDeviceTypePRIVATEUSE1.test_tensor_storage_type_vulkan_complex128 ___
+
+self = <test_torch.TestTorchDeviceTypePRIVATEUSE1 testMethod=test_tensor_storage_type_vulkan_complex128>
+device = 'vulkan:0', dtype = torch.complex128
+
+    @onlyNativeDeviceTypes
+    @dtypes(*all_types_and_complex_and(torch.half, torch.bool, torch.bfloat16))
+    @slowTestIf(IS_WINDOWS)
+    def test_tensor_storage_type(self, device, dtype):
+        a = make_tensor((10,), dtype=dtype, device=device, low=-9, high=9)
+    
+        module = torch.cuda if (torch.device(device).type == 'cuda') else torch
+        expected_storage_type = getattr(module, torch.storage._dtype_to_storage_type_map()[dtype])
+    
+>       self.assertEqual(a.storage_type(), expected_storage_type)
+E       AssertionError: Type comparison failed: <class 'torch.vulkan.ComplexDoubleStorage'> != <class 'torch.ComplexDoubleStorage'>
+E       
+E       To execute this test, run the following from the base repo dir:
+E           python test/test_torch.py TestTorchDeviceTypePRIVATEUSE1.test_tensor_storage_type_vulkan_complex128
+E       
+E       This message can be suppressed by setting PYTORCH_PRINT_REPRO_ON_FAILURE=0
+
+test_torch.py:322: AssertionError
+___ TestTorchDeviceTypePRIVATEUSE1.test_tensor_storage_type_vulkan_complex64 ___
+
+self = <test_torch.TestTorchDeviceTypePRIVATEUSE1 testMethod=test_tensor_storage_type_vulkan_complex64>
+device = 'vulkan:0', dtype = torch.complex64
+
+    @onlyNativeDeviceTypes
+    @dtypes(*all_types_and_complex_and(torch.half, torch.bool, torch.bfloat16))
+    @slowTestIf(IS_WINDOWS)
+    def test_tensor_storage_type(self, device, dtype):
+        a = make_tensor((10,), dtype=dtype, device=device, low=-9, high=9)
+    
+        module = torch.cuda if (torch.device(device).type == 'cuda') else torch
+        expected_storage_type = getattr(module, torch.storage._dtype_to_storage_type_map()[dtype])
+    
+>       self.assertEqual(a.storage_type(), expected_storage_type)
+E       AssertionError: Type comparison failed: <class 'torch.vulkan.ComplexFloatStorage'> != <class 'torch.ComplexFloatStorage'>
+E       
+E       To execute this test, run the following from the base repo dir:
+E           python test/test_torch.py TestTorchDeviceTypePRIVATEUSE1.test_tensor_storage_type_vulkan_complex64
+E       
+E       This message can be suppressed by setting PYTORCH_PRINT_REPRO_ON_FAILURE=0
+
+test_torch.py:322: AssertionError
+____ TestTorchDeviceTypePRIVATEUSE1.test_tensor_storage_type_vulkan_float16 ____
+
+self = <test_torch.TestTorchDeviceTypePRIVATEUSE1 testMethod=test_tensor_storage_type_vulkan_float16>
+device = 'vulkan:0', dtype = torch.float16
+
+    @onlyNativeDeviceTypes
+    @dtypes(*all_types_and_complex_and(torch.half, torch.bool, torch.bfloat16))
+    @slowTestIf(IS_WINDOWS)
+    def test_tensor_storage_type(self, device, dtype):
+        a = make_tensor((10,), dtype=dtype, device=device, low=-9, high=9)
+    
+        module = torch.cuda if (torch.device(device).type == 'cuda') else torch
+        expected_storage_type = getattr(module, torch.storage._dtype_to_storage_type_map()[dtype])
+    
+>       self.assertEqual(a.storage_type(), expected_storage_type)
+E       AssertionError: Type comparison failed: <class 'torch.vulkan.HalfStorage'> != <class 'torch.HalfStorage'>
+E       
+E       To execute this test, run the following from the base repo dir:
+E           python test/test_torch.py TestTorchDeviceTypePRIVATEUSE1.test_tensor_storage_type_vulkan_float16
+E       
+E       This message can be suppressed by setting PYTORCH_PRINT_REPRO_ON_FAILURE=0
+
+test_torch.py:322: AssertionError
+____ TestTorchDeviceTypePRIVATEUSE1.test_tensor_storage_type_vulkan_float32 ____
+
+self = <test_torch.TestTorchDeviceTypePRIVATEUSE1 testMethod=test_tensor_storage_type_vulkan_float32>
+device = 'vulkan:0', dtype = torch.float32
+
+    @onlyNativeDeviceTypes
+    @dtypes(*all_types_and_complex_and(torch.half, torch.bool, torch.bfloat16))
+    @slowTestIf(IS_WINDOWS)
+    def test_tensor_storage_type(self, device, dtype):
+        a = make_tensor((10,), dtype=dtype, device=device, low=-9, high=9)
+    
+        module = torch.cuda if (torch.device(device).type == 'cuda') else torch
+        expected_storage_type = getattr(module, torch.storage._dtype_to_storage_type_map()[dtype])
+    
+>       self.assertEqual(a.storage_type(), expected_storage_type)
+E       AssertionError: Type comparison failed: <class 'torch.vulkan.FloatStorage'> != <class 'torch.FloatStorage'>
+E       
+E       To execute this test, run the following from the base repo dir:
+E           python test/test_torch.py TestTorchDeviceTypePRIVATEUSE1.test_tensor_storage_type_vulkan_float32
+E       
+E       This message can be suppressed by setting PYTORCH_PRINT_REPRO_ON_FAILURE=0
+
+test_torch.py:322: AssertionError
+____ TestTorchDeviceTypePRIVATEUSE1.test_tensor_storage_type_vulkan_float64 ____
+
+self = <test_torch.TestTorchDeviceTypePRIVATEUSE1 testMethod=test_tensor_storage_type_vulkan_float64>
+device = 'vulkan:0', dtype = torch.float64
+
+    @onlyNativeDeviceTypes
+    @dtypes(*all_types_and_complex_and(torch.half, torch.bool, torch.bfloat16))
+    @slowTestIf(IS_WINDOWS)
+    def test_tensor_storage_type(self, device, dtype):
+        a = make_tensor((10,), dtype=dtype, device=device, low=-9, high=9)
+    
+        module = torch.cuda if (torch.device(device).type == 'cuda') else torch
+        expected_storage_type = getattr(module, torch.storage._dtype_to_storage_type_map()[dtype])
+    
+>       self.assertEqual(a.storage_type(), expected_storage_type)
+E       AssertionError: Type comparison failed: <class 'torch.vulkan.DoubleStorage'> != <class 'torch.DoubleStorage'>
+E       
+E       To execute this test, run the following from the base repo dir:
+E           python test/test_torch.py TestTorchDeviceTypePRIVATEUSE1.test_tensor_storage_type_vulkan_float64
+E       
+E       This message can be suppressed by setting PYTORCH_PRINT_REPRO_ON_FAILURE=0
+
+test_torch.py:322: AssertionError
+_____ TestTorchDeviceTypePRIVATEUSE1.test_tensor_storage_type_vulkan_int16 _____
+
+self = <test_torch.TestTorchDeviceTypePRIVATEUSE1 testMethod=test_tensor_storage_type_vulkan_int16>
+device = 'vulkan:0', dtype = torch.int16
+
+    @onlyNativeDeviceTypes
+    @dtypes(*all_types_and_complex_and(torch.half, torch.bool, torch.bfloat16))
+    @slowTestIf(IS_WINDOWS)
+    def test_tensor_storage_type(self, device, dtype):
+        a = make_tensor((10,), dtype=dtype, device=device, low=-9, high=9)
+    
+        module = torch.cuda if (torch.device(device).type == 'cuda') else torch
+        expected_storage_type = getattr(module, torch.storage._dtype_to_storage_type_map()[dtype])
+    
+>       self.assertEqual(a.storage_type(), expected_storage_type)
+E       AssertionError: Type comparison failed: <class 'torch.vulkan.ShortStorage'> != <class 'torch.ShortStorage'>
+E       
+E       To execute this test, run the following from the base repo dir:
+E           python test/test_torch.py TestTorchDeviceTypePRIVATEUSE1.test_tensor_storage_type_vulkan_int16
+E       
+E       This message can be suppressed by setting PYTORCH_PRINT_REPRO_ON_FAILURE=0
+
+test_torch.py:322: AssertionError
+_____ TestTorchDeviceTypePRIVATEUSE1.test_tensor_storage_type_vulkan_int32 _____
+
+self = <test_torch.TestTorchDeviceTypePRIVATEUSE1 testMethod=test_tensor_storage_type_vulkan_int32>
+device = 'vulkan:0', dtype = torch.int32
+
+    @onlyNativeDeviceTypes
+    @dtypes(*all_types_and_complex_and(torch.half, torch.bool, torch.bfloat16))
+    @slowTestIf(IS_WINDOWS)
+    def test_tensor_storage_type(self, device, dtype):
+        a = make_tensor((10,), dtype=dtype, device=device, low=-9, high=9)
+    
+        module = torch.cuda if (torch.device(device).type == 'cuda') else torch
+        expected_storage_type = getattr(module, torch.storage._dtype_to_storage_type_map()[dtype])
+    
+>       self.assertEqual(a.storage_type(), expected_storage_type)
+E       AssertionError: Type comparison failed: <class 'torch.vulkan.IntStorage'> != <class 'torch.IntStorage'>
+E       
+E       To execute this test, run the following from the base repo dir:
+E           python test/test_torch.py TestTorchDeviceTypePRIVATEUSE1.test_tensor_storage_type_vulkan_int32
+E       
+E       This message can be suppressed by setting PYTORCH_PRINT_REPRO_ON_FAILURE=0
+
+test_torch.py:322: AssertionError
+_____ TestTorchDeviceTypePRIVATEUSE1.test_tensor_storage_type_vulkan_int64 _____
+
+self = <test_torch.TestTorchDeviceTypePRIVATEUSE1 testMethod=test_tensor_storage_type_vulkan_int64>
+device = 'vulkan:0', dtype = torch.int64
+
+    @onlyNativeDeviceTypes
+    @dtypes(*all_types_and_complex_and(torch.half, torch.bool, torch.bfloat16))
+    @slowTestIf(IS_WINDOWS)
+    def test_tensor_storage_type(self, device, dtype):
+        a = make_tensor((10,), dtype=dtype, device=device, low=-9, high=9)
+    
+        module = torch.cuda if (torch.device(device).type == 'cuda') else torch
+        expected_storage_type = getattr(module, torch.storage._dtype_to_storage_type_map()[dtype])
+    
+>       self.assertEqual(a.storage_type(), expected_storage_type)
+E       AssertionError: Type comparison failed: <class 'torch.vulkan.LongStorage'> != <class 'torch.LongStorage'>
+E       
+E       To execute this test, run the following from the base repo dir:
+E           python test/test_torch.py TestTorchDeviceTypePRIVATEUSE1.test_tensor_storage_type_vulkan_int64
+E       
+E       This message can be suppressed by setting PYTORCH_PRINT_REPRO_ON_FAILURE=0
+
+test_torch.py:322: AssertionError
+_____ TestTorchDeviceTypePRIVATEUSE1.test_tensor_storage_type_vulkan_int8 ______
+
+self = <test_torch.TestTorchDeviceTypePRIVATEUSE1 testMethod=test_tensor_storage_type_vulkan_int8>
+device = 'vulkan:0', dtype = torch.int8
+
+    @onlyNativeDeviceTypes
+    @dtypes(*all_types_and_complex_and(torch.half, torch.bool, torch.bfloat16))
+    @slowTestIf(IS_WINDOWS)
+    def test_tensor_storage_type(self, device, dtype):
+        a = make_tensor((10,), dtype=dtype, device=device, low=-9, high=9)
+    
+        module = torch.cuda if (torch.device(device).type == 'cuda') else torch
+        expected_storage_type = getattr(module, torch.storage._dtype_to_storage_type_map()[dtype])
+    
+>       self.assertEqual(a.storage_type(), expected_storage_type)
+E       AssertionError: Type comparison failed: <class 'torch.vulkan.CharStorage'> != <class 'torch.CharStorage'>
+E       
+E       To execute this test, run the following from the base repo dir:
+E           python test/test_torch.py TestTorchDeviceTypePRIVATEUSE1.test_tensor_storage_type_vulkan_int8
+E       
+E       This message can be suppressed by setting PYTORCH_PRINT_REPRO_ON_FAILURE=0
+
+test_torch.py:322: AssertionError
+_____ TestTorchDeviceTypePRIVATEUSE1.test_tensor_storage_type_vulkan_uint8 _____
+
+self = <test_torch.TestTorchDeviceTypePRIVATEUSE1 testMethod=test_tensor_storage_type_vulkan_uint8>
+device = 'vulkan:0', dtype = torch.uint8
+
+    @onlyNativeDeviceTypes
+    @dtypes(*all_types_and_complex_and(torch.half, torch.bool, torch.bfloat16))
+    @slowTestIf(IS_WINDOWS)
+    def test_tensor_storage_type(self, device, dtype):
+        a = make_tensor((10,), dtype=dtype, device=device, low=-9, high=9)
+    
+        module = torch.cuda if (torch.device(device).type == 'cuda') else torch
+        expected_storage_type = getattr(module, torch.storage._dtype_to_storage_type_map()[dtype])
+    
+>       self.assertEqual(a.storage_type(), expected_storage_type)
+E       AssertionError: Type comparison failed: <class 'torch.vulkan.ByteStorage'> != <class 'torch.ByteStorage'>
+E       
+E       To execute this test, run the following from the base repo dir:
+E           python test/test_torch.py TestTorchDeviceTypePRIVATEUSE1.test_tensor_storage_type_vulkan_uint8
+E       
+E       This message can be suppressed by setting PYTORCH_PRINT_REPRO_ON_FAILURE=0
+
+test_torch.py:322: AssertionError
+=============================== warnings summary ===============================
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_bytes_to_scalar_vulkan_bool
+  /home/vasya/.cache/torchvulkan/pytorch/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/test/test_torch.py:148: UserWarning: TypedStorage is deprecated. It will be removed in the future and UntypedStorage will be the only storage class. This should only matter to you if you are using storages directly.  To access UntypedStorage directly, use tensor.untyped_storage() instead of tensor.storage()
+    self.assertEqual(scalar.storage().untyped().tolist(), bytes_list)
+
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_copy__vulkan_bfloat16
+  /home/vasya/.cache/torchvulkan/pytorch/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/test/test_torch.py:6351: UserWarning: ComplexHalf support is experimental and many operators don't support it yet. (Triggered internally at /home/vasya/torchvulkan/src/api/tensor/allocation.cpp:31.)
+    return torch.randn(shape, device=device, dtype=dtype)
+
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_corrcoef_vulkan_complex64
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_corrcoef_vulkan_float32
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_corrcoef_vulkan_int32
+  /home/vasya/.cache/torchvulkan/pytorch/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/test/test_torch.py:2135: UserWarning: cov(): degrees of freedom is <= 0. Correction should be strictly less than the number of observations. (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/native/Correlation.cpp:129.)
+    res = torch.corrcoef(x)
+
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_corrcoef_vulkan_complex64
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_corrcoef_vulkan_float32
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_corrcoef_vulkan_int32
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_cov_vulkan_complex64
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_cov_vulkan_float32
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_cov_vulkan_int32
+  /home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/numpy/lib/_function_base_impl.py:588: RuntimeWarning: Mean of empty slice
+    avg = a.mean(axis, **keepdims_kw)
+
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_corrcoef_vulkan_complex64
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_corrcoef_vulkan_float32
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_corrcoef_vulkan_int32
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_cov_vulkan_complex64
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_cov_vulkan_float32
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_cov_vulkan_int32
+  /home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/numpy/_core/_methods.py:134: RuntimeWarning: invalid value encountered in divide
+    ret = um.true_divide(
+
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_corrcoef_vulkan_complex64
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_corrcoef_vulkan_float32
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_corrcoef_vulkan_int32
+  /home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/numpy/lib/_function_base_impl.py:3029: RuntimeWarning: Degrees of freedom <= 0 for slice
+    c = cov(x, y, rowvar, dtype=dtype)
+
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_corrcoef_vulkan_complex64
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_corrcoef_vulkan_float32
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_corrcoef_vulkan_int32
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_cov_vulkan_complex64
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_cov_vulkan_float32
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_cov_vulkan_int32
+  /home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/numpy/lib/_function_base_impl.py:2902: RuntimeWarning: divide by zero encountered in divide
+    c *= np.true_divide(1, fact)
+
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_corrcoef_vulkan_complex64
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_corrcoef_vulkan_float32
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_corrcoef_vulkan_int32
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_cov_vulkan_complex64
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_cov_vulkan_float32
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_cov_vulkan_int32
+  /home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/numpy/lib/_function_base_impl.py:2902: RuntimeWarning: invalid value encountered in multiply
+    c *= np.true_divide(1, fact)
+
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_corrcoef_vulkan_complex64
+  /home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/numpy/lib/_function_base_impl.py:3035: RuntimeWarning: invalid value encountered in divide
+    return c / c
+
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_corrcoef_vulkan_complex64
+  /home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/numpy/lib/_function_base_impl.py:3037: RuntimeWarning: invalid value encountered in divide
+    c /= stddev[:, None]
+
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_corrcoef_vulkan_complex64
+  /home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/numpy/lib/_function_base_impl.py:3038: RuntimeWarning: invalid value encountered in divide
+    c /= stddev[None, :]
+
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_cov_vulkan_complex64
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_cov_vulkan_float32
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_cov_vulkan_int32
+  /home/vasya/.cache/torchvulkan/pytorch/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/test/test_torch.py:2152: UserWarning: cov(): degrees of freedom is <= 0. Correction should be strictly less than the number of observations. (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/native/Correlation.cpp:129.)
+    res = torch.cov(t, correction=correction, fweights=fweights, aweights=aweights)
+
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_cov_vulkan_complex64
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_cov_vulkan_float32
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_cov_vulkan_int32
+  /home/vasya/.cache/torchvulkan/pytorch/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/test/test_torch.py:2156: RuntimeWarning: Degrees of freedom <= 0 for slice
+    ref = np.cov(t, ddof=correction, fweights=fweights, aweights=aweights)
+
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_cov_vulkan_complex64
+  /home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/numpy/lib/_function_base_impl.py:604: RuntimeWarning: invalid value encountered in multiply
+    avg = avg_as_array = np.multiply(a, wgt,
+
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_dim_function_empty_vulkan
+  /home/vasya/.cache/torchvulkan/pytorch/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/test/test_torch.py:4008: UserWarning: Using torch.cross without specifying the dim arg is deprecated.
+  Please either pass the dim explicitly or simply use torch.linalg.cross.
+  The default value of dim will change to agree with that of linalg.cross in a future release. (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/native/Cross.cpp:61.)
+    self.assertEqual(y.shape, torch.cross(y, y).shape)
+
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_gradient_all_vulkan_int64
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_gradient_type_promotion_vulkan
+  /home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/numpy/lib/_function_base_impl.py:1329: RuntimeWarning: divide by zero encountered in divide
+    a = -(dx2) / (dx1 * (dx1 + dx2))
+
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_gradient_all_vulkan_int64
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_gradient_type_promotion_vulkan
+  /home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/numpy/lib/_function_base_impl.py:1331: RuntimeWarning: divide by zero encountered in divide
+    c = dx1 / (dx2 * (dx1 + dx2))
+
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_gradient_all_vulkan_int64
+  /home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/numpy/lib/_function_base_impl.py:1330: RuntimeWarning: divide by zero encountered in divide
+    b = (dx2 - dx1) / (dx1 * dx2)
+
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_gradient_all_vulkan_int64
+  /home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/numpy/lib/_function_base_impl.py:1373: RuntimeWarning: divide by zero encountered in scalar divide
+    b = (dx1 + dx2) / (dx1 * dx2)
+
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_gradient_all_vulkan_int64
+  /home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/numpy/lib/_function_base_impl.py:1374: RuntimeWarning: divide by zero encountered in scalar divide
+    c = - dx1 / (dx2 * (dx1 + dx2))
+
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_gradient_all_vulkan_int64
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_gradient_type_promotion_vulkan
+  /home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/numpy/lib/_function_base_impl.py:1390: RuntimeWarning: divide by zero encountered in scalar divide
+    a = (dx2) / (dx1 * (dx1 + dx2))
+
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_gradient_all_vulkan_int64
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_gradient_type_promotion_vulkan
+  /home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/numpy/lib/_function_base_impl.py:1392: RuntimeWarning: divide by zero encountered in scalar divide
+    c = (2. * dx2 + dx1) / (dx2 * (dx1 + dx2))
+
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_gradient_all_vulkan_int64
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_gradient_type_promotion_vulkan
+  /home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/numpy/lib/_function_base_impl.py:1341: RuntimeWarning: invalid value encountered in multiply
+    + c * f[tuple(slice4)]
+
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_gradient_all_vulkan_int64
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_gradient_type_promotion_vulkan
+  /home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/numpy/lib/_function_base_impl.py:1340: RuntimeWarning: invalid value encountered in add
+    out[tuple(slice1)] = a * f[tuple(slice2)] + b * f[tuple(slice3)] \
+
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_gradient_all_vulkan_int64
+  /home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/numpy/lib/_function_base_impl.py:1340: RuntimeWarning: invalid value encountered in multiply
+    out[tuple(slice1)] = a * f[tuple(slice2)] + b * f[tuple(slice3)] \
+
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_gradient_all_vulkan_int64
+  /home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/numpy/lib/_function_base_impl.py:1350: RuntimeWarning: divide by zero encountered in divide
+    out[tuple(slice1)] = (f[tuple(slice2)] - f[tuple(slice3)]) / dx_0
+
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_gradient_all_vulkan_int64
+  /home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/numpy/lib/_function_base_impl.py:1377: RuntimeWarning: invalid value encountered in multiply
+    + c * f[tuple(slice4)]
+
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_gradient_all_vulkan_int64
+  /home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/numpy/lib/_function_base_impl.py:1376: RuntimeWarning: invalid value encountered in add
+    out[tuple(slice1)] = a * f[tuple(slice2)] + b * f[tuple(slice3)] \
+
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_gradient_all_vulkan_int64
+  /home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/numpy/lib/_function_base_impl.py:1391: RuntimeWarning: divide by zero encountered in scalar divide
+    b = - (dx2 + dx1) / (dx1 * dx2)
+
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_gradient_all_vulkan_int64
+  /home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/numpy/lib/_function_base_impl.py:1394: RuntimeWarning: invalid value encountered in multiply
+    out[tuple(slice1)] = a * f[tuple(slice2)] + b * f[tuple(slice3)] \
+
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_gradient_all_vulkan_int64
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_gradient_type_promotion_vulkan
+  /home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/numpy/lib/_function_base_impl.py:1394: RuntimeWarning: invalid value encountered in add
+    out[tuple(slice1)] = a * f[tuple(slice2)] + b * f[tuple(slice3)] \
+
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_gradient_all_vulkan_int64
+  /home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/numpy/lib/_function_base_impl.py:1372: RuntimeWarning: divide by zero encountered in scalar divide
+    a = -(2. * dx1 + dx2) / (dx1 * (dx1 + dx2))
+
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_gradient_all_vulkan_int64
+  /home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/numpy/lib/_function_base_impl.py:1376: RuntimeWarning: invalid value encountered in multiply
+    out[tuple(slice1)] = a * f[tuple(slice2)] + b * f[tuple(slice3)] \
+
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_gradient_all_vulkan_int64
+  /home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/numpy/lib/_function_base_impl.py:1357: RuntimeWarning: divide by zero encountered in divide
+    out[tuple(slice1)] = (f[tuple(slice2)] - f[tuple(slice3)]) / dx_n
+
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_gradient_all_vulkan_int64
+  /home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/numpy/lib/_function_base_impl.py:1357: RuntimeWarning: invalid value encountered in divide
+    out[tuple(slice1)] = (f[tuple(slice2)] - f[tuple(slice3)]) / dx_n
+
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_gradient_type_promotion_vulkan
+  /home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/numpy/lib/_function_base_impl.py:1325: ComplexWarning: Casting complex values to real discards the imaginary part
+    out[tuple(slice1)] = (f[tuple(slice4)] - f[tuple(slice2)]) / (2. * ax_dx)
+
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_gradient_type_promotion_vulkan
+  /home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/numpy/lib/_function_base_impl.py:1350: ComplexWarning: Casting complex values to real discards the imaginary part
+    out[tuple(slice1)] = (f[tuple(slice2)] - f[tuple(slice3)]) / dx_0
+
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_gradient_type_promotion_vulkan
+  /home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/numpy/lib/_function_base_impl.py:1357: ComplexWarning: Casting complex values to real discards the imaginary part
+    out[tuple(slice1)] = (f[tuple(slice2)] - f[tuple(slice3)]) / dx_n
+
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_gradient_type_promotion_vulkan
+  /home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/torch/testing/_comparison.py:763: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:208.)
+    return torch.as_tensor(tensor_like)
+
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_gradient_type_promotion_vulkan
+  /home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/numpy/lib/_function_base_impl.py:1376: ComplexWarning: Casting complex values to real discards the imaginary part
+    out[tuple(slice1)] = a * f[tuple(slice2)] + b * f[tuple(slice3)] \
+
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_gradient_type_promotion_vulkan
+  /home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/numpy/lib/_function_base_impl.py:1394: ComplexWarning: Casting complex values to real discards the imaginary part
+    out[tuple(slice1)] = a * f[tuple(slice2)] + b * f[tuple(slice3)] \
+
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_gradient_type_promotion_vulkan
+  /home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/numpy/lib/_function_base_impl.py:1340: ComplexWarning: Casting complex values to real discards the imaginary part
+    out[tuple(slice1)] = a * f[tuple(slice2)] + b * f[tuple(slice3)] \
+
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_gradient_type_promotion_vulkan
+  /home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/numpy/lib/_function_base_impl.py:1395: RuntimeWarning: invalid value encountered in multiply
+    + c * f[tuple(slice4)]
+
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_index_add_large_inputs_vulkan
+  /home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/torch/testing/_comparison.py:1126: UserWarning: torchvulkan [WARNING]: Vulkan device memory is exhausted, allocating in HOST memory on AMD Radeon RX 580 Series (RADV POLARIS10) (PCIe-slow, up to ~50x slower). Cumulative: 1 allocations / 805306368 bytes. Query torchvulkan.host_memory_fallback() for the running totals; set TORCHVULKAN_STRICT_ALLOCATION=1 to raise an out-of-memory error instead. (Triggered internally at /home/vasya/torchvulkan/src/vulkan/allocator.cpp:37.)
+    matches = torch.isclose(
+
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_item_vulkan_complex32
+  /home/vasya/.cache/torchvulkan/pytorch/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/test/test_torch.py:6386: UserWarning: ComplexHalf support is experimental and many operators don't support it yet. (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/EmptyTensor.cpp:54.)
+    self.assertEqual(1, t.item())
+
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_nondeterministic_alert_median_vulkan_float64
+  /home/vasya/.cache/torchvulkan/pytorch/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/test/test_torch.py:1928: UserWarning: An output with one or more elements was resized since it had shape [10], which does not match the required output shape []. This behavior is deprecated, and in a future PyTorch release outputs will not be resized unless they have zero elements. You can explicitly reuse an out tensor t by resizing it, inplace, to zero elements with t.resize_(0). (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/native/Resize.cpp:30.)
+    torch.median(a, 0, out=(result, indices))
+
+test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_scatter_reduce_multiply_unsupported_dtypes_vulkan_complex128
+  /home/vasya/.cache/torchvulkan/pytorch/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/test/test_torch.py:3674: UserWarning: The reduce argument of torch.scatter with Tensor src is deprecated and will be removed in a future PyTorch release. Use torch.scatter_reduce instead for more reduction options. (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/native/TensorAdvancedIndexing.cpp:224.)
+    input.scatter_(0, index, src, reduce="multiply")
+
+test_torch.py::TestDevicePrecisionVULKAN::test_advancedindex_mixed_devices_error_vulkan
+  /home/vasya/.cache/torchvulkan/pytorch/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/test/test_torch.py:7163: UserWarning: torchvulkan [WARNING]: Source and destination are on different Vulkan devices. Copying through the CPU. (Triggered internally at /home/vasya/torchvulkan/src/api/tensor/transfer.cpp:388.)
+    ib = ib.to(other_device)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED [0.0015s] test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_broadcast_fn_map2_vulkan
+FAILED [0.0017s] test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_broadcast_fn_map_vulkan
+FAILED [0.0033s] test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_grad_scaler_deprecated_warning_vulkan
+FAILED [0.0015s] test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_grad_scaling_state_dict_vulkan
+FAILED [188.8251s] test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_index_add_large_inputs_vulkan
+FAILED [0.0049s] test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_scatter_reduce_multiply_unsupported_dtypes_vulkan_complex128
+FAILED [0.0036s] test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_scatter_reduce_multiply_unsupported_dtypes_vulkan_complex64
+FAILED [0.0016s] test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_tensor_storage_type_vulkan_bfloat16
+FAILED [0.0018s] test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_tensor_storage_type_vulkan_bool
+FAILED [0.0017s] test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_tensor_storage_type_vulkan_complex128
+FAILED [0.0017s] test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_tensor_storage_type_vulkan_complex64
+FAILED [0.0017s] test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_tensor_storage_type_vulkan_float16
+FAILED [0.0017s] test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_tensor_storage_type_vulkan_float32
+FAILED [0.0018s] test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_tensor_storage_type_vulkan_float64
+FAILED [0.0017s] test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_tensor_storage_type_vulkan_int16
+FAILED [0.0017s] test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_tensor_storage_type_vulkan_int32
+FAILED [0.0017s] test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_tensor_storage_type_vulkan_int64
+FAILED [0.0018s] test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_tensor_storage_type_vulkan_int8
+FAILED [0.0018s] test_torch.py::TestTorchDeviceTypePRIVATEUSE1::test_tensor_storage_type_vulkan_uint8
+19 failed, 700 passed, 114 skipped, 250 deselected, 83 warnings in 275.06s (0:04:35)
+Running 19 items in this shard
+....sss............                                                      [100%]
+=============================== warnings summary ===============================
+test_torch.py::TestTorchDeviceTypeCPU::test_tensor_storage_type_cpu_bfloat16
+  /home/vasya/.cache/torchvulkan/pytorch/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/test/test_torch.py:322: UserWarning: TypedStorage is deprecated. It will be removed in the future and UntypedStorage will be the only storage class. This should only matter to you if you are using storages directly.  To access UntypedStorage directly, use tensor.untyped_storage() instead of tensor.storage()
+    self.assertEqual(a.storage_type(), expected_storage_type)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+16 passed, 3 skipped, 1088 deselected, 1 warning in 1.22s

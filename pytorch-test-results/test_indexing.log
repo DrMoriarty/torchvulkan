@@ -1,0 +1,138 @@
+Running 199 items in this shard
+..............................FF........................................ [ 36%]
+........................................................................ [ 72%]
+.......................................................                  [100%]
+=================================== FAILURES ===================================
+_ TestIndexingDevicePRIVATEUSE1.test_index_add_smem_stage_alignment_regression_vulkan_bfloat16 _
+
+self = <test_indexing.TestIndexingDevicePRIVATEUSE1 testMethod=test_index_add_smem_stage_alignment_regression_vulkan_bfloat16>
+device = 'vulkan:0', dtype = torch.bfloat16
+
+    @serialTest()
+    @onlyAccelerator
+    @skipMPS
+    @toleranceOverride(
+        {
+            # Tolerances follow test_index_add_fast_path: this shape does
+            # ~n/m atomic adds per row (~670 here with m=13), and bf16's
+            # 7-bit mantissa accumulates noise quickly under non-
+            # deterministic atomicAdd ordering. fp32 stays tight.
+            torch.float32: tol(atol=1e-4, rtol=1e-3),
+            torch.bfloat16: tol(atol=20.0, rtol=0.5),
+        }
+    )
+    @dtypes(torch.float32, torch.bfloat16)
+    def test_index_add_smem_stage_alignment_regression(self, device, dtype):
+        # Originally test added for CUDA implementation:
+        # Regression for SEV S664741: the original D104669063 was reverted
+        # when this delegation surfaced a latent scatter_add TMA smem
+        # stage-alignment bug -- chunk_bytes < 128 (or not a multiple of
+        # 128) plus multi-iter-per-CTA (M_src > grid_x cap of sm*64) wrote
+        # stage 1 of the 2-stage pipeline buffer at a non-128-aligned smem
+        # offset, faulting in cp.async.bulk. Fixed in PR #184554 by
+        # rounding the stage stride to 128 bytes. This test pins the
+        # prod shape (small D + high M_src) at the index_add layer so a
+        # future refactor of the delegation re-exposing the same shape
+        # class is caught here, not in prod.
+        device_type = torch.device(device).type
+    
+        dp = torch.get_device_module(device_type).get_device_properties(0)
+    
+        if device_type == "cuda":
+            sm = dp.multi_processor_count
+        elif device_type == "xpu":
+            sm = dp.gpu_subslice_count
+        else:
+>           raise RuntimeError(f"Unsupported device type {device_type}")
+E           RuntimeError: Unsupported device type vulkan
+E           
+E           To execute this test, run the following from the base repo dir:
+E               python test/test_indexing.py TestIndexingDevicePRIVATEUSE1.test_index_add_smem_stage_alignment_regression_vulkan_bfloat16
+E           
+E           This message can be suppressed by setting PYTORCH_PRINT_REPRO_ON_FAILURE=0
+
+test_indexing.py:2345: RuntimeError
+_ TestIndexingDevicePRIVATEUSE1.test_index_add_smem_stage_alignment_regression_vulkan_float32 _
+
+self = <test_indexing.TestIndexingDevicePRIVATEUSE1 testMethod=test_index_add_smem_stage_alignment_regression_vulkan_float32>
+device = 'vulkan:0', dtype = torch.float32
+
+    @serialTest()
+    @onlyAccelerator
+    @skipMPS
+    @toleranceOverride(
+        {
+            # Tolerances follow test_index_add_fast_path: this shape does
+            # ~n/m atomic adds per row (~670 here with m=13), and bf16's
+            # 7-bit mantissa accumulates noise quickly under non-
+            # deterministic atomicAdd ordering. fp32 stays tight.
+            torch.float32: tol(atol=1e-4, rtol=1e-3),
+            torch.bfloat16: tol(atol=20.0, rtol=0.5),
+        }
+    )
+    @dtypes(torch.float32, torch.bfloat16)
+    def test_index_add_smem_stage_alignment_regression(self, device, dtype):
+        # Originally test added for CUDA implementation:
+        # Regression for SEV S664741: the original D104669063 was reverted
+        # when this delegation surfaced a latent scatter_add TMA smem
+        # stage-alignment bug -- chunk_bytes < 128 (or not a multiple of
+        # 128) plus multi-iter-per-CTA (M_src > grid_x cap of sm*64) wrote
+        # stage 1 of the 2-stage pipeline buffer at a non-128-aligned smem
+        # offset, faulting in cp.async.bulk. Fixed in PR #184554 by
+        # rounding the stage stride to 128 bytes. This test pins the
+        # prod shape (small D + high M_src) at the index_add layer so a
+        # future refactor of the delegation re-exposing the same shape
+        # class is caught here, not in prod.
+        device_type = torch.device(device).type
+    
+        dp = torch.get_device_module(device_type).get_device_properties(0)
+    
+        if device_type == "cuda":
+            sm = dp.multi_processor_count
+        elif device_type == "xpu":
+            sm = dp.gpu_subslice_count
+        else:
+>           raise RuntimeError(f"Unsupported device type {device_type}")
+E           RuntimeError: Unsupported device type vulkan
+E           
+E           To execute this test, run the following from the base repo dir:
+E               python test/test_indexing.py TestIndexingDevicePRIVATEUSE1.test_index_add_smem_stage_alignment_regression_vulkan_float32
+E           
+E           This message can be suppressed by setting PYTORCH_PRINT_REPRO_ON_FAILURE=0
+
+test_indexing.py:2345: RuntimeError
+=============================== warnings summary ===============================
+../../../../../torchvulkan/.venv/lib/python3.13/site-packages/torch/testing/_internal/common_utils.py:2277
+  /home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/torch/testing/_internal/common_utils.py:2277: PytestUnknownMarkWarning: Unknown pytest.mark.serial - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
+    return pytest.mark.serial(fn)
+
+test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_jit_indexing_vulkan
+  /home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+    warnings.warn(
+
+test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_list_indices_vulkan
+  /home/vasya/.cache/torchvulkan/pytorch/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/test/test_indexing.py:948: UserWarning: Using a non-tuple sequence for multidimensional indexing is deprecated and will be changed in pytorch 2.9; use x[tuple(seq)] instead of x[seq]. In pytorch 2.9 this will be interpreted as tensor index, x[torch.tensor(seq)], which will result either in an error or a different result (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/python_variable_indexing.cpp:375.)
+    windowed_data = t[indices[:31]]
+
+test_indexing.py::NumpyTestsDeviceVULKAN::test_boolean_shape_mismatch_vulkan
+  /home/vasya/.cache/torchvulkan/pytorch/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/test/test_indexing.py:2517: UserWarning: indexing with dtype torch.uint8 is now deprecated, please use a dtype torch.bool instead. (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/native/IndexingUtils.h:37.)
+    self.assertRaisesRegex(IndexError, "mask", lambda: arr[index])
+
+test_indexing.py::NumpyTestsDeviceVULKAN::test_boolean_shape_mismatch_vulkan
+  /home/vasya/.cache/torchvulkan/pytorch/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/test/test_indexing.py:2518: UserWarning: indexing with dtype torch.uint8 is now deprecated, please use a dtype torch.bool instead. (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/native/IndexingUtils.h:37.)
+    self.assertRaisesRegex(IndexError, "mask", lambda: arr[(slice(None), index)])
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED [0.0018s] test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_add_smem_stage_alignment_regression_vulkan_bfloat16
+FAILED [0.0016s] test_indexing.py::TestIndexingDevicePRIVATEUSE1::test_index_add_smem_stage_alignment_regression_vulkan_float32
+2 failed, 197 passed, 1 deselected, 5 warnings in 66.83s (0:01:06)
+Running 2 items in this shard
+ss                                                                       [100%]
+=============================== warnings summary ===============================
+../../../../../torchvulkan/.venv/lib/python3.13/site-packages/torch/testing/_internal/common_utils.py:2277
+  /home/vasya/torchvulkan/.venv/lib/python3.13/site-packages/torch/testing/_internal/common_utils.py:2277: PytestUnknownMarkWarning: Unknown pytest.mark.serial - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
+    return pytest.mark.serial(fn)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+2 skipped, 198 deselected, 1 warning in 0.76s

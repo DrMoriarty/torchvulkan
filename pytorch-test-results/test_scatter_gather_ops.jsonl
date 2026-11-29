@@ -1,0 +1,190 @@
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_gather_backward_with_empty_index_tensor_sparse_grad_False_vulkan_float32", "time": 1795918773.4626076}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_gather_backward_with_empty_index_tensor_sparse_grad_False_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.008}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_gather_backward_with_empty_index_tensor_sparse_grad_False_vulkan_float64", "time": 1795918773.4711611}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_gather_backward_with_empty_index_tensor_sparse_grad_False_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_gather_backward_with_empty_index_tensor_sparse_grad_True_vulkan_float32", "time": 1795918773.4745781}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_gather_backward_with_empty_index_tensor_sparse_grad_True_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_gather_backward_with_empty_index_tensor_sparse_grad_True_vulkan_float64", "time": 1795918773.4775226}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_gather_backward_with_empty_index_tensor_sparse_grad_True_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.003}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_gather_bool_vulkan_bool", "time": 1795918773.4803462}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_gather_bool_vulkan_bool", "outcome": "passed", "message": "", "elapsed": 0.002}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_gather_large_vulkan_bfloat16", "time": 1795918773.4829109}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_gather_large_vulkan_bfloat16", "outcome": "failed", "message": "torch.OutOfMemoryError: torchvulkan [ERROR]: Out of memory on AMD Radeon RX 580 Series (RADV POLARIS10). Tried to allocate 536870912 bytes (512.0 MiB, device buffer) with 8757706752 bytes (8.2 GiB) of 7905424179 bytes (7.4 GiB) in use.", "elapsed": 1.971}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_gather_large_vulkan_int8", "time": 1795918775.4547718}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_gather_large_vulkan_int8", "outcome": "failed", "message": "torch.OutOfMemoryError: torchvulkan [ERROR]: Out of memory on AMD Radeon RX 580 Series (RADV POLARIS10). Tried to allocate 536870912 bytes (512.0 MiB, device buffer) with 8757706752 bytes (8.2 GiB) of 7905424179 bytes (7.4 GiB) in use.", "elapsed": 1.286}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_gather_vulkan_bfloat16", "time": 1795918776.741023}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_gather_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.044}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_gather_vulkan_bool", "time": 1795918776.7857182}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_gather_vulkan_bool", "outcome": "passed", "message": "", "elapsed": 0.046}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_gather_vulkan_complex128", "time": 1795918776.8320417}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_gather_vulkan_complex128", "outcome": "passed", "message": "", "elapsed": 0.041}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_gather_vulkan_complex64", "time": 1795918776.8735244}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_gather_vulkan_complex64", "outcome": "passed", "message": "", "elapsed": 0.041}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_gather_vulkan_float16", "time": 1795918776.9151666}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_gather_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.043}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_gather_vulkan_float32", "time": 1795918776.9581814}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_gather_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.041}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_gather_vulkan_float64", "time": 1795918776.9998138}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_gather_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.041}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_gather_vulkan_int16", "time": 1795918777.041309}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_gather_vulkan_int16", "outcome": "passed", "message": "", "elapsed": 0.04}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_gather_vulkan_int32", "time": 1795918777.0819442}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_gather_vulkan_int32", "outcome": "passed", "message": "", "elapsed": 0.039}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_gather_vulkan_int64", "time": 1795918777.1214964}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_gather_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.038}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_gather_vulkan_int8", "time": 1795918777.1599407}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_gather_vulkan_int8", "outcome": "passed", "message": "", "elapsed": 0.036}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_gather_vulkan_uint16", "time": 1795918777.1959004}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_gather_vulkan_uint16", "outcome": "passed", "message": "", "elapsed": 0.035}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_gather_vulkan_uint32", "time": 1795918777.231391}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_gather_vulkan_uint32", "outcome": "passed", "message": "", "elapsed": 0.035}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_gather_vulkan_uint64", "time": 1795918777.2669299}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_gather_vulkan_uint64", "outcome": "passed", "message": "", "elapsed": 0.033}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_gather_vulkan_uint8", "time": 1795918777.3005104}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_gather_vulkan_uint8", "outcome": "passed", "message": "", "elapsed": 0.032}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter__reductions_vulkan_complex64", "time": 1795918777.3331106}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter__reductions_vulkan_complex64", "outcome": "passed", "message": "", "elapsed": 1.52}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter__reductions_vulkan_float16", "time": 1795918778.8540819}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter__reductions_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 1.418}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter__reductions_vulkan_float32", "time": 1795918780.273055}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter__reductions_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 1.336}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter__scalar_vulkan_complex64", "time": 1795918781.6098297}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter__scalar_vulkan_complex64", "outcome": "passed", "message": "", "elapsed": 0.096}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter__scalar_vulkan_float16", "time": 1795918781.7057762}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter__scalar_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.095}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter__scalar_vulkan_float32", "time": 1795918781.800923}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter__scalar_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.095}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter__vulkan_complex64", "time": 1795918781.8960688}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter__vulkan_complex64", "outcome": "passed", "message": "", "elapsed": 0.133}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter__vulkan_float16", "time": 1795918782.0299284}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter__vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.133}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter__vulkan_float32", "time": 1795918782.163763}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter__vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.132}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_add__vulkan_complex64", "time": 1795918782.2964122}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_add__vulkan_complex64", "outcome": "passed", "message": "", "elapsed": 0.126}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_add__vulkan_float16", "time": 1795918782.4228506}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_add__vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.105}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_add__vulkan_float32", "time": 1795918782.528128}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_add__vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.099}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_add_broadcasted_index_deterministic_vulkan_float32", "time": 1795918782.6274762}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_add_broadcasted_index_deterministic_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.012}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_add_large_vulkan_bfloat16", "time": 1795918782.6402643}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_add_large_vulkan_bfloat16", "outcome": "failed", "message": "torch.OutOfMemoryError: torchvulkan [ERROR]: Out of memory on AMD Radeon RX 580 Series (RADV POLARIS10). Tried to allocate 1073741824 bytes (1.0 GiB, device buffer) with 8757706752 bytes (8.2 GiB) of 7905424179 bytes (7.4 GiB) in use.", "elapsed": 29.879}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_add_large_vulkan_float16", "time": 1795918812.519996}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_add_large_vulkan_float16", "outcome": "failed", "message": "torch.OutOfMemoryError: torchvulkan [ERROR]: Out of memory on AMD Radeon RX 580 Series (RADV POLARIS10). Tried to allocate 1073741824 bytes (1.0 GiB, device buffer) with 8757706752 bytes (8.2 GiB) of 7905424179 bytes (7.4 GiB) in use.", "elapsed": 27.562}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_add_large_vulkan_float32", "time": 1795918840.0820172}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_add_large_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 52.736}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_add_mult_index_base_vulkan_float32", "time": 1795918892.8187678}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_add_mult_index_base_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.007}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_amax_vulkan_bfloat16", "time": 1795918892.8265688}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_amax_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.171}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_amax_vulkan_bool", "time": 1795918892.9984114}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_amax_vulkan_bool", "outcome": "passed", "message": "", "elapsed": 0.173}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_amax_vulkan_float16", "time": 1795918893.1717408}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_amax_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.17}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_amax_vulkan_float32", "time": 1795918893.3426328}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_amax_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.168}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_amax_vulkan_float64", "time": 1795918893.5107617}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_amax_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.168}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_amax_vulkan_int16", "time": 1795918893.6794212}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_amax_vulkan_int16", "outcome": "passed", "message": "", "elapsed": 0.165}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_amax_vulkan_int32", "time": 1795918893.845222}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_amax_vulkan_int32", "outcome": "passed", "message": "", "elapsed": 0.174}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_amax_vulkan_int64", "time": 1795918894.019854}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_amax_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.166}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_amax_vulkan_int8", "time": 1795918894.1867435}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_amax_vulkan_int8", "outcome": "passed", "message": "", "elapsed": 0.164}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_amax_vulkan_uint8", "time": 1795918894.3513055}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_amax_vulkan_uint8", "outcome": "passed", "message": "", "elapsed": 0.164}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_amin_vulkan_bfloat16", "time": 1795918894.516114}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_amin_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.167}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_amin_vulkan_bool", "time": 1795918894.6833203}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_amin_vulkan_bool", "outcome": "passed", "message": "", "elapsed": 0.174}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_amin_vulkan_float16", "time": 1795918894.8577766}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_amin_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.175}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_amin_vulkan_float32", "time": 1795918895.0336535}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_amin_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.173}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_amin_vulkan_float64", "time": 1795918895.2067602}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_amin_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.172}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_amin_vulkan_int16", "time": 1795918895.3794336}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_amin_vulkan_int16", "outcome": "passed", "message": "", "elapsed": 0.171}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_amin_vulkan_int32", "time": 1795918895.5505378}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_amin_vulkan_int32", "outcome": "passed", "message": "", "elapsed": 0.171}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_amin_vulkan_int64", "time": 1795918895.7214398}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_amin_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.17}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_amin_vulkan_int8", "time": 1795918895.8919988}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_amin_vulkan_int8", "outcome": "passed", "message": "", "elapsed": 0.171}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_amin_vulkan_uint8", "time": 1795918896.0631595}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_amin_vulkan_uint8", "outcome": "passed", "message": "", "elapsed": 0.172}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_mean_vulkan_bfloat16", "time": 1795918896.235344}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_mean_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.936}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_mean_vulkan_complex128", "time": 1795918897.171797}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_mean_vulkan_complex128", "outcome": "passed", "message": "", "elapsed": 1.116}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_mean_vulkan_complex64", "time": 1795918898.2878754}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_mean_vulkan_complex64", "outcome": "passed", "message": "", "elapsed": 1.137}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_mean_vulkan_float16", "time": 1795918899.425069}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_mean_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 1.111}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_mean_vulkan_float32", "time": 1795918900.5368378}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_mean_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 1.161}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_mean_vulkan_float64", "time": 1795918901.6987038}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_mean_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 1.112}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_mean_vulkan_int16", "time": 1795918902.8111117}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_mean_vulkan_int16", "outcome": "passed", "message": "", "elapsed": 1.163}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_mean_vulkan_int32", "time": 1795918903.9746668}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_mean_vulkan_int32", "outcome": "passed", "message": "", "elapsed": 1.156}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_mean_vulkan_int64", "time": 1795918905.1310055}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_mean_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 1.064}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_mean_vulkan_int8", "time": 1795918906.195495}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_mean_vulkan_int8", "outcome": "passed", "message": "", "elapsed": 1.164}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_mean_vulkan_uint8", "time": 1795918907.3600373}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_mean_vulkan_uint8", "outcome": "passed", "message": "", "elapsed": 1.167}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_minmax_fastpath_edge_cases_vulkan_bfloat16", "time": 1795918908.52768}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_minmax_fastpath_edge_cases_vulkan_bfloat16", "outcome": "skipped", "message": "Skipped: requires CUDA sm80+", "elapsed": 0.001}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_minmax_fastpath_edge_cases_vulkan_float16", "time": 1795918908.5294452}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_minmax_fastpath_edge_cases_vulkan_float16", "outcome": "skipped", "message": "Skipped: requires CUDA sm80+", "elapsed": 0.001}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_prod_vulkan_bfloat16", "time": 1795918908.531068}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_prod_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.18}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_prod_vulkan_bool", "time": 1795918908.71214}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_prod_vulkan_bool", "outcome": "passed", "message": "", "elapsed": 0.188}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_prod_vulkan_complex128", "time": 1795918908.9005227}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_prod_vulkan_complex128", "outcome": "passed", "message": "", "elapsed": 0.202}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_prod_vulkan_complex64", "time": 1795918909.102713}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_prod_vulkan_complex64", "outcome": "passed", "message": "", "elapsed": 0.2}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_prod_vulkan_float16", "time": 1795918909.3036637}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_prod_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 0.175}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_prod_vulkan_float32", "time": 1795918909.4789402}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_prod_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 0.17}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_prod_vulkan_float64", "time": 1795918909.6495676}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_prod_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 0.17}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_prod_vulkan_int16", "time": 1795918909.8200798}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_prod_vulkan_int16", "outcome": "passed", "message": "", "elapsed": 0.18}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_prod_vulkan_int32", "time": 1795918910.0006986}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_prod_vulkan_int32", "outcome": "passed", "message": "", "elapsed": 0.18}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_prod_vulkan_int64", "time": 1795918910.1813962}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_prod_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 0.17}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_prod_vulkan_int8", "time": 1795918910.3515482}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_prod_vulkan_int8", "outcome": "skipped", "message": "Skipped: Skipping scatter_reduce_ reference case with dtype=torch.int8 and reduction='prod' because it would overflow torch.int8: observed expected range [-324, 729], allowed [-128, 127]", "elapsed": 0.128}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_prod_vulkan_uint8", "time": 1795918910.4795706}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_prod_vulkan_uint8", "outcome": "passed", "message": "", "elapsed": 0.17}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_sum_vulkan_bfloat16", "time": 1795918910.6501951}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_sum_vulkan_bfloat16", "outcome": "passed", "message": "", "elapsed": 0.963}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_sum_vulkan_complex128", "time": 1795918911.6132946}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_sum_vulkan_complex128", "outcome": "passed", "message": "", "elapsed": 1.03}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_sum_vulkan_complex64", "time": 1795918912.6438406}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_sum_vulkan_complex64", "outcome": "passed", "message": "", "elapsed": 1.016}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_sum_vulkan_float16", "time": 1795918913.6602705}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_sum_vulkan_float16", "outcome": "passed", "message": "", "elapsed": 1.025}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_sum_vulkan_float32", "time": 1795918914.6860747}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_sum_vulkan_float32", "outcome": "passed", "message": "", "elapsed": 1.024}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_sum_vulkan_float64", "time": 1795918915.711067}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_sum_vulkan_float64", "outcome": "passed", "message": "", "elapsed": 1.081}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_sum_vulkan_int16", "time": 1795918916.792504}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_sum_vulkan_int16", "outcome": "passed", "message": "", "elapsed": 1.11}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_sum_vulkan_int32", "time": 1795918917.9027073}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_sum_vulkan_int32", "outcome": "passed", "message": "", "elapsed": 1.117}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_sum_vulkan_int64", "time": 1795918919.020085}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_sum_vulkan_int64", "outcome": "passed", "message": "", "elapsed": 1.002}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_sum_vulkan_int8", "time": 1795918920.0225089}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_sum_vulkan_int8", "outcome": "passed", "message": "", "elapsed": 1.076}
+{"start": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_sum_vulkan_uint8", "time": 1795918921.0990162}
+{"nodeid": "test_scatter_gather_ops.py::TestScatterGatherDevicePRIVATEUSE1::test_scatter_reduce_sum_vulkan_uint8", "outcome": "passed", "message": "", "elapsed": 1.169}

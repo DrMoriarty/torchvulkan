@@ -1,0 +1,4 @@
+{"start": "test_indexing.py::TestIndexingDeviceCPU::test_index_add_smem_stage_alignment_regression_cpu_bfloat16", "time": 1795918311.4024491}
+{"nodeid": "test_indexing.py::TestIndexingDeviceCPU::test_index_add_smem_stage_alignment_regression_cpu_bfloat16", "outcome": "skipped", "message": "Skipped: onlyAccelerator: doesn't run on CPU or meta devices", "elapsed": 0.003}
+{"start": "test_indexing.py::TestIndexingDeviceCPU::test_index_add_smem_stage_alignment_regression_cpu_float32", "time": 1795918311.4062426}
+{"nodeid": "test_indexing.py::TestIndexingDeviceCPU::test_index_add_smem_stage_alignment_regression_cpu_float32", "outcome": "skipped", "message": "Skipped: onlyAccelerator: doesn't run on CPU or meta devices", "elapsed": 0.002}

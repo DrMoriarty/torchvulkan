@@ -1,0 +1,70 @@
+Running 188 items in this shard
+....sssss....sssssssssss....F.......................sssss....sssss.ss... [ 38%]
+............................sssss....sssss.ss........................... [ 76%]
+............................................                             [100%]
+=================================== FAILURES ===================================
+_ TestMaskedPRIVATEUSE1.test_mask_layout_sparse_coo_masked_prod_vulkan_float16 _
+
+self = <test_masked.TestMaskedPRIVATEUSE1 testMethod=test_mask_layout_sparse_coo_masked_prod_vulkan_float16>
+layout = torch.sparse_coo, device = 'vulkan:0', dtype = torch.float16
+op = ReductionOpInfo(name='masked.prod', ref=<function prod_numpy at 0x7b82304d13a0>, aliases=(), variant_test_name='', op=...ght=False, is_factory_function=False, skip_correctness_check_compile_vs_eager=False, has_nondeterministic_output=False)
+sample_inputs = <generator object mask_layouts._parametrize_test.<locals>.wrap.<locals>.sample_inputs_generator at 0x7b821b2768c0>
+
+    @mask_layouts()
+    @suppress_warnings
+    @ops(masked_ops_with_non_strided_support)
+    @precisionOverride({torch.bfloat16: 5e-3, torch.float16: 5e-3})
+    def test_mask_layout(self, layout, device, dtype, op, sample_inputs):
+        for sample in sample_inputs:
+            t_inp, t_args, t_kwargs = sample.input, sample.args, sample.kwargs
+            actual = op.op(t_inp, *t_args, **t_kwargs)
+    
+            if actual.layout != layout:
+                raise AssertionError(f"actual.layout should be {layout}, got {actual.layout}")
+    
+            # check masked invariance:
+            #  op(inp, mask).to_dense() == op(inp.to_dense(), mask.to_dense()) at outmask
+            #
+            r_inp, r_args, r_kwargs = to_strided((t_inp, t_args, t_kwargs))
+            if r_kwargs.get('mask') is None:
+                outmask = None
+            else:
+                outmask = torch.masked._output_mask(op.op, r_inp, *r_args, **r_kwargs)
+            expected = op.op(r_inp, *r_args, **r_kwargs)
+>           self.assertEqualMasked(actual, expected, outmask)
+
+test_masked.py:318: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_masked.TestMaskedPRIVATEUSE1 testMethod=test_mask_layout_sparse_coo_masked_prod_vulkan_float16>
+actual = tensor(indices=tensor([], size=(0, 1)),
+       values=tensor([-57984.]),
+       device='vulkan:0', size=(), nnz=1, dtype=torch.float16,
+       layout=torch.sparse_coo)
+expected = tensor(-58048., device='vulkan:0', dtype=torch.float16)
+mask = tensor(True, device='vulkan:0')
+
+    def assertEqualMasked(self, actual, expected, mask):
+        strided = to_strided(actual)
+        if mask is not None:
+            strided = torch.where(mask, strided, strided.new_zeros([]))
+            expected = torch.where(mask, expected, expected.new_zeros([]))
+>       self.assertEqual(strided, expected, exact_device=False)
+E       AssertionError: Scalars are not close!
+E       
+E       Expected -58048.0 but got -57984.0.
+E       Absolute difference: 64.0 (up to 0.005 allowed)
+E       Relative difference: 0.0011025358324145535 (up to 0.001 allowed)
+E       
+E       To execute this test, run the following from the base repo dir:
+E           python test/test_masked.py TestMaskedPRIVATEUSE1.test_mask_layout_sparse_coo_masked_prod_vulkan_float16
+E       
+E       This message can be suppressed by setting PYTORCH_PRINT_REPRO_ON_FAILURE=0
+
+test_masked.py:275: AssertionError
+=========================== short test summary info ============================
+FAILED [0.5957s] test_masked.py::TestMaskedPRIVATEUSE1::test_mask_layout_sparse_coo_masked_prod_vulkan_float16
+1 failed, 147 passed, 40 skipped, 6 deselected in 90.63s (0:01:30)
+Running 1 items in this shard
+.                                                                        [100%]
+1 passed, 193 deselected in 1.24s

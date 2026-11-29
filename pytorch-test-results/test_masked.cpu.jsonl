@@ -1,0 +1,2 @@
+{"start": "test_masked.py::TestMaskedCPU::test_mask_layout_sparse_coo_masked_prod_cpu_float16", "time": 1795919082.1338072}
+{"nodeid": "test_masked.py::TestMaskedCPU::test_mask_layout_sparse_coo_masked_prod_cpu_float16", "outcome": "passed", "message": "", "elapsed": 0.154}
