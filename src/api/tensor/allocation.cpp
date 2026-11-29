@@ -152,8 +152,15 @@ void torchvulkan::resize_bytes_vulkan(c10::StorageImpl* storage, size_t nbytes)
 {
     TORCH_CHECK(storage->resizable(), "torchvulkan [ERROR]: Trying to resize storage that is not resizable.");
 
+    // the allocator places memory on the current device, so make the storage's own device current
+    // first. An unallocated (0-byte) storage still carries its device in the data_ptr (allocate()
+    // tags it even for a null buffer): skipping that put the new block on the caller's device while
+    // the tensor kept reporting the original one — the {0}-shaped outs the logical-op composites
+    // resize on another device then hold another device's buffer, and touching them from their
+    // reported device's shaders segfaults the driver (isclose on a second Vulkan device).
     c10::OptionalDeviceGuard guard;
-    if (storage->data() != nullptr) guard.reset_device(storage->data_ptr().device());
+    c10::Device ptr_device = storage->data_ptr().device();
+    if (ptr_device.type() == c10::DeviceType::PrivateUse1 && ptr_device.has_index()) guard.reset_device(ptr_device);
 
     at::DataPtr new_data = storage->allocator()->allocate(nbytes);
 
